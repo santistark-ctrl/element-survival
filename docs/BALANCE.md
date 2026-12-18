@@ -155,9 +155,24 @@ Un bot sencillo (esquiva, junta orbes y cofres, usa la habilidad) jugó 3 partid
 
 | Clase | Antes (tiempo de supervivencia) | Después |
 |---|---|---|
-| Agua | 31:40, 31:40, 31:40 (siempre ganaba: el robo de vida la hacía inmortal) | 10:49, 11:31, 10:27 |
+| Agua | 31:40, 31:40, 31:40 (el bot llegaba siempre al final) | 10:49, 11:31, 10:27 |
 | Fuego | 8:09, 8:12, 7:59 | 4:41, 10:19, 10:40 |
 | Tierra | 8:14, 10:25, 7:39 | 10:46, 11:05, 8:19 |
 | Luz | 9:13, 9:34, 10:49 | 11:15, 12:32, 11:12 |
 
 Antes una clase ganaba sola y las otras morían antes; ahora todas quedan en el mismo rango.
+
+## Jefe final
+
+Antes la vida de los jefes crecía con la misma curva que la de los enemigos comunes, así que el Avatar de la Ruina llegaba al minuto 30 con unos 122.000 de vida. En 10 minutos de pelea, con el bot invencible, le sacaba entre un 13% y un 32%.
+
+Ahora los jefes escalan en línea recta (×5,5 en el minuto 30, en vez de ×7,65) y durante la pelea final hay como mucho la mitad de enemigos en pantalla. Con el mismo bot invencible, el jefe final cayó en 4 de 6 partidas (Pradera con Agua, Volcán, Glaciar y Abismo) y en las otras dos quedó con 12% y 60% de vida.
+
+## Mapas nuevos
+
+| Mapa | Vida y daño de enemigos | Supervivencia del bot (Tierra / Fuego / Luz) |
+|---|---|---|
+| Pradera (referencia) | ×1 | 10:46 / 10:19 / 12:32 |
+| Glaciar Eterno ★★ | ×1,05 vida, ×1,05 daño | 8:01 / 9:02 / 13:21 |
+| Volcán de Ceniza ★★ | ×1,1 vida, ×1,05 daño | 7:30 / 7:51 / 10:08 |
+| Abismo del Vacío ★★★ | ×1,3 vida, ×1,15 daño | 6:35 / 5:39 / 7:48 |

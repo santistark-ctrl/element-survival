@@ -136,7 +136,9 @@ function drawIndicators(ctx, game, w, h) {
 // Se calculan a partir del tiempo y la cámara: no guardan estado ni se actualizan.
 function drawAmbient(ctx, game, w, h) {
   const t = game.time, cam = game.cam;
-  const grass = game.map.def.decorStyle === 'grass';
+  const style = game.map.def.decorStyle;
+  const grass = style === 'grass';
+  if (style === 'lava' || style === 'ice' || style === 'void') return drawAmbientExtra(ctx, game, w, h, style);
   const n = grass ? 26 : 34;
   const W = w + 120, H = h + 120;
   ctx.globalCompositeOperation = 'lighter';
@@ -156,6 +158,43 @@ function drawAmbient(ctx, game, w, h) {
       const ember = i % 5 === 0;
       const a = 0.25 + Math.sin(t * (0.5 + s1) + i) * 0.15;
       drawGlow(ctx, x, y, ember ? 8 : 5 + s3 * 4, ember ? '#ffb74d' : '#b9a9e8', ember ? a + 0.2 : a);
+    }
+  }
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+// Ambiente de los mapas nuevos: brasas que suben (volcán), nevada azulada (glaciar) y motas del vacío (abismo).
+function drawAmbientExtra(ctx, game, w, h, style) {
+  const t = game.time, cam = game.cam;
+  const n = style === 'ice' ? 60 : 36;
+  const W = w + 120, H = h + 120;
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < n; i++) {
+    const s1 = ((i * 7919) % 1000) / 1000, s2 = ((i * 6131) % 1000) / 1000, s3 = ((i * 3571) % 1000) / 1000;
+    const depth = 0.55 + s3 * 0.6;
+    let x, y;
+    if (style === 'lava') {
+      x = s1 * W - cam.x * depth + Math.sin(t * (0.8 + s2) + i) * 14;
+      y = s2 * H - cam.y * depth - t * (25 + s3 * 45);
+    } else if (style === 'ice') {
+      x = s1 * W - cam.x * depth + Math.sin(t * (0.4 + s2 * 0.5) + i) * 30 + t * 12;
+      y = s2 * H - cam.y * depth + t * (30 + s3 * 35);
+    } else {
+      x = s1 * W - cam.x * depth + Math.cos(t * (0.15 + s2 * 0.2) + i) * 40;
+      y = s2 * H - cam.y * depth + Math.sin(t * (0.12 + s1 * 0.2) + i * 2) * 40;
+    }
+    x = ((x % W) + W) % W - 60; y = ((y % H) + H) % H - 60;
+    if (style === 'lava') {
+      const a = 0.35 + Math.sin(t * (2 + s1 * 2) + i) * 0.25;
+      drawGlow(ctx, x, y, 4 + s3 * 6, i % 3 ? '#ff6d00' : '#ffab40', a);
+    } else if (style === 'ice') {
+      ctx.globalAlpha = 0.25 + s3 * 0.35; ctx.fillStyle = '#9fd8ef';
+      const r = 1 + s3 * 1.6;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    } else {
+      const a = 0.2 + Math.sin(t * (0.6 + s1) + i) * 0.15;
+      drawGlow(ctx, x, y, 5 + s3 * 7, i % 4 ? '#7c4dff' : '#ea80fc', a);
     }
   }
   ctx.globalAlpha = 1;

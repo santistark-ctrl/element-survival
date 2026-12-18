@@ -112,7 +112,15 @@ class Game {
   difficulty() {
     const m = this.time / 60;
     const curse = this.player ? this.player.stats.curse : 0;
-    return { hp: (1 + m * 0.18 + (m / 10) * (m / 10) * 0.25) * (1 + curse * 0.5), dmg: 1 + m * 0.05 };
+    const md = this.map ? this.map.def : {};
+    const cm = 1 + curse * 0.5;
+    // Los jefes escalan en línea recta: con la curva de los enemigos comunes el jefe final
+    // llegaba con más de 120.000 de vida y era casi imposible de matar.
+    return {
+      hp: (1 + m * 0.18 + (m / 10) * (m / 10) * 0.25) * cm * (md.hpMult || 1),
+      bossHp: (1 + m * 0.15) * cm * (md.hpMult || 1),
+      dmg: (1 + m * 0.05) * (md.dmgMult || 1),
+    };
   }
 
   eventMods() { return eventMods(this); }

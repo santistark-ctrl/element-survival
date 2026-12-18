@@ -26,7 +26,7 @@ export class Enemy {
     this.boss = !!opts.boss;
     this.final = !!def.final;
     this.ghost = !!def.ghost;
-    this.maxHp = def.hp * m.hp * (this.elite ? 8 : 1);
+    this.maxHp = def.hp * (this.boss ? m.bossHp : m.hp) * (this.elite ? 8 : 1);
     this.speed = def.speed * (this.elite ? 1.1 : 1) * rand(0.9, 1.1);
     this.damage = def.damage * m.dmg * (this.elite ? 1.5 : 1);
     this.size = def.size * (this.elite ? 1.6 : 1);
@@ -171,7 +171,9 @@ export function updateSpawner(game, dt) {
   game.spawnAcc += rate * dt;
   while (game.spawnAcc >= 1) {
     game.spawnAcc -= 1;
-    if (game.enemies.length < CONFIG.enemies.maxAlive) spawnAround(game, ev.forcedType || pair[Math.floor(Math.random() * pair.length)]);
+    // durante la pelea final hay como mucho la mitad de enemigos, para poder concentrarse en el jefe
+    const cap = bossNow && bossNow.final ? CONFIG.enemies.maxAlive * 0.5 : CONFIG.enemies.maxAlive;
+    if (game.enemies.length < cap) spawnAround(game, ev.forcedType || pair[Math.floor(Math.random() * pair.length)]);
   }
 
   // aviso cuando cambia el par de enemigos
@@ -250,6 +252,8 @@ function spawnBoss(game, type, final = false) {
   game.bosses.push(e);
   if (final) {
     game.finalBoss = e;
+    // despeja la mitad de los enemigos lejanos para la pelea final
+    makeRoom(game, CONFIG.enemies.maxAlive * 0.5);
     game.ui.announce(`¡JEFE FINAL: ${e.name}!`, '#ff1744', 4);
     game.flash('#3a0010', 0.8);
   } else {
