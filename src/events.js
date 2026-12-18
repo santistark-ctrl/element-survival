@@ -85,7 +85,7 @@ export function updateHazards(game, dt) {
     h.t += dt;
     if (h.t < h.delay) continue;
     if (h.dmgEnemy > 0) {
-      game.grid.query(h.x, h.y, h.r + 40, (e) => {
+      game.grid.query(h.x, h.y, h.r, (e) => {
         const r = h.r + e.size;
         if (dist2(h.x, h.y, e.x, e.y) <= r * r) damageEnemy(game, e, h.dmgEnemy, h.element, h.source);
       });

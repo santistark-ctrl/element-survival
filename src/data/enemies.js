@@ -42,11 +42,30 @@ export const ENEMY_TYPES = {
   sombra:     { name: 'Sombra',      hp: 40,  speed: 150, damage: 14, size: 17, xp: 2.5, color: '#4527a0', shape: 'ghost', ghost: true, eyeColor: '#ea80fc' },
   gargola:    { name: 'Gárgola',     hp: 75,  speed: 95,  damage: 18, size: 22, xp: 3,   color: '#607d8b', shape: 'wings', eyeColor: '#ffab40',
                 dash: { cd: 4, speed: 420, dur: 0.45, range: 380 } },
+  // ─── Volcán ───
+  salamandra:  { name: 'Salamandra',   hp: 14,  speed: 140, damage: 7,  size: 13, xp: 0.6, color: '#ff7043', shape: 'worm' },
+  magmoide:    { name: 'Magmoide',     hp: 40,  speed: 55,  damage: 11, size: 21, xp: 1.8, color: '#e64a19', shape: 'blob', armor: 1,
+                 shoot: { cd: 3.4, speed: 190, dmg: 8, range: 380, count: 3, spread: 40 } },
+  diablillo:   { name: 'Diablillo',    hp: 30,  speed: 125, damage: 12, size: 15, xp: 1.4, color: '#ff5722', shape: 'demon', eyeColor: '#ffeb3b',
+                 dash: { cd: 3.2, speed: 400, dur: 0.35, range: 300 } },
+  // ─── Glaciar ───
+  pinguino:    { name: 'Pingüino de escarcha', hp: 10, speed: 100, damage: 5, size: 13, xp: 0.5, color: '#4fc3f7', shape: 'blob', eyeColor: '#0d47a1' },
+  espiritu_hielo: { name: 'Espíritu helado', hp: 28, speed: 80, damage: 9, size: 17, xp: 1.4, color: '#80deea', shape: 'ghost', ghost: true, eyeColor: '#01579b',
+                 shoot: { cd: 3.0, speed: 220, dmg: 7, range: 420, count: 1 } },
+  yeti:        { name: 'Yeti',         hp: 110, speed: 60,  damage: 20, size: 29, xp: 3.5, color: '#90a4ae', shape: 'square', armor: 2, eyeColor: '#4fc3f7',
+                 dash: { cd: 5, speed: 360, dur: 0.5, range: 360 } },
+  // ─── Abismo ───
+  devorador:   { name: 'Devorador',    hp: 42,  speed: 90,  damage: 14, size: 20, xp: 2,   color: '#6a1b9a', shape: 'eye', eyeColor: '#ea80fc',
+                 dash: { cd: 3.8, speed: 420, dur: 0.4, range: 340 } },
+  vacuo:       { name: 'Vacuo',        hp: 70,  speed: 70,  damage: 16, size: 22, xp: 2.5, color: '#311b92', shape: 'crystal', armor: 2,
+                 shoot: { cd: 3, speed: 210, dmg: 10, range: 450, count: 4, spread: 360 } },
+
   demonio:    { name: 'Demonio',     hp: 130, speed: 80,  damage: 24, size: 27, xp: 5,   color: '#c62828', shape: 'demon',
                 shoot: { cd: 3.5, speed: 240, dmg: 12, range: 450, count: 3, spread: 40 } },
 };
 
-// Jefes. Aparecen cada 10 minutos y sueltan un cofre mítico y un orbe rojo.
+// Jefes. Aparecen cada 6 minutos (4 por mapa) y sueltan un cofre mítico y un orbe rojo.
+// Si siguen vivos después de 75 s se enfurecen; si quedan muy lejos reaparecen cerca.
 export const BOSSES = {
   titan_roca:       { name: 'Titán de Roca',    hp: 2500, speed: 70,  damage: 35, size: 66, xp: 60,  color: '#78909c', shape: 'square', armor: 3, eyeColor: '#ffb300',
                       dash: { cd: 6, speed: 300, dur: 0.6, range: 500 } },
@@ -58,8 +77,15 @@ export const BOSSES = {
                       summon: { type: 'espectro', count: 5, every: 9 } },
   orbe_primordial:  { name: 'Esfera Primordial', hp: 5500, speed: 75, damage: 40, size: 80, xp: 140, color: '#ffb300', shape: 'orb', ring: true, spikes: 10,
                       summon: { type: 'orbe_rojo', count: 6, every: 7 }, shoot: { cd: 2.5, speed: 220, dmg: 15, range: 520, count: 8, spread: 360 } },
+  dragon_igneo:     { name: 'Dragón Ígneo',     hp: 4200, speed: 110, damage: 38, size: 70, xp: 110, color: '#d84315', shape: 'wings', eyeColor: '#ffeb3b',
+                      shoot: { cd: 2.2, speed: 260, dmg: 16, range: 560, count: 5, spread: 60 }, dash: { cd: 6.5, speed: 340, dur: 0.6, range: 520 } },
+  gigante_escarcha: { name: 'Gigante de Escarcha', hp: 5200, speed: 65, damage: 42, size: 80, xp: 130, color: '#4fc3f7', shape: 'crystal', armor: 3,
+                      summon: { type: 'pinguino', count: 10, every: 8 }, shoot: { cd: 2.8, speed: 200, dmg: 14, range: 520, count: 10, spread: 360 } },
+  heraldo_vacio:    { name: 'Heraldo del Vacío', hp: 6000, speed: 85, damage: 44, size: 78, xp: 150, color: '#4a148c', shape: 'orb', ring: true, spikes: 12, eyeColor: '#ea80fc',
+                      summon: { type: 'esfera_gemela', count: 8, every: 7 }, shoot: { cd: 2.3, speed: 240, dmg: 16, range: 560, count: 8, spread: 360 },
+                      dash: { cd: 7, speed: 330, dur: 0.6, range: 560 } },
   // Jefe final de los 30 minutos: al matarlo se gana la partida.
-  avatar_ruina:     { name: 'Avatar de la Ruina', hp: 16000, speed: 85, damage: 55, size: 92, xp: 500, color: '#263238', shape: 'demon', eyeColor: '#ff1744', armor: 4, final: true,
+  avatar_ruina:     { name: 'Avatar de la Ruina', hp: 16000, speed: 85, damage: 42, size: 92, xp: 500, color: '#263238', shape: 'demon', eyeColor: '#ff1744', armor: 4, final: true,
                       summon: { type: 'demonio', count: 2, every: 12 }, shoot: { cd: 2.2, speed: 260, dmg: 18, range: 650, count: 6, spread: 90 },
                       dash: { cd: 7, speed: 320, dur: 0.7, range: 600 } },
 };

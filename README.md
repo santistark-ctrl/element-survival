@@ -100,7 +100,7 @@ survival/
 - **Ítem**: `src/data/items.js` con `apply` (stats) o `powerMod` (modifica poderes).
 - **Sinergia**: `src/data/synergies.js` + su poder `evolved: true`.
 - **Enemigo**: `src/data/enemies.js` (`shape` existente o nuevo en `sprites.js`) y sumarlo al `roster` de un mapa.
-- **Mapa**: `src/data/maps.js` (colores, `decorStyle`, `darkness`, `roster`, `bosses`).
+- **Mapa**: `src/data/maps.js` (colores, `decorStyle` (`grass`, `stone`, `lava`, `ice` o `void`), `darkness`, `hpMult`/`dmgMult` opcionales, `roster`, `bosses`).
 - **Balance**: `src/config.js` y `Game.difficulty()` en `main.js`.
 
 ## Arte propio (carpeta `assets/`)
@@ -120,12 +120,22 @@ La guía paso a paso con costos está en `docs/PUBLICAR.md`.
 - **Selección de clase**: los personajes se ven nítidos y las 6 clases entran en una pantalla (antes una regla CSS general estiraba los lienzos).
 - **Menú**: fondo con nebulosas, estrellas en dos capas, estrellas fugaces y orbes con estela (`drawMenuBackground` en `render.js`).
 - **Partida**: luciérnagas en la pradera y polvo con brasas en la cripta (`drawAmbient`), fundido al empezar, anillo del color de la clase bajo el personaje, estelas en el dash y el paso sombrío, los enemigos "saltan" al recibir un golpe y los proyectiles dejan una chispa al impactar.
-- **HUD**: la barra de vida deja una estela blanca al perder vida y late cuando queda poca, la de experiencia destella al subir de nivel y el reloj marca cada minuto. El HUD ya no reescribe el DOM en cada cuadro.
+- **HUD**: la barra de vida deja una estela lila al perder vida y late cuando queda poca, la de experiencia destella al subir de nivel y el reloj marca cada minuto. El HUD ya no reescribe el DOM en cada cuadro.
 - **Jefes**: barras de cine al aparecer. **Muerte**: la imagen se desatura.
 
 La revisión del código, con los problemas encontrados, está en `docs/REVISION.md`.
 
+## Versión 0.4.0 (18/12/2026)
+
+- **Arreglos**: salen los 4 jefes de cada mapa (minutos 6, 12, 18 y 24), las hordas hacen lugar en vez de anunciarse vacías, Espacio ya no saltea la subida de nivel (ahora es X), puede haber más de un jefe a la vez con su barra, los jefes lejanos reaparecen cerca y se enfurecen a los 75 s, el dash rinde igual con joystick, los jefes grandes reciben bien los golpes en los bordes, la Hora dorada da más oro de verdad y la Pluma de fénix revive con toda la vida.
+- **Balance**: todos los poderes se midieron con un simulador y se ajustaron; además hay topes a la recarga (−60%), a los niveles extra (+3), a la armadura (siempre pasa el 30%), al robo de vida (5% de la vida por segundo) y al aturdimiento en cadena. El jefe final ahora se puede vencer. Números antes y después en `docs/BALANCE.md`.
+- **Mapas nuevos**: Volcán de Ceniza, Glaciar Eterno y Abismo del Vacío, cada uno con suelo, decoración y partículas propias, 8 enemigos nuevos, 3 jefes nuevos (Dragón Ígneo, Gigante de Escarcha, Heraldo del Vacío) y logros.
+- **Sonido**: música propia para las peleas con jefe, reverb y compresor generados por código (no satura en las hordas) y un tope de sonidos simultáneos.
+- **Menús y efectos**: pantalla "Cómo jugar", teclas dibujadas, barra del jefe que late en furia con un anillo de llamas alrededor del jefe, destellos en tonos ámbar y sin blanco puro en la interfaz.
+
+Todo el arte y el sonido siguen siendo generados por código: no se agregó ningún archivo de terceros.
+
 ## Pendiente
 
-- Más mapas y más jefes.
+- Probar en un celular real y en el envoltorio de escritorio.
 - Sprites y música con archivos si se consiguen assets (ver `assets/README.md`).

@@ -17,7 +17,7 @@ import { computeStats } from './powers.js';
 import { fmtTime, fmtNum } from './utils.js';
 import { drawSilhouette } from './character.js';
 
-const OVERLAYS = ['menu', 'classselect', 'options', 'levelup', 'chest', 'pause', 'gameover', 'compendium', 'upgrades', 'achievements'];
+const OVERLAYS = ['menu', 'howto', 'classselect', 'options', 'levelup', 'chest', 'pause', 'gameover', 'compendium', 'upgrades', 'achievements'];
 
 export class UI {
   constructor(game) {
@@ -62,6 +62,8 @@ export class UI {
     const click = (id, fn) => { const el = this.$(id); el.onclick = () => { game.audio.play('select'); fn(); }; el.onmouseenter = () => game.audio.play('hover'); };
     click('btn-play', () => this.showClassSelect());
     click('btn-options', () => this.showOptions('menu'));
+    click('btn-howto', () => this.showOnly('howto'));
+    click('btn-howto-back', () => this.showMenu());
     click('btn-compendium', () => this.showCompendium('menu'));
     click('btn-upgrades', () => this.showUpgrades());
     click('btn-upgrades-back', () => this.showMenu());
@@ -361,12 +363,15 @@ export class UI {
     const bb = this.$('boss-bar');
     if (game.boss && !game.boss.dead) {
       bb.classList.remove('hidden');
-      bb.querySelector('.name').textContent = game.boss.name;
+      const others = game.aliveBosses.length - 1;
+      const tag = game.boss.enraged ? ' · FURIA' : game.boss.phase2 ? ' · fase 2' : '';
+      bb.querySelector('.name').textContent = `${game.boss.name}${tag}${others > 0 ? `  (+${others} jefe${others > 1 ? 's' : ''})` : ''}`;
+      bb.classList.toggle('enraged', !!(game.boss.enraged || game.boss.phase2));
       bb.querySelector('.fill').style.width = `${Math.max(0, (game.boss.hp / game.boss.maxHp) * 100)}%`;
     } else bb.classList.add('hidden');
   }
 
-  announce(text, color = '#fff', dur = 2.5) {
+  announce(text, color = '#efe7fa', dur = 2.5) {
     const a = this.$('announce');
     a.textContent = text; a.style.color = color;
     a.style.fontSize = text.length > 22 ? '26px' : text.length > 14 ? '34px' : '42px';
@@ -425,14 +430,16 @@ export class UI {
     this.$('levelup-title').textContent = `¡Nivel ${level}!`;
     const box = this.$('levelup-cards');
     box.innerHTML = options.map((o, i) => this.cardHtml(o, true, i)).join('');
+    const openedAt = performance.now();
     [...box.children].forEach((el, i) => {
-      el.onclick = () => { this.game.audio.play('select'); onPick(options[i]); };
+      // un clic apurado justo al aparecer las cartas no cuenta (evita elegir sin querer)
+      el.onclick = () => { if (performance.now() - openedAt < 300) return; this.game.audio.play('select'); onPick(options[i]); };
       el.onmouseenter = () => this.game.audio.play('hover');
     });
     const rr = this.$('btn-reroll');
     rr.textContent = `Reroll (${p.rerollsLeft})`;
     rr.disabled = p.rerollsLeft <= 0;
-    this.$('btn-skip').textContent = `Saltar (+${CONFIG.player.skipGold} oro)`;
+    this.$('btn-skip').innerHTML = `Saltar <kbd>X</kbd> (+${CONFIG.player.skipGold} oro)`;
     this.showOnly('levelup');
   }
 

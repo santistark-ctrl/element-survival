@@ -89,7 +89,7 @@ export function updatePickups(game, dt) {
       const dd = pullTo(c);
       if (dd < p.size + 8) {
         c.dead = true;
-        const v = Math.round(c.v * p.stats.goldMult);
+        const v = Math.round(c.v * p.stats.goldMult * game.eventMods().goldMult); // la Hora dorada duplica el oro
         p.gold += v;
         game.addText(p.x, p.y - 30, `+${v} oro`, '#ffd54f', 12);
         game.audio.play('coin');

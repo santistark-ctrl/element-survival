@@ -41,7 +41,7 @@ class Game {
     this.last = 0;
     this.frame = 0;
     this.menuT = 0;
-    this.flashT = 0; this.flashDur = 1; this.flashColor = '#fff';
+    this.flashT = 0; this.flashDur = 1; this.flashColor = '#ffb74d';
     this.fps = 0; this.fpsAcc = 0; this.fpsFrames = 0;
     this.event = null; this.hazards = [];
     this.resize();
@@ -85,7 +85,7 @@ class Game {
     this.damageByPower = {};
     this.pendingLevelUps = 0; this.pendingChests = [];
     this.spawnAcc = 0; this.orbTimer = 0; this.hordesSpawned = 0; this.currentSegment = 0; this.eliteTimer = 40; this.chestDelay = 0;
-    this.boss = null; this.bossesSpawned = 0; this.bossesKilled = 0; this.finalBoss = null; this.won = false;
+    this.bosses = []; this.bossesSpawned = 0; this.bossesKilled = 0; this.finalBoss = null; this.won = false;
     this.event = null; this.nextEventAt = 75; this.lastEventId = null;
     this.achievementTimer = 1;
     this.shake = 0; this.flashT = 0;
@@ -101,10 +101,26 @@ class Game {
     this.audio.startMusic('game');
   }
 
+  // Jefe principal (para la barra y la música): el primero vivo. Puede haber más de uno a la vez.
+  get boss() {
+    if (!this.bosses) return null;
+    for (const b of this.bosses) if (!b.dead) return b;
+    return null;
+  }
+  get aliveBosses() { return this.bosses ? this.bosses.filter((b) => !b.dead) : []; }
+
   difficulty() {
     const m = this.time / 60;
     const curse = this.player ? this.player.stats.curse : 0;
-    return { hp: (1 + m * 0.18 + (m / 10) * (m / 10) * 0.25) * (1 + curse * 0.5), dmg: 1 + m * 0.05 };
+    const md = this.map ? this.map.def : {};
+    const cm = 1 + curse * 0.5;
+    // Los jefes escalan en línea recta: con la curva de los enemigos comunes el jefe final
+    // llegaba con más de 120.000 de vida y era casi imposible de matar.
+    return {
+      hp: (1 + m * 0.18 + (m / 10) * (m / 10) * 0.25) * cm * (md.hpMult || 1),
+      bossHp: (1 + m * 0.15) * cm * (md.hpMult || 1),
+      dmg: (1 + m * 0.05) * (md.dmgMult || 1),
+    };
   }
 
   eventMods() { return eventMods(this); }
@@ -136,7 +152,7 @@ class Game {
     this.dyingT = -1.4; // celebración más larga
     this.ui.hideOverlays();
     this.ui.announce('¡VICTORIA!', '#ffd54f', 3);
-    this.flash('#fff3b0', 0.8);
+    this.flash('#ffb74d', 0.7);
     this.shakeScreen(8);
     this.audio.stopMusic();
     this.audio.play('victory');
@@ -186,9 +202,8 @@ class Game {
 
   onBossKilled(e) {
     this.bossesKilled++;
-    if (this.boss === e) this.boss = null;
     this.shakeScreen(12);
-    this.flash('#fff3b0', 0.5);
+    this.flash('#ffb74d', 0.45);
     if (e.final) { this.finalBoss = null; this.victory(); return; }
     this.ui.announce('¡Jefe derrotado!', '#ffd54f', 3);
     this.audio.play('bossDead');
@@ -228,8 +243,9 @@ class Game {
   // ─── Subida de nivel y cofres ───
   startLevelUp() {
     this.state = 'levelup';
+    this.overlayT = 0;
     this.audio.play('levelup');
-    this.flash('#fff8e1', 0.3);
+    this.flash('#ffcc80', 0.3);
     const p = this.player;
     this.addRing(p.x, p.y, 10, 160, '#ffd54f', 0.5);
     this.particles.emit(p.x, p.y, 30, { colors: ['#ffd54f', '#fff', p.cls.look.accent], speed: 180, life: [0.4, 0.9], size: [2, 4], grav: -60, add: true });
@@ -252,7 +268,7 @@ class Game {
     for (const ev of evos) {
       this.ui.announce(`¡Evolución: ${ev.to.name}!`, '#ffd54f', 3.5);
       this.audio.play('evolution');
-      this.flash('#fff3b0', 0.6);
+      this.flash('#ffb74d', 0.55);
       this.addRing(p.x, p.y, 20, 320, '#ffd54f', 0.8);
       this.particles.emitElement(p.x, p.y, ev.to.element, 50, { speed: 260 });
     }
@@ -286,6 +302,7 @@ class Game {
 
   startChest() {
     this.state = 'chest';
+    this.overlayT = 0;
     const rarity = this.pendingChests.shift();
     const options = generateChestOptions(this, rarity);
     const bonus = chestBonus(rarity);
@@ -299,6 +316,8 @@ class Game {
 
   // ─── Utilidades para otros módulos ───
   nearestEnemy(x, y, range = Infinity, exclude = null) {
+    // con alcance finito usa la grilla espacial (los proyectiles teledirigidos la llaman cada frame)
+    if (range !== Infinity && range <= 2400) return this.grid.nearest(x, y, range, exclude);
     let best = null, bd = range * range;
     for (const e of this.enemies) {
       if (e.dead || (exclude && exclude.has(e.id))) continue;
@@ -360,6 +379,7 @@ class Game {
     this.last = ts;
     this.frame++;
     this.menuT += dt;
+    this.overlayT = (this.overlayT || 0) + dt;
     this.fpsAcc += dt; this.fpsFrames++;
     if (this.fpsAcc >= 0.5) { this.fps = Math.round(this.fpsFrames / this.fpsAcc); this.fpsAcc = 0; this.fpsFrames = 0; }
     this.input.pollGamepad();
@@ -377,16 +397,19 @@ class Game {
     requestAnimationFrame((t) => this.loop(t));
   }
 
-  // Atajos: 1/2/3/4 elige carta, R reroll, Espacio habilidad (en juego) o saltar (en cartas), Enter reintenta.
+  // Atajos: 1/2/3/4 elige carta, R reroll, X saltar, Espacio habilidad (solo en juego), Enter reintenta.
+  // Espacio ya no salta la subida de nivel: se usaba para la habilidad y se perdían niveles sin querer.
+  // Además, las cartas ignoran el teclado durante un instante después de aparecer.
   handleShortcuts() {
     const inp = this.input;
+    if ((this.state === 'levelup' || this.state === 'chest') && this.overlayT < 0.35) return;
     if (this.state === 'playing') {
       if (inp.wasPressed('Space') || inp.wasPressed('GamepadA')) this.player.useSkill();
     } else if (this.state === 'levelup') {
       const cards = document.querySelectorAll('#levelup-cards .card');
       for (let i = 0; i < 3; i++) if (inp.wasPressed(`Digit${i + 1}`) && cards[i]) cards[i].click();
       if (inp.wasPressed('KeyR')) this.rerollLevelUp();
-      if (inp.wasPressed('Space')) this.skipLevelUp();
+      if (inp.wasPressed('KeyX')) this.skipLevelUp();
     } else if (this.state === 'chest') {
       const cards = document.querySelectorAll('#chest-rewards .card');
       for (let i = 0; i < 4; i++) if (inp.wasPressed(`Digit${i + 1}`) && cards[i]) cards[i].click();
@@ -448,6 +471,8 @@ class Game {
 
     const target = this.boss ? 3 : Math.min(2, 1 + Math.floor(this.time / 180));
     if (this.audio.intensity !== target) this.audio.setIntensity(target);
+    const bossOn = !!this.boss;
+    if (this.audio.bossMode !== bossOn) this.audio.setBossMode(bossOn);
 
     this.achievementTimer -= dt;
     if (this.achievementTimer <= 0) { this.achievementTimer = 2; this.checkAchievements(); }

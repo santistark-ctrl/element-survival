@@ -26,7 +26,7 @@ export class Enemy {
     this.boss = !!opts.boss;
     this.final = !!def.final;
     this.ghost = !!def.ghost;
-    this.maxHp = def.hp * m.hp * (this.elite ? 8 : 1);
+    this.maxHp = def.hp * (this.boss ? m.bossHp : m.hp) * (this.elite ? 8 : 1);
     this.speed = def.speed * (this.elite ? 1.1 : 1) * rand(0.9, 1.1);
     this.damage = def.damage * m.dmg * (this.elite ? 1.5 : 1);
     this.size = def.size * (this.elite ? 1.6 : 1);
@@ -66,8 +66,15 @@ export class Enemy {
 }
 
 // Aplica un estado (burn, poison, wet, slow, stun, curse) respetando el más fuerte.
+// Aturdimiento con rendimiento decreciente: al terminar un aturdimiento el enemigo queda
+// inmune un rato (más los jefes), así ninguna combinación de poderes lo deja congelado para siempre.
+export const STUN_IMMUNITY = { normal: 0.6, elite: 1.2, boss: 3 };
 export function applyStatus(enemy, kind, data) {
-  if (enemy.boss && kind === 'stun') data = { dur: data.dur * 0.25 };
+  if (kind === 'stun') {
+    if (enemy.stunImmune > 0) return;
+    if (enemy.boss) data = { dur: data.dur * 0.25 };
+    else if (enemy.elite) data = { dur: data.dur * 0.6 };
+  }
   const cur = enemy.status[kind];
   if (kind === 'burn' || kind === 'poison') {
     if (!cur || cur.dps <= data.dps) enemy.status[kind] = { t: data.dur, dps: data.dps };
@@ -158,11 +165,15 @@ export function updateSpawner(game, dt) {
   const minutes = t / 60;
   const ev = game.eventMods();
   let rate = (CONFIG.enemies.baseRate + minutes * CONFIG.enemies.ratePerMinute) * (1 + game.player.stats.curse) * ev.spawnRate;
-  if (game.boss) rate *= game.boss.final ? 0.35 : 0.6;
+  // mientras un jefe está fresco aparecen menos enemigos; si se enfurece (lo estás ignorando), vuelven todos
+  const bossNow = game.boss;
+  if (bossNow && !bossNow.enraged) rate *= bossNow.final ? 0.35 : 0.6;
   game.spawnAcc += rate * dt;
   while (game.spawnAcc >= 1) {
     game.spawnAcc -= 1;
-    if (game.enemies.length < CONFIG.enemies.maxAlive) spawnAround(game, ev.forcedType || pair[Math.floor(Math.random() * pair.length)]);
+    // durante la pelea final hay como mucho la mitad de enemigos, para poder concentrarse en el jefe
+    const cap = bossNow && bossNow.final ? CONFIG.enemies.maxAlive * 0.5 : CONFIG.enemies.maxAlive;
+    if (game.enemies.length < cap) spawnAround(game, ev.forcedType || pair[Math.floor(Math.random() * pair.length)]);
   }
 
   // aviso cuando cambia el par de enemigos
@@ -192,11 +203,14 @@ export function updateSpawner(game, dt) {
   const hordeIdx = Math.floor(t / CONFIG.enemies.hordeEverySec);
   if (hordeIdx >= 1 && hordeIdx > game.hordesSpawned) {
     game.hordesSpawned = hordeIdx;
-    if ((hordeIdx * CONFIG.enemies.hordeEverySec) % CONFIG.boss.intervalSec !== 0 && !game.finalBoss) {
-      const n = Math.min(80 + hordeIdx * 20, CONFIG.enemies.maxAlive - game.enemies.length);
-      for (let i = 0; i < n; i++) spawnAround(game, pair[i % pair.length], false, (i * Math.PI * 2) / n);
-      game.ui.announce('¡Horda!', '#ff8a65');
-      game.audio.play('horde');
+    if (!game.finalBoss) {
+      // Antes la horda no aparecía si ya había 900 enemigos (pasa desde el minuto 6) pero igual se anunciaba.
+      // Ahora se hace lugar sacando a los enemigos comunes más lejanos (están fuera de pantalla).
+      const n = 80 + hordeIdx * 20;
+      makeRoom(game, n);
+      const count = Math.min(n, Math.max(0, CONFIG.enemies.maxAlive - game.enemies.length));
+      for (let i = 0; i < count; i++) spawnAround(game, pair[i % pair.length], false, (i * Math.PI * 2) / count);
+      if (count > 0) { game.ui.announce('¡Horda!', '#ff8a65'); game.audio.play('horde'); }
     }
   }
 
@@ -212,6 +226,18 @@ export function updateSpawner(game, dt) {
   }
 }
 
+// Saca (sin botín) a los enemigos comunes más lejanos para dejar `n` lugares libres.
+function makeRoom(game, n) {
+  const free = CONFIG.enemies.maxAlive - game.enemies.length;
+  if (free >= n) return;
+  const p = game.player;
+  const commons = game.enemies.filter((e) => !e.dead && !e.boss && !e.elite);
+  commons.sort((a, b) => dist2(b.x, b.y, p.x, p.y) - dist2(a.x, a.y, p.x, p.y));
+  const k = Math.min(commons.length, n - free);
+  for (let i = 0; i < k; i++) commons[i].dead = true;
+  game.enemies = game.enemies.filter((e) => !e.dead);
+}
+
 export function spawnAround(game, type, elite = false, angle = null, opts = {}) {
   const p = game.player, cam = game.cam;
   const r = Math.max(cam.w, cam.h) / 2 + rand(60, 260);
@@ -223,9 +249,11 @@ export function spawnAround(game, type, elite = false, angle = null, opts = {}) 
 
 function spawnBoss(game, type, final = false) {
   const e = spawnAround(game, type, false, null, { boss: true });
-  game.boss = e;
+  game.bosses.push(e);
   if (final) {
     game.finalBoss = e;
+    // despeja la mitad de los enemigos lejanos para la pelea final
+    makeRoom(game, CONFIG.enemies.maxAlive * 0.5);
     game.ui.announce(`¡JEFE FINAL: ${e.name}!`, '#ff1744', 4);
     game.flash('#3a0010', 0.8);
   } else {
@@ -256,7 +284,14 @@ export function updateEnemies(game, dt) {
 
     // estados
     const st = e.status;
-    for (const k in st) { st[k].t -= dt; if (st[k].t <= 0) delete st[k]; }
+    if (e.stunImmune > 0) e.stunImmune -= dt;
+    for (const k in st) {
+      st[k].t -= dt;
+      if (st[k].t <= 0) {
+        delete st[k];
+        if (k === 'stun') e.stunImmune = e.boss ? STUN_IMMUNITY.boss : e.elite ? STUN_IMMUNITY.elite : STUN_IMMUNITY.normal;
+      }
+    }
     if (st.burn) {
       e.burnTick -= dt;
       if (e.burnTick <= 0) { e.burnTick = 0.5; damageEnemy(game, e, st.burn.dps * 0.5, 'fuego', 'quemadura', true); if (e.dead) continue; }
@@ -282,6 +317,26 @@ export function updateEnemies(game, dt) {
       e.x = p.x + Math.cos(a) * r; e.y = p.y + Math.sin(a) * r;
       e.spawnT = 0;
       continue;
+    }
+
+    if (e.boss) {
+      e.bossT = (e.bossT || 0) + dt;
+      // correa: un jefe que quedó muy lejos reaparece en el borde de la pantalla
+      if (d > CONFIG.boss.leashDist) {
+        const a = Math.atan2(-dy, -dx), r = Math.max(game.cam.w, game.cam.h) / 2 + 80;
+        e.x = p.x + Math.cos(a) * r; e.y = p.y + Math.sin(a) * r;
+        game.addRing(e.x, e.y, e.size, e.size * 2.5, e.color, 0.5);
+        continue;
+      }
+      // furia: ignorar al jefe ya no hace la partida más fácil
+      if (!e.enraged && !e.final && e.bossT >= CONFIG.boss.enrageSec) {
+        e.enraged = true;
+        e.speed *= 1.35; e.damage *= 1.25; e.ringCd = Math.min(e.ringCd || 2, 2);
+        game.ui.announce(`¡${e.name} pierde la paciencia!`, '#ff1744', 3);
+        game.flash('#5a0010', 0.4); game.shakeScreen(6);
+        game.audio.play('phase');
+        game.addRing(e.x, e.y, e.size, e.size * 4, '#ff1744', 0.7);
+      }
     }
 
     // fase 2 de jefes al 50% de vida
@@ -330,10 +385,10 @@ export function updateEnemies(game, dt) {
       }
     }
     // anillo de disparos de jefes enfurecidos
-    if (e.phase2 && !st.stun) {
+    if ((e.phase2 || e.enraged) && !st.stun) {
       e.ringCd -= dt;
       if (e.ringCd <= 0) {
-        e.ringCd = 4;
+        e.ringCd = e.phase2 && e.enraged ? 2.5 : 4;
         for (let i = 0; i < 12; i++) {
           const a = (i / 12) * Math.PI * 2 + game.time;
           game.enemyShots.push({ x: e.x, y: e.y, vx: Math.cos(a) * 200, vy: Math.sin(a) * 200, dmg: 12 * diff.dmg, life: 3, color: '#ff1744', size: 7 });

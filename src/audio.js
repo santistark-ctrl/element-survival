@@ -8,6 +8,11 @@ const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
 const PROGRESSION = [[45, 48, 52], [41, 45, 48], [48, 52, 55], [43, 47, 50]];
 const MENU_MELODY = [69, 72, 76, 72, 74, 72, 69, 67, 69, 72, 76, 79, 76, 74, 72, 69];
 const GAME_ARP = [0, 1, 2, 1, 0, 2, 1, 2];
+// Tema de jefe: Mi frigio, más oscuro y tenso (i - bII - i - VII).
+const BOSS_PROGRESSION = [[40, 43, 47], [41, 44, 48], [40, 43, 47], [38, 42, 45]];
+const BOSS_LEAD = [64, -1, 65, 64, -1, 62, 64, -1, 67, -1, 65, 64, 62, -1, 60, 62];
+// Máximo de voces de efectos sonando a la vez (evita saturación y chasquidos en hordas).
+const MAX_SFX_VOICES = 40;
 
 const SFX = {
   pickup:     [{ f: 900, f2: 1500, t: 'sine', d: 0.09, g: 0.12 }],
@@ -83,6 +88,8 @@ export class GameAudio {
     this.step = 0;
     this.nextTime = 0;
     this.intensity = 0;
+    this.bossMode = false;
+    this.activeVoices = 0;
   }
 
   ensure() {
@@ -93,13 +100,34 @@ export class GameAudio {
       this.master = this.ctx.createGain();
       this.sfxGain = this.ctx.createGain();
       this.musicGain = this.ctx.createGain();
+      // Compresor final: con muchos sonidos a la vez no satura ni distorsiona.
+      this.comp = this.ctx.createDynamicsCompressor();
+      this.comp.threshold.value = -16; this.comp.knee.value = 12; this.comp.ratio.value = 6;
+      this.comp.attack.value = 0.004; this.comp.release.value = 0.2;
       this.sfxGain.connect(this.master);
       this.musicGain.connect(this.master);
-      this.master.connect(this.ctx.destination);
+      this.master.connect(this.comp);
+      this.comp.connect(this.ctx.destination);
       const len = this.ctx.sampleRate;
       this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
       const data = this.noise.getChannelData(0);
       for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      // Reverb generada (ruido con caída exponencial): da profundidad sin archivos externos.
+      try {
+        const rl = Math.floor(this.ctx.sampleRate * 1.8);
+        const ir = this.ctx.createBuffer(2, rl, this.ctx.sampleRate);
+        for (let ch = 0; ch < 2; ch++) {
+          const d = ir.getChannelData(ch);
+          for (let i = 0; i < rl; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / rl, 3);
+        }
+        this.reverb = this.ctx.createConvolver();
+        this.reverb.buffer = ir;
+        this.musicSend = this.ctx.createGain(); this.musicSend.gain.value = 0.28;
+        this.sfxSend = this.ctx.createGain(); this.sfxSend.gain.value = 0.12;
+        this.musicGain.connect(this.musicSend); this.musicSend.connect(this.reverb);
+        this.sfxGain.connect(this.sfxSend); this.sfxSend.connect(this.reverb);
+        this.reverb.connect(this.master);
+      } catch { /* sin reverb si el navegador no la soporta */ }
       this.applyVolumes();
     }
     if (this.ctx.state === 'suspended') this.ctx.resume();
@@ -141,10 +169,15 @@ export class GameAudio {
     g.gain.exponentialRampToValueAtTime(0.0001, start + n.d);
     node.connect(g); g.connect(out);
     src.start(start); src.stop(start + n.d + 0.05);
+    if (out === this.sfxGain) {
+      this.activeVoices++;
+      src.onended = () => { this.activeVoices--; };
+    }
   }
 
   playDef(def, gainScale = 1) {
     if (!this.ensure() || !this.sfxOn) return;
+    if (this.activeVoices > MAX_SFX_VOICES) return;
     const t0 = this.ctx.currentTime;
     for (const n of def) this.voice(n, this.sfxGain, t0, gainScale);
   }
@@ -200,6 +233,7 @@ export class GameAudio {
   }
 
   setIntensity(n) { this.intensity = n; }
+  setBossMode(on) { this.bossMode = !!on; }
 
   schedule() {
     if (!this.ctx || this.settings.music <= 0) { this.nextTime = this.ctx ? this.ctx.currentTime + 0.1 : 0; return; }
@@ -214,10 +248,12 @@ export class GameAudio {
 
   playStep(step, t, dur) {
     const out = this.musicGain;
-    const bar = Math.floor(step / 16) % PROGRESSION.length;
-    const chord = PROGRESSION[bar];
-    const s16 = step % 16;
     const menu = this.theme === 'menu';
+    const boss = !menu && this.bossMode;
+    const prog = boss ? BOSS_PROGRESSION : PROGRESSION;
+    const bar = Math.floor(step / 16) % prog.length;
+    const chord = prog[bar];
+    const s16 = step % 16;
     // pad: acorde sostenido al inicio de cada compás
     if (s16 === 0) {
       for (const n of chord) {
@@ -234,6 +270,18 @@ export class GameAudio {
         this.voice({ f: midi(note), t: 'sine', d: dur * 3.5, g: 0.07, a: 0.02 }, out, t);
       }
       if (s16 === 0 || s16 === 8) this.voice({ f: midi(chord[0] - 12), t: 'triangle', d: dur * 7, g: 0.08, a: 0.02 }, out, t);
+      return;
+    }
+    if (boss) {
+      // tema de jefe: bajo galopante, melodía grave y timbales
+      const gallop = s16 % 4 !== 1;
+      if (gallop) this.voice({ f: midi(chord[0] - 12), t: 'sawtooth', d: dur * 0.9, g: 0.1, filter: { type: 'lowpass', f: 420 } }, out, t);
+      const ln = BOSS_LEAD[s16];
+      if (ln > 0 && bar % 2 === 1) this.voice({ f: midi(ln), t: 'sawtooth', d: dur * 1.8, g: 0.035, filter: { type: 'lowpass', f: 1600 } }, out, t);
+      if (s16 % 4 === 0) this.voice({ f: 150, f2: 40, t: 'sine', d: 0.2, g: 0.38 }, out, t);
+      if (s16 === 6 || s16 === 14) this.voice({ f: 110, f2: 70, t: 'triangle', d: 0.25, g: 0.18 }, out, t);
+      if (s16 === 4 || s16 === 12) this.voice({ noise: true, d: 0.16, g: 0.15, filter: { type: 'highpass', f: 1300 } }, out, t);
+      if (s16 % 2 === 1) this.voice({ noise: true, d: 0.03, g: 0.04, filter: { type: 'highpass', f: 7000 } }, out, t);
       return;
     }
     // bajo en corcheas

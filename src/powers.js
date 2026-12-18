@@ -37,7 +37,7 @@ export function hitEnemy(game, enemy, power, dmg, kbx = 0, kby = 0, kb = 0) {
   if (crit) mult *= 2;
   const dealt = damageEnemy(game, enemy, dmg * mult, el, power.def.id, false, crit);
   const steal = (power.stats.lifesteal || 0) + game.player.stats.lifesteal;
-  if (steal > 0 && dealt > 0) game.player.heal(dealt * steal);
+  if (steal > 0 && dealt > 0) game.player.leech(dealt * steal);
   if (game.particles.list.length < game.particles.max * 0.7 && Math.random() < 0.6) {
     game.particles.emitElement(enemy.x, enemy.y, el, 2, { speed: 90, jitter: enemy.size * 0.4 });
   }
@@ -53,6 +53,8 @@ export function hitEnemy(game, enemy, power, dmg, kbx = 0, kby = 0, kb = 0) {
 }
 
 // ─── Instancia de poder del jugador ────────────────────────
+export const MAX_LEVEL_BONUS = 3;
+export const MIN_COOLDOWN_FACTOR = 0.4;
 export class PowerInstance {
   constructor(game, def, level = 1) {
     this.game = game;
@@ -74,7 +76,10 @@ export class PowerInstance {
   recompute() {
     const p = this.game.player;
     const ps = p.stats;
-    const s = computeStats(this.def, this.level + (this.def.evolved ? 0 : ps.powerLevelBonus));
+    // Los niveles extra de ítems (Bastón, Lágrima) se topean en +3 para no estirar los poderes sin límite.
+    const bonus = this.def.evolved ? 0 : Math.min(MAX_LEVEL_BONUS, ps.powerLevelBonus);
+    const s = computeStats(this.def, this.level + bonus);
+    const cd0 = s.cooldown;
     s.flags = {};
     s.damage *= ps.damageMult;
     if (s.radius) s.radius *= ps.areaMult;
@@ -91,7 +96,8 @@ export class PowerInstance {
     }
     for (const it of p.items) { const d = ITEMS[it.id]; if (d.powerMod) d.powerMod(s, this.def, it.level); }
     for (const sy of p.itemSynergies || []) if (sy.powerMod) sy.powerMod(s, this.def);
-    if (s.cooldown != null) s.cooldown = Math.max(0.12, s.cooldown * ps.cooldownMult);
+    // Tope de recarga: entre clase, ítems y mejoras, como mucho -60% (antes se apilaban hasta -75% o más).
+    if (s.cooldown != null) s.cooldown = Math.max(0.12, cd0 * MIN_COOLDOWN_FACTOR, s.cooldown * ps.cooldownMult);
     this.stats = s;
   }
 
@@ -186,7 +192,7 @@ export class Projectile {
     }
     if (this.life <= 0) { this.dead = true; return; }
     const flags = this.power.stats.flags;
-    g.grid.query(this.x, this.y, this.size + 40, (e) => {
+    g.grid.query(this.x, this.y, this.size, (e) => {
       if (this.dead || this.hit.has(e.id)) return;
       const r = e.size + this.size;
       if (dist2(this.x, this.y, e.x, e.y) > r * r) return;
@@ -205,7 +211,7 @@ export class Projectile {
       }
       if (flags.explode && (!this.isSplit || g.player.stats.flags.splitExplode)) {
         const br = 55 * g.player.stats.areaMult;
-        g.grid.query(this.x, this.y, br + 40, (o) => {
+        g.grid.query(this.x, this.y, br, (o) => {
           if (o === e) return;
           const rr = br + o.size;
           if (dist2(this.x, this.y, o.x, o.y) <= rr * rr) hitEnemy(g, o, this.power, this.damage * 0.5);
@@ -369,7 +375,7 @@ export class Strike {
     this.t -= dt;
     if (this.t > 0) return;
     const s = this.power.stats;
-    g.grid.query(this.x, this.y, this.r + 40, (e) => {
+    g.grid.query(this.x, this.y, this.r, (e) => {
       const r = this.r + e.size;
       if (dist2(this.x, this.y, e.x, e.y) <= r * r) {
         const dx = e.x - this.x, dy = e.y - this.y, d = Math.hypot(dx, dy) || 1;
@@ -443,7 +449,7 @@ export class Nova {
     this.t += dt;
     const r = this.maxR * Math.min(1, this.t / this.dur);
     const s = this.power.stats;
-    g.grid.query(this.x, this.y, r + 40, (e) => {
+    g.grid.query(this.x, this.y, r, (e) => {
       if (this.hit.has(e.id)) return;
       const rr = r + e.size;
       if (dist2(this.x, this.y, e.x, e.y) <= rr * rr) {
@@ -490,14 +496,15 @@ export class Beam {
     if (this.tick <= 0) {
       this.tick = s.tick;
       const cx = Math.cos(this.angle), cy = Math.sin(this.angle);
-      for (const e of g.enemies) {
-        if (e.dead) continue;
+      // solo revisa los enemigos del círculo que envuelve al haz (no toda la lista)
+      const half = s.range / 2;
+      g.grid.query(p.x + cx * half, p.y + cy * half, half + s.width, (e) => {
         const dx = e.x - p.x, dy = e.y - p.y;
         const proj = dx * cx + dy * cy;
-        if (proj < 0 || proj > s.range) continue;
+        if (proj < -e.size || proj > s.range + e.size) return;
         const perp = Math.abs(dx * cy - dy * cx);
         if (perp <= s.width / 2 + e.size) hitEnemy(g, e, this.power, s.damage);
-      }
+      });
       if (g.particles.list.length < g.particles.max * 0.7) {
         const d = rand(20, s.range);
         g.particles.emitElement(p.x + cx * d, p.y + cy * d, this.power.def.element, 2, { speed: 40 });
@@ -548,7 +555,7 @@ export class Wanderer {
     this.tick -= dt;
     if (this.tick <= 0) {
       this.tick = s.tick;
-      g.grid.query(this.x, this.y, s.radius + 40, (e) => {
+      g.grid.query(this.x, this.y, s.radius, (e) => {
         const r = s.radius + e.size;
         if (dist2(this.x, this.y, e.x, e.y) <= r * r) {
           const dx = e.x - this.x, dy = e.y - this.y, d = Math.hypot(dx, dy) || 1;
@@ -622,7 +629,7 @@ export class Pool {
     this.t -= dt; this.tick -= dt; this.spin += dt;
     const doHit = this.tick <= 0;
     if (doHit) this.tick = s.tick;
-    g.grid.query(this.x, this.y, s.radius + 40, (e) => {
+    g.grid.query(this.x, this.y, s.radius, (e) => {
       const r = s.radius + e.size * 0.5;
       const d2 = dist2(this.x, this.y, e.x, e.y);
       if (d2 > r * r) return;
@@ -694,12 +701,12 @@ export class Mine {
     this.arm -= dt; this.spin += dt * 2;
     if (this.arm > 0) return;
     let triggered = false;
-    g.grid.query(this.x, this.y, s.radius + 40, (e) => {
+    g.grid.query(this.x, this.y, s.radius, (e) => {
       const r = s.radius + e.size;
       if (dist2(this.x, this.y, e.x, e.y) <= r * r) triggered = true;
     });
     if (!triggered) return;
-    g.grid.query(this.x, this.y, s.blast + 40, (e) => {
+    g.grid.query(this.x, this.y, s.blast, (e) => {
       const r = s.blast + e.size;
       if (dist2(this.x, this.y, e.x, e.y) <= r * r) {
         const dx = e.x - this.x, dy = e.y - this.y, d = Math.hypot(dx, dy) || 1;
@@ -802,9 +809,12 @@ const KINDS = {
   melee: {
     fire(pw) {
       const g = pw.game, p = g.player, s = pw.stats;
-      const angle = Math.atan2(p.facing.y, p.facing.x);
+      // Apunta al enemigo más cercano (si hay uno a tiro); si no, hacia donde mirás.
+      // Antes siempre iba hacia donde mirabas: al escapar de un enjambre el latigazo pegaba al aire.
+      const near = g.nearestEnemy(p.x, p.y, s.radius * 1.6);
+      const angle = near ? Math.atan2(near.y - p.y, near.x - p.x) : Math.atan2(p.facing.y, p.facing.x);
       const half = ((s.arc / 2) * Math.PI) / 180;
-      g.grid.query(p.x, p.y, s.radius + 40, (e) => {
+      g.grid.query(p.x, p.y, s.radius, (e) => {
         const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
         if (d > s.radius + e.size) return;
         let da = Math.atan2(dy, dx) - angle;
@@ -847,7 +857,7 @@ const KINDS = {
         const a = pw.angle + (i * Math.PI * 2) / n;
         const ox = p.x + Math.cos(a) * s.radius, oy = p.y + Math.sin(a) * s.radius;
         pw.orbs.push([ox, oy]);
-        g.grid.query(ox, oy, s.size + 40, (e) => {
+        g.grid.query(ox, oy, s.size, (e) => {
           const r = e.size + s.size;
           if (dist2(ox, oy, e.x, e.y) > r * r) return;
           const last = pw.hitTimes.get(e.id) ?? -99;
@@ -874,7 +884,7 @@ const KINDS = {
       pw.angle += dt * 0.6;
       const doHit = pw.tick <= 0;
       if (doHit) pw.tick = s.tick;
-      g.grid.query(p.x, p.y, s.radius + 40, (e) => {
+      g.grid.query(p.x, p.y, s.radius, (e) => {
         const r = s.radius + e.size * 0.5;
         const d2 = dist2(p.x, p.y, e.x, e.y);
         if (d2 > r * r) return;
