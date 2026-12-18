@@ -1,3 +1,19 @@
+# Revisión del 18/12/2026 (v0.4.0)
+
+Los 7 problemas de la revisión anterior quedaron corregidos:
+
+1. Salen los 4 jefes de cada mapa (intervalo de 6 minutos) y la Esfera Primordial aparece en los dos mapas originales.
+2. Las hordas sacan a los enemigos comunes más lejanos (sin botín) para hacerse lugar, y solo se anuncian si aparece alguien.
+3. La subida de nivel se salta con X (Espacio queda solo para la habilidad) y las cartas ignoran clics y teclas durante 0,3 s.
+4. Los jefes que quedan lejos reaparecen en el borde de la pantalla y a los 75 s se enfurecen. Puede haber varios jefes a la vez: la barra muestra el primero y cuántos más hay.
+5. `facing` se normaliza: dash y paso sombrío recorren lo mismo con joystick.
+6. La grilla espacial guarda aparte a los enemigos grandes y siempre los revisa.
+7. `esfera_gemela` aparece en el Glaciar, en el Abismo y como invocación del Heraldo del Vacío.
+
+Otros arreglos: la Hora dorada no multiplicaba el oro, la Pluma de fénix decía "revive con toda la vida" pero revivía con 60%, el haz revisaba a todos los enemigos en cada golpe (ahora usa la grilla) y las Cuchillas de metal y los poderes cuerpo a cuerpo apuntan al enemigo más cercano.
+
+El balance (con tablas antes y después) está en `docs/BALANCE.md`.
+
 # Revisión del 10/11/2026 (v0.3.0)
 
 Cómo se revisó: lectura del código de juego, validación automática de todos los datos
