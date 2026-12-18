@@ -352,6 +352,23 @@ function drawGlows(ctx, game, vis) {
   for (const b of game.aliveBosses) {
     const angry = b.phase2 || b.enraged;
     drawGlow(ctx, b.x, b.y, b.size * (angry ? 3 : 2.2), angry ? '#ff1744' : b.color, angry ? 0.35 + Math.sin(t * 6) * 0.1 : 0.25);
+    if (b.enraged) {
+      // anillo de furia: llamas rojas que giran alrededor del jefe
+      const R = b.size * 1.5, n = 14;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = '#ff1744'; ctx.lineWidth = 3;
+      ctx.globalAlpha = 0.55 + Math.sin(t * 8) * 0.2;
+      ctx.beginPath();
+      for (let i = 0; i <= n * 2; i++) {
+        const a = (i / (n * 2)) * Math.PI * 2 + t * 1.6;
+        const r = i % 2 ? R : R + 10 + Math.sin(t * 10 + i) * 4;
+        const x = b.x + Math.cos(a) * r, y = b.y + Math.sin(a) * r;
+        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
   }
   for (const e of game.enemies) if (e.elite && !e.dead && vis(e.x, e.y, e.size * 2)) drawGlow(ctx, e.x, e.y, e.size * 2.4, e.modColor, 0.22);
 }

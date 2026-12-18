@@ -41,7 +41,7 @@ class Game {
     this.last = 0;
     this.frame = 0;
     this.menuT = 0;
-    this.flashT = 0; this.flashDur = 1; this.flashColor = '#fff';
+    this.flashT = 0; this.flashDur = 1; this.flashColor = '#ffb74d';
     this.fps = 0; this.fpsAcc = 0; this.fpsFrames = 0;
     this.event = null; this.hazards = [];
     this.resize();
@@ -144,7 +144,7 @@ class Game {
     this.dyingT = -1.4; // celebración más larga
     this.ui.hideOverlays();
     this.ui.announce('¡VICTORIA!', '#ffd54f', 3);
-    this.flash('#fff3b0', 0.8);
+    this.flash('#ffb74d', 0.7);
     this.shakeScreen(8);
     this.audio.stopMusic();
     this.audio.play('victory');
@@ -195,7 +195,7 @@ class Game {
   onBossKilled(e) {
     this.bossesKilled++;
     this.shakeScreen(12);
-    this.flash('#fff3b0', 0.5);
+    this.flash('#ffb74d', 0.45);
     if (e.final) { this.finalBoss = null; this.victory(); return; }
     this.ui.announce('¡Jefe derrotado!', '#ffd54f', 3);
     this.audio.play('bossDead');
@@ -237,7 +237,7 @@ class Game {
     this.state = 'levelup';
     this.overlayT = 0;
     this.audio.play('levelup');
-    this.flash('#fff8e1', 0.3);
+    this.flash('#ffcc80', 0.3);
     const p = this.player;
     this.addRing(p.x, p.y, 10, 160, '#ffd54f', 0.5);
     this.particles.emit(p.x, p.y, 30, { colors: ['#ffd54f', '#fff', p.cls.look.accent], speed: 180, life: [0.4, 0.9], size: [2, 4], grav: -60, add: true });
@@ -260,7 +260,7 @@ class Game {
     for (const ev of evos) {
       this.ui.announce(`¡Evolución: ${ev.to.name}!`, '#ffd54f', 3.5);
       this.audio.play('evolution');
-      this.flash('#fff3b0', 0.6);
+      this.flash('#ffb74d', 0.55);
       this.addRing(p.x, p.y, 20, 320, '#ffd54f', 0.8);
       this.particles.emitElement(p.x, p.y, ev.to.element, 50, { speed: 260 });
     }
@@ -463,6 +463,8 @@ class Game {
 
     const target = this.boss ? 3 : Math.min(2, 1 + Math.floor(this.time / 180));
     if (this.audio.intensity !== target) this.audio.setIntensity(target);
+    const bossOn = !!this.boss;
+    if (this.audio.bossMode !== bossOn) this.audio.setBossMode(bossOn);
 
     this.achievementTimer -= dt;
     if (this.achievementTimer <= 0) { this.achievementTimer = 2; this.checkAchievements(); }
