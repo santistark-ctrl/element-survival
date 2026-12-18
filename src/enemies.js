@@ -5,7 +5,7 @@ import { ELITE_CHEST_WEIGHTS } from './data/rarities.js';
 import { ELITE_MODS, ELITE_MOD_LIST } from './data/events.js';
 import { rand, weightedChoice, dist2, shuffle } from './utils.js';
 import { spawnOrb, spawnCoin, spawnChest, spawnHeart } from './pickups.js';
-import { getEnemySprite } from './sprites.js';
+import { getEnemySprite, shade } from './sprites.js';
 
 let nextId = 1;
 export const FINAL_BOSS_TIME = 1800; // 30 minutos
@@ -140,11 +140,11 @@ export function killEnemy(game, e) {
   game.addEffect({ dur: big ? 0.5 : 0.28, draw(ctx, k) {
     ctx.save(); ctx.translate(x, y - k * 10); ctx.scale(flip * scale * (1 + k * 0.5), scale * (1 - k * 0.4));
     ctx.globalAlpha = (1 - k) * 0.9;
-    ctx.drawImage(sp.canvas, -sp.pad, -sp.pad);
+    ctx.drawImage(sp.canvas, -sp.pad, -sp.pad, sp.size, sp.size);
     ctx.restore(); ctx.globalAlpha = 1;
   } });
   if (game.particles.list.length < game.particles.max * 0.85 || big) {
-    game.particles.emit(x, y, big ? 40 : 7, { colors: [e.color, '#ffffff'], speed: big ? 260 : 120, life: [0.3, 0.7], size: [2, big ? 6 : 4], grav: 120, drag: 2, shape: 'square', jitter: e.size * 0.4 });
+    game.particles.emit(x, y, big ? 40 : 7, { colors: [e.color, shade(e.color, 0.45)], speed: big ? 260 : 120, life: [0.3, 0.7], size: [2, big ? 6 : 4], grav: 120, drag: 2, shape: 'square', jitter: e.size * 0.4 });
   }
   if (big) { game.addRing(x, y, e.size, e.size * 3, e.color, 0.5); game.audio.play(e.boss ? 'bossDead' : 'eliteDead'); }
 }

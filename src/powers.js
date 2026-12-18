@@ -3,7 +3,18 @@ import { ITEMS } from './data/items.js';
 import { rand, dist2, shuffle } from './utils.js';
 import { damageEnemy, applyStatus } from './enemies.js';
 import { drawGlow, shade } from './sprites.js';
+
+// Reflejo claro teñido del color del poder (sin blanco puro).
+const HL = new Map();
+function hl(c, k = 0.6) { const key = c + k; let v = HL.get(key); if (!v) { v = shade(c, k); HL.set(key, v); } return v; }
+// Relleno con volumen: gradiente radial con luz arriba a la izquierda.
+function ball(ctx, x, y, r, c) {
+  const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r);
+  g.addColorStop(0, hl(c, 0.55)); g.addColorStop(0.55, c); g.addColorStop(1, shade(c, -0.35));
+  return g;
+}
 import { ASSETS } from './assets.js';
+import { poolTexture } from './fxtex.js';
 
 // Estilo visual de los proyectiles por elemento.
 const VISUAL = {
@@ -267,15 +278,15 @@ export class Projectile {
         ctx.fillStyle = c; ctx.globalAlpha = 0.6;
         ctx.beginPath(); ctx.moveTo(-s * 2.6, 0); ctx.quadraticCurveTo(-s, -s * 1.1, s * 0.4, -s * 0.6); ctx.quadraticCurveTo(-s, s * 1.1, -s * 2.6, 0); ctx.fill();
         ctx.globalAlpha = 1;
-        ctx.fillStyle = c; ctx.beginPath(); ctx.arc(0, 0, s, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#fff3b0'; ctx.beginPath(); ctx.arc(s * 0.15, 0, s * 0.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = ball(ctx, 0, 0, s, c); ctx.beginPath(); ctx.arc(0, 0, s, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffe9a8'; ctx.beginPath(); ctx.arc(s * 0.15, 0, s * 0.5, 0, Math.PI * 2); ctx.fill();
         break;
       }
       case 'shard': {
         ctx.rotate(ang);
         ctx.fillStyle = c;
         ctx.beginPath(); ctx.moveTo(s * 2.2, 0); ctx.lineTo(0, -s * 0.9); ctx.lineTo(-s * 1.6, 0); ctx.lineTo(0, s * 0.9); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,0.75)';
+        ctx.fillStyle = hl(c, 0.6); ctx.globalAlpha = 0.85;
         ctx.beginPath(); ctx.moveTo(s * 1.6, 0); ctx.lineTo(0, -s * 0.4); ctx.lineTo(-s * 0.8, 0); ctx.lineTo(0, s * 0.4); ctx.closePath(); ctx.fill();
         break;
       }
@@ -283,39 +294,39 @@ export class Projectile {
         ctx.rotate(ang);
         ctx.fillStyle = c;
         ctx.beginPath(); ctx.moveTo(s * 1.8, 0); ctx.quadraticCurveTo(0, -s * 1.2, -s * 0.9, 0); ctx.quadraticCurveTo(0, s * 1.2, s * 1.8, 0); ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.arc(-s * 0.2, -s * 0.3, s * 0.3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = hl(c, 0.6); ctx.globalAlpha = 0.6; ctx.beginPath(); ctx.arc(-s * 0.2, -s * 0.3, s * 0.3, 0, Math.PI * 2); ctx.fill();
         break;
       }
       case 'rock': {
         ctx.rotate(this.spin);
-        ctx.fillStyle = c;
+        ctx.fillStyle = ball(ctx, 0, 0, s, c);
         ctx.beginPath();
         for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2; const r = s * (0.8 + ((i * 7) % 3) * 0.15); ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
         ctx.closePath(); ctx.fill();
         ctx.strokeStyle = shade(c, -0.4); ctx.lineWidth = 2; ctx.stroke();
-        ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.arc(-s * 0.3, -s * 0.3, s * 0.3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = hl(c, 0.5); ctx.globalAlpha = 0.45; ctx.beginPath(); ctx.arc(-s * 0.3, -s * 0.3, s * 0.3, 0, Math.PI * 2); ctx.fill();
         break;
       }
       case 'blade': {
         ctx.rotate(ang);
         ctx.fillStyle = c;
         ctx.beginPath(); ctx.arc(0, 0, s * 2, -1.2, 1.2); ctx.arc(s * 0.9, 0, s * 1.5, 1.0, -1.0, true); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.globalAlpha = 0.9;
+        ctx.strokeStyle = hl(c, 0.6); ctx.lineWidth = 1.5; ctx.globalAlpha = 0.9;
         ctx.beginPath(); ctx.arc(0, 0, s * 2, -1.1, 1.1); ctx.stroke();
         ctx.globalAlpha = 1;
         break;
       }
       case 'wisp': {
         ctx.globalAlpha = 0.75;
-        ctx.fillStyle = c; ctx.beginPath(); ctx.arc(0, 0, s, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#fff'; ctx.globalAlpha = 0.9;
+        ctx.fillStyle = ball(ctx, 0, 0, s, c); ctx.beginPath(); ctx.arc(0, 0, s, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = shade(c, -0.6); ctx.globalAlpha = 0.9;
         ctx.beginPath(); ctx.arc(-s * 0.3, -s * 0.2, s * 0.15, 0, Math.PI * 2); ctx.arc(s * 0.3, -s * 0.2, s * 0.15, 0, Math.PI * 2); ctx.fill();
         ctx.globalAlpha = 1;
         break;
       }
       case 'bolt': {
         ctx.rotate(ang);
-        ctx.strokeStyle = '#fff'; ctx.lineWidth = s * 0.5;
+        ctx.strokeStyle = hl(c, 0.65); ctx.lineWidth = s * 0.5; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(-s * 2, 0); ctx.lineTo(-s * 0.8, -s * 0.7); ctx.lineTo(0, s * 0.5); ctx.lineTo(s * 1.4, -s * 0.3); ctx.stroke();
         ctx.strokeStyle = c; ctx.lineWidth = s * 0.25; ctx.stroke();
         break;
@@ -350,8 +361,8 @@ export class Projectile {
         for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2; ctx.moveTo(Math.cos(a) * s * 0.6, Math.sin(a) * s * 0.6); ctx.lineTo(Math.cos(a) * s * 2.2, Math.sin(a) * s * 2.2); }
         ctx.stroke();
         ctx.globalAlpha = 1;
-        ctx.fillStyle = c; ctx.beginPath(); ctx.arc(0, 0, s, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, s * 0.45, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = ball(ctx, 0, 0, s, c); ctx.beginPath(); ctx.arc(0, 0, s, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = hl(c, 0.7); ctx.beginPath(); ctx.arc(-s * 0.15, -s * 0.15, s * 0.4, 0, Math.PI * 2); ctx.fill();
       }
     }
     ctx.restore();
@@ -390,7 +401,7 @@ export class Strike {
         const w = r * 0.5 * (1 - k) + 2;
         ctx.globalAlpha = 1 - k;
         ctx.fillStyle = color; ctx.fillRect(x - w, y - 900, w * 2, 900);
-        ctx.fillStyle = '#fff'; ctx.fillRect(x - w * 0.35, y - 900, w * 0.7, 900);
+        ctx.fillStyle = hl(color, 0.7); ctx.fillRect(x - w * 0.35, y - 900, w * 0.7, 900);
         drawGlow(ctx, x, y, r * 1.6, color, 0.8 * (1 - k));
         ctx.globalAlpha = 1;
       } });
@@ -468,7 +479,7 @@ export class Nova {
     const r = this.maxR * k;
     ctx.strokeStyle = this.color; ctx.lineWidth = 14 * (1 - k) + 3; ctx.globalAlpha = 1 - k * 0.6;
     ctx.beginPath(); ctx.arc(this.x, this.y, r, 0, Math.PI * 2); ctx.stroke();
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 3 * (1 - k) + 1;
+    ctx.strokeStyle = hl(this.color, 0.65); ctx.lineWidth = 3 * (1 - k) + 1;
     ctx.beginPath(); ctx.arc(this.x, this.y, r * 0.96, 0, Math.PI * 2); ctx.stroke();
     ctx.globalAlpha = 0.2 * (1 - k); ctx.fillStyle = this.color;
     ctx.beginPath(); ctx.arc(this.x, this.y, r, 0, Math.PI * 2); ctx.fill();
@@ -522,7 +533,7 @@ export class Beam {
     ctx.fillRect(0, -s.width * 0.8 * flick, s.range, s.width * 1.6 * flick);
     ctx.globalAlpha = 0.6 * fade;
     ctx.fillRect(0, -s.width / 2, s.range, s.width);
-    ctx.globalAlpha = 0.95 * fade; ctx.fillStyle = '#fff';
+    ctx.globalAlpha = 0.95 * fade; ctx.fillStyle = hl(this.color, 0.7);
     ctx.fillRect(0, -s.width / 6 * flick, s.range, s.width / 3 * flick);
     ctx.restore();
     ctx.globalAlpha = 1;
@@ -572,7 +583,7 @@ export class Wanderer {
     if (this.style === 'tornado') {
       for (let i = 0; i < 5; i++) {
         const r = s.radius * (0.3 + i * 0.18);
-        ctx.strokeStyle = i % 2 ? '#fff' : this.color; ctx.lineWidth = 3; ctx.globalAlpha = (0.7 - i * 0.1) * fade;
+        ctx.strokeStyle = i % 2 ? hl(this.color, 0.6) : this.color; ctx.lineWidth = 3; ctx.globalAlpha = (0.7 - i * 0.1) * fade;
         ctx.beginPath(); ctx.ellipse(this.x + Math.sin(this.spin + i) * 4, this.y - i * s.radius * 0.35, r, r * 0.4, this.spin * 0.3, this.spin + i, this.spin + i + 4.5); ctx.stroke();
       }
     } else {
@@ -606,7 +617,7 @@ export class MeleeSlash {
     ctx.globalAlpha = 0.45 * k; ctx.fillStyle = this.color;
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, s.radius, this.angle - half, this.angle + half); ctx.closePath(); ctx.fill();
     for (let i = 0; i < 3; i++) {
-      ctx.globalAlpha = (0.9 - i * 0.25) * k; ctx.strokeStyle = i === 0 ? '#fff' : this.color; ctx.lineWidth = 4 - i;
+      ctx.globalAlpha = (0.9 - i * 0.25) * k; ctx.strokeStyle = i === 0 ? hl(this.color, 0.65) : this.color; ctx.lineWidth = 4 - i;
       ctx.beginPath(); ctx.arc(0, 0, s.radius * (0.95 - i * 0.12), this.angle - half, this.angle + half * Math.min(1, sweep + 1)); ctx.stroke();
     }
     ctx.restore();
@@ -651,10 +662,13 @@ export class Pool {
     const fade = Math.min(1, this.t / 0.5, (this.dur - this.t) / 0.3 + 0.2);
     ctx.save();
     ctx.translate(this.x, this.y);
-    ctx.globalAlpha = 0.32 * fade; ctx.fillStyle = this.color;
-    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
-    ctx.globalAlpha = 0.2 * fade; ctx.fillStyle = shade(this.color, -0.5);
-    ctx.beginPath(); ctx.arc(0, 0, r * 0.7, 0, Math.PI * 2); ctx.fill();
+    const grow = Math.min(1, (this.dur - this.t) / 0.25);
+    const rr = r * (0.6 + 0.4 * grow) * 1.12;
+    ctx.save();
+    ctx.rotate(this.style === 'vortex' ? -this.spin * 0.8 : this.spin * 0.05);
+    ctx.globalAlpha = 0.9 * fade;
+    ctx.drawImage(poolTexture(this.color, this.style), -rr, -rr, rr * 2, rr * 2);
+    ctx.restore();
     if (this.style === 'lava') {
       for (const [bx, by, ph, sz] of this.bubbles) {
         const k = ((this.spin * 1.5 + ph) % 2) / 2;
@@ -674,18 +688,15 @@ export class Pool {
         for (let i = 0; i <= 20; i++) { const k = i / 20; const a = -this.spin * 2.5 + arm * 2.09 + k * 4; const rr = r * k; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
         ctx.stroke();
       }
-      ctx.fillStyle = '#000'; ctx.globalAlpha = 0.6 * fade;
-      ctx.beginPath(); ctx.arc(0, 0, r * 0.18, 0, Math.PI * 2); ctx.fill();
+
     } else {
-      ctx.strokeStyle = shade(this.color, 0.2); ctx.lineWidth = 2; ctx.globalAlpha = 0.5 * fade;
-      ctx.setLineDash([10, 8]); ctx.lineDashOffset = -this.spin * 40;
-      ctx.beginPath(); ctx.arc(0, 0, r * 0.75, 0, Math.PI * 2); ctx.stroke();
-      ctx.lineDashOffset = this.spin * 30;
-      ctx.beginPath(); ctx.arc(0, 0, r * 0.45, 0, Math.PI * 2); ctx.stroke();
-      ctx.setLineDash([]);
+      ctx.strokeStyle = shade(this.color, 0.25); ctx.lineWidth = 2; ctx.lineCap = 'round';
+      for (let i = 0; i < 5; i++) {
+        const a0 = this.spin * (0.9 + i * 0.15) + i * 1.3, rr2 = r * (0.3 + i * 0.13);
+        ctx.globalAlpha = 0.4 * fade;
+        ctx.beginPath(); ctx.arc(0, 0, rr2, a0, a0 + 1.4); ctx.stroke();
+      }
     }
-    ctx.globalAlpha = 0.6 * fade; ctx.strokeStyle = this.color; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
     ctx.globalAlpha = 1;
   }
