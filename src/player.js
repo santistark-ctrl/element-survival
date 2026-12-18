@@ -8,6 +8,9 @@ import { ITEM_SYNERGIES } from './data/itemSynergies.js';
 import { PowerInstance, hitEnemy } from './powers.js';
 import { applyStatus } from './enemies.js';
 
+export const ARMOR_MIN_TAKEN = 0.3;
+export const LEECH_PER_SEC = 0.05;
+
 export function xpForLevel(l) {
   return Math.floor(8 + l * 7 + l * l * 0.9);
 }
@@ -133,7 +136,9 @@ export class Player {
 
   takeDamage(d) {
     if (this.invuln > 0 || this.dashT > 0 || this.hp <= 0) return;
-    const dmg = Math.max(1, d - this.stats.armor);
+    // La armadura resta daño plano, pero siempre pasa al menos el 30% del golpe
+    // (antes, apilando armadura, casi todo hacía 1 de daño).
+    const dmg = Math.max(1, d * ARMOR_MIN_TAKEN, d - this.stats.armor);
     this.hp -= dmg;
     this.invuln = CONFIG.player.invulnAfterHit;
     this.hurtFlash = 0.2;
@@ -168,6 +173,18 @@ export class Player {
   }
 
   heal(v) { this.hp = Math.min(this.stats.maxHp, this.hp + v); }
+
+  // Robo de vida con tope: como mucho cura un 5% de la vida máxima por segundo.
+  // Sin tope, con mucho daño en área el robo de vida te hacía inmortal.
+  leech(v) {
+    const t = this.game.time, cap = this.stats.maxHp * LEECH_PER_SEC;
+    this.leechBudget = Math.min(cap, (this.leechBudget ?? cap) + (t - (this.leechT ?? t)) * cap);
+    this.leechT = t;
+    const h = Math.min(v, this.leechBudget);
+    if (h <= 0) return;
+    this.leechBudget -= h;
+    this.heal(h);
+  }
 
   get noDamageTime() { return this.game.time - this.lastHitTime; }
 

@@ -66,8 +66,15 @@ export class Enemy {
 }
 
 // Aplica un estado (burn, poison, wet, slow, stun, curse) respetando el más fuerte.
+// Aturdimiento con rendimiento decreciente: al terminar un aturdimiento el enemigo queda
+// inmune un rato (más los jefes), así ninguna combinación de poderes lo deja congelado para siempre.
+export const STUN_IMMUNITY = { normal: 0.6, elite: 1.2, boss: 3 };
 export function applyStatus(enemy, kind, data) {
-  if (enemy.boss && kind === 'stun') data = { dur: data.dur * 0.25 };
+  if (kind === 'stun') {
+    if (enemy.stunImmune > 0) return;
+    if (enemy.boss) data = { dur: data.dur * 0.25 };
+    else if (enemy.elite) data = { dur: data.dur * 0.6 };
+  }
   const cur = enemy.status[kind];
   if (kind === 'burn' || kind === 'poison') {
     if (!cur || cur.dps <= data.dps) enemy.status[kind] = { t: data.dur, dps: data.dps };
@@ -273,7 +280,14 @@ export function updateEnemies(game, dt) {
 
     // estados
     const st = e.status;
-    for (const k in st) { st[k].t -= dt; if (st[k].t <= 0) delete st[k]; }
+    if (e.stunImmune > 0) e.stunImmune -= dt;
+    for (const k in st) {
+      st[k].t -= dt;
+      if (st[k].t <= 0) {
+        delete st[k];
+        if (k === 'stun') e.stunImmune = e.boss ? STUN_IMMUNITY.boss : e.elite ? STUN_IMMUNITY.elite : STUN_IMMUNITY.normal;
+      }
+    }
     if (st.burn) {
       e.burnTick -= dt;
       if (e.burnTick <= 0) { e.burnTick = 0.5; damageEnemy(game, e, st.burn.dps * 0.5, 'fuego', 'quemadura', true); if (e.dead) continue; }
