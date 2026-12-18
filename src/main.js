@@ -43,6 +43,7 @@ class Game {
     this.menuT = 0;
     this.flashT = 0; this.flashDur = 1; this.flashColor = '#ffb74d';
     this.fps = 0; this.fpsAcc = 0; this.fpsFrames = 0;
+    this.fxLevel = 2; // 2: luz + resplandor, 1: solo luz, 0: sin efectos de posprocesado
     this.event = null; this.hazards = [];
     this.resize();
     window.addEventListener('resize', () => this.resize());
@@ -66,6 +67,7 @@ class Game {
   }
 
   onSettingsChanged() {
+    this.fxLevel = 2; this.slowT = 0;
     this.audio.applyVolumes();
     this.resize();
     this.save.write();
@@ -342,7 +344,7 @@ class Game {
     this.addEffect({ dur, additive: true, draw(ctx, k) {
       ctx.strokeStyle = color; ctx.lineWidth = 5 * (1 - k) + 1; ctx.globalAlpha = 1 - k;
       ctx.beginPath(); ctx.arc(x, y, r0 + (r1 - r0) * k, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5 * (1 - k) + 0.5; ctx.globalAlpha = (1 - k) * 0.8;
+      ctx.strokeStyle = '#ffe6b8'; ctx.lineWidth = 1.5 * (1 - k) + 0.5; ctx.globalAlpha = (1 - k) * 0.8;
       ctx.beginPath(); ctx.arc(x, y, (r0 + (r1 - r0) * k) * 0.94, 0, Math.PI * 2); ctx.stroke();
       ctx.globalAlpha = 1;
     } });
@@ -359,7 +361,7 @@ class Game {
     this.addEffect({ dur: 0.2, additive: true, draw(ctx, k) {
       ctx.globalAlpha = 1 - k;
       ctx.lineCap = 'round';
-      for (const [w, col] of [[6, color], [2.5, '#fff']]) {
+      for (const [w, col] of [[6, color], [2.5, '#ffeccc']]) {
         ctx.strokeStyle = col; ctx.lineWidth = w;
         ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
         for (let i = 1; i < pts.length; i++) { for (const [jx, jy] of jag[i - 1]) ctx.lineTo(jx, jy); ctx.lineTo(pts[i][0], pts[i][1]); }
@@ -381,7 +383,15 @@ class Game {
     this.menuT += dt;
     this.overlayT = (this.overlayT || 0) + dt;
     this.fpsAcc += dt; this.fpsFrames++;
-    if (this.fpsAcc >= 0.5) { this.fps = Math.round(this.fpsFrames / this.fpsAcc); this.fpsAcc = 0; this.fpsFrames = 0; }
+    if (this.fpsAcc >= 0.5) {
+      this.fps = Math.round(this.fpsFrames / this.fpsAcc); this.fpsAcc = 0; this.fpsFrames = 0;
+      // calidad automática: si la máquina no llega a ~45 cuadros por 3 s seguidos, se apaga
+      // primero el resplandor y después la iluminación (solo en esta sesión)
+      if (this.state === 'playing' && this.fxLevel > 0) {
+        this.slowT = this.fps < 45 ? (this.slowT || 0) + 0.5 : 0;
+        if (this.slowT >= 3) { this.fxLevel--; this.slowT = 0; }
+      }
+    }
     this.input.pollGamepad();
     if (this.input.wasPressed('Escape')) {
       if (this.state === 'playing') this.pause();

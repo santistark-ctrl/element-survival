@@ -109,7 +109,7 @@ export function updatePickups(game, dt) {
         p.heal(v);
         game.addText(p.x, p.y - 34, `+${v}`, '#69f0ae', 15);
         game.audio.play('heal');
-        game.particles.emit(p.x, p.y, 12, { colors: ['#ff5e8a', '#ffffff', '#69f0ae'], speed: 90, life: [0.3, 0.7], size: [2, 4], grav: -60, add: true });
+        game.particles.emit(p.x, p.y, 12, { colors: ['#ff5e8a', '#ffd1dc', '#69f0ae'], speed: 90, life: [0.3, 0.7], size: [2, 4], grav: -60, add: true });
       }
     } else if (d > 3200) h.dead = true;
   }

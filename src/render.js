@@ -1,10 +1,12 @@
 import { RARITIES, ORB_COLORS } from './data/rarities.js';
-import { ELEMENT_LIST } from './data/elements.js';
+import { ELEMENT_LIST, familyOf } from './data/elements.js';
 import { ORB_SIZES } from './pickups.js';
-import { getEnemySprite, drawGlow, FACING_ROTATE, SYMMETRIC, FLOATING, shade } from './sprites.js';
+import { getEnemySprite, getEnemyEmissive, drawGlow, setLightSink, FACING_ROTATE, SYMMETRIC, FLOATING, shade } from './sprites.js';
+import { Lighting, Bloom, colorGrade, drawSoftShadow, parseColor, mix, rgb } from './gfx.js';
 import { drawSilhouette } from './character.js';
 import { Pool, Mine } from './powers.js';
 import { ASSETS } from './assets.js';
+import { auraTexture } from './fxtex.js';
 import { drawHazards } from './events.js';
 
 export { drawSilhouette };
@@ -13,6 +15,29 @@ const isGround = (z) => z instanceof Pool || z instanceof Mine;
 // ═══════════════════════════════════════════════════════════
 // Render principal
 // ═══════════════════════════════════════════════════════════
+// Aspecto por mapa: luz ambiente (lo que queda sin fuentes de luz), gradación de color y resplandor.
+const MAP_LOOK = {
+  pradera: { ambient: 'rgb(150,160,186)', bloom: 0.45, grade: { top: 'rgb(255,206,140)', bottom: 'rgb(24,40,96)', alpha: 0.32, vignette: 0.5 } },
+  cripta: { ambient: 'rgb(98,90,138)', bloom: 0.6, grade: { top: 'rgb(170,140,255)', bottom: 'rgb(10,8,32)', alpha: 0.34, vignette: 0.62 } },
+  volcan: { ambient: 'rgb(138,92,80)', bloom: 0.62, grade: { top: 'rgb(255,150,80)', bottom: 'rgb(40,8,16)', alpha: 0.38, vignette: 0.6 } },
+  glaciar: { ambient: 'rgb(128,152,192)', bloom: 0.55, grade: { top: 'rgb(200,228,255)', bottom: 'rgb(10,26,64)', alpha: 0.32, vignette: 0.55 } },
+  abismo: { ambient: 'rgb(84,66,124)', bloom: 0.7, grade: { top: 'rgb(200,130,255)', bottom: 'rgb(6,2,16)', alpha: 0.38, vignette: 0.66 } },
+};
+const lighting = new Lighting();
+const bloom = new Bloom();
+const lightSink = (x, y, r, color, a) => lighting.add(x, y, Math.min(r * 1.7, 420), color, Math.min(1, a * 1.15));
+
+// Luces que no salen de un brillo dibujado: el jugador, el suelo del mapa, auras.
+function addStaticLights(game, vis) {
+  const p = game.player;
+  const warm = rgb(mix(parseColor(p.cls.look.accent), [255, 226, 180], 0.6));
+  lighting.add(p.x, p.y - 8, 400, warm, 0.95);
+  lighting.add(p.x, p.y, 150, p.cls.look.accent, 0.45);
+  for (const pw of p.allPowers()) if (pw.def.kind === 'aura') lighting.add(p.x, p.y, pw.stats.radius * 1.4, pw.color, 0.4);
+  if (game.map.lights) game.map.lights(game.cam, game.time, lighting);
+  for (const b of game.aliveBosses) lighting.add(b.x, b.y, b.size * 5, b.color, 0.5);
+}
+
 export function render(game) {
   const ctx = game.ctx, c = game.canvas, w = c.width, h = c.height;
   if (!game.map || !game.player) { drawMenuBackground(ctx, w, h, game.menuT); return; }
@@ -41,27 +66,55 @@ export function render(game) {
   drawPlayer(ctx, game);
   for (const ef of game.effects) if (!ef.additive) ef.draw(ctx, Math.min(1, ef.t / ef.dur));
 
-  // capa aditiva: brillos y partículas luminosas
+  ctx.restore();
+
+  // iluminación dinámica: luz ambiente del mapa + fuentes de luz, multiplicada sobre la escena
+  const fog = game.event && game.event.id === 'niebla';
+  const look = MAP_LOOK[game.map.def.id] || MAP_LOOK.pradera;
+  const lit = game.settings?.lighting !== false && (game.fxLevel ?? 2) >= 1;
+  if (lit) {
+    addStaticLights(game, vis);
+    lighting.begin(w, h);
+    lighting.render(cam, fog ? 'rgb(88,92,108)' : look.ambient);
+    lighting.apply(ctx, w, h);
+    lighting.clear();
+  }
+
+  // capa aditiva: brillos, partículas luminosas y ojos que brillan en la oscuridad
+  ctx.save();
+  ctx.translate(-cam.x, -cam.y);
   ctx.globalCompositeOperation = 'lighter';
+  if (lit) setLightSink(lightSink);
   for (const pr of game.projectiles) if (vis(pr.x, pr.y)) pr.drawGlow(ctx);
   drawGlows(ctx, game, vis);
-  game.particles.draw(ctx, cam, true);
   for (const ef of game.effects) if (ef.additive) ef.draw(ctx, Math.min(1, ef.t / ef.dur));
+  setLightSink(null);
+  game.particles.draw(ctx, cam, true);
+  drawEmissive(ctx, game, vis);
   ctx.globalCompositeOperation = 'source-over';
+  ctx.restore();
 
+  // resplandor: lo más brillante de la escena se difumina y se suma
+  if (game.settings?.bloom !== false && (game.fxLevel ?? 2) >= 2) bloom.apply(ctx, game.canvas, w, h, look.bloom ?? 0.5);
+
+  ctx.save();
+  ctx.translate(-cam.x, -cam.y);
   drawTexts(ctx, game);
   ctx.restore();
 
   drawAmbient(ctx, game, w, h);
 
-  // iluminación: viñeta oscura alrededor del jugador (más cerrada con niebla)
-  const fog = game.event && game.event.id === 'niebla';
-  const dark = fog ? 0.96 : (game.map.def.darkness ?? 0.5);
-  const g = ctx.createRadialGradient(w / 2, h / 2, fog ? h * 0.12 : h * 0.25, w / 2, h / 2, fog ? h * 0.45 : Math.max(w, h) * 0.75);
-  g.addColorStop(0, 'rgba(0,0,0,0)');
-  g.addColorStop(1, fog ? 'rgba(120,125,140,0.96)' : `rgba(0,0,10,${dark})`);
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, w, h);
+  if (lit && !fog) {
+    colorGrade(ctx, w, h, look.grade);
+  } else {
+    // sin iluminación dinámica: viñeta oscura alrededor del jugador (más cerrada con niebla)
+    const dark = fog ? 0.96 : (game.map.def.darkness ?? 0.5);
+    const g = ctx.createRadialGradient(w / 2, h / 2, fog ? h * 0.12 : h * 0.25, w / 2, h / 2, fog ? h * 0.45 : Math.max(w, h) * 0.75);
+    g.addColorStop(0, 'rgba(0,0,0,0)');
+    g.addColorStop(1, fog ? 'rgba(120,125,140,0.96)' : `rgba(0,0,10,${dark})`);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+  }
 
   // bordes rojos: vida baja (pulso rápido) o jefe presente (pulso lento)
   const lowHp = p.hp / p.stats.maxHp < 0.25 && game.state !== 'dying';
@@ -125,7 +178,7 @@ function drawIndicators(ctx, game, w, h) {
     ctx.rotate(-ang);
     ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(t.icon, -Math.cos(ang) * 16, -Math.sin(ang) * 16);
-    ctx.font = 'bold 10px "Nunito", sans-serif'; ctx.fillStyle = '#fff';
+    ctx.font = 'bold 10px "Nunito", sans-serif'; ctx.fillStyle = '#e8dcc4';
     ctx.fillText(`${Math.round(dist / 10) * 10}`, -Math.cos(ang) * 16, -Math.sin(ang) * 16 + 14);
     ctx.restore();
   }
@@ -225,7 +278,7 @@ function drawMenuBackground(ctx, w, h, t) {
     drawGlow(ctx, x, y, nb.r * m * (1 + Math.sin(t * nb.sp * 2 + nb.ph) * 0.06), nb.color, nb.a);
   }
   // estrellas en dos capas con parpadeo
-  ctx.fillStyle = '#fff';
+  ctx.fillStyle = '#c9d4ff';
   for (let i = 0; i < 130; i++) {
     const far = i % 3 !== 0;
     const x = (((i * 977) % 1000) / 1000 * w + t * (far ? 2 : 5)) % w, y = ((i * 613) % 1000) / 1000 * h;
@@ -240,10 +293,10 @@ function drawMenuBackground(ctx, w, h, t) {
     const sx = (((seed * 733) % 100) / 100 * 0.7 + 0.15) * w, sy = (((seed * 419) % 100) / 100 * 0.35 + 0.05) * h;
     const x = sx + k * w * 0.32, y = sy + k * h * 0.2;
     const lg = ctx.createLinearGradient(x, y, x - w * 0.11, y - h * 0.07);
-    lg.addColorStop(0, `rgba(255,255,255,${0.9 * Math.sin(k * Math.PI)})`); lg.addColorStop(1, 'rgba(255,255,255,0)');
+    lg.addColorStop(0, `rgba(220,228,255,${0.9 * Math.sin(k * Math.PI)})`); lg.addColorStop(1, 'rgba(180,190,255,0)');
     ctx.globalAlpha = 1; ctx.strokeStyle = lg; ctx.lineWidth = 2; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - w * 0.11, y - h * 0.07); ctx.stroke();
-    drawGlow(ctx, x, y, 14, '#ffffff', 0.7 * Math.sin(k * Math.PI));
+    drawGlow(ctx, x, y, 14, '#b9c6ff', 0.7 * Math.sin(k * Math.PI));
   }
   // orbes elementales que suben, con estela
   for (const o of MENU_ORBS) {
@@ -258,7 +311,7 @@ function drawMenuBackground(ctx, w, h, t) {
     }
     ctx.globalAlpha = 0.95;
     ctx.beginPath(); ctx.arc(x, y, o.r * 0.35 * pulse, 0, Math.PI * 2); ctx.fill();
-    ctx.globalAlpha = 0.8; ctx.fillStyle = '#fff';
+    ctx.globalAlpha = 0.8; ctx.fillStyle = shade(o.color, 0.6);
     ctx.beginPath(); ctx.arc(x - o.r * 0.1, y - o.r * 0.1, o.r * 0.12, 0, Math.PI * 2); ctx.fill();
   }
   ctx.globalCompositeOperation = 'source-over';
@@ -270,10 +323,10 @@ function drawMenuBackground(ctx, w, h, t) {
 }
 
 function drawShadows(ctx, game, vis) {
-  ctx.fillStyle = 'rgba(0,0,0,0.28)';
   for (const e of game.enemies) {
     if (e.dead || !vis(e.x, e.y, e.size * 2)) continue;
-    ctx.beginPath(); ctx.ellipse(e.x, e.y + e.size * 0.85, e.size * 0.9, e.size * 0.35, 0, 0, Math.PI * 2); ctx.fill();
+    const fl = FLOATING.has(e.shape);
+    drawSoftShadow(ctx, e.x, e.y + e.size * (fl ? 1.05 : 0.8), e.size * (fl ? 0.85 : 1.1), e.size * (fl ? 0.3 : 0.42), fl ? 0.4 : 0.6);
   }
 }
 
@@ -295,19 +348,24 @@ function drawPickups(ctx, game, vis) {
     ctx.translate(o.x, o.y + bob);
     ctx.rotate(Math.sin(t * 2 + o.bob) * 0.2);
     // gema con facetas
-    ctx.fillStyle = col;
+    ctx.fillStyle = shade(col, -0.25);
     ctx.beginPath(); ctx.moveTo(0, -s * 1.3); ctx.lineTo(s, 0); ctx.lineTo(0, s * 1.3); ctx.lineTo(-s, 0); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.fillStyle = shade(col, 0.55);
+    ctx.beginPath(); ctx.moveTo(0, -s * 1.3); ctx.lineTo(-s, 0); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = col;
     ctx.beginPath(); ctx.moveTo(0, -s * 1.3); ctx.lineTo(s, 0); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = 'rgba(0,0,0,0.25)';
-    ctx.beginPath(); ctx.moveTo(0, s * 1.3); ctx.lineTo(-s, 0); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1;
+    ctx.fillStyle = shade(col, -0.55);
+    ctx.beginPath(); ctx.moveTo(0, s * 1.3); ctx.lineTo(s, 0); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = shade(col, 0.7); ctx.globalAlpha = 0.9;
+    ctx.beginPath(); ctx.moveTo(-s * 0.15, -s * 0.85); ctx.lineTo(-s * 0.45, -s * 0.25); ctx.lineTo(-s * 0.25, -s * 0.2); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = shade(col, -0.65); ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(0, -s * 1.3); ctx.lineTo(s, 0); ctx.lineTo(0, s * 1.3); ctx.lineTo(-s, 0); ctx.closePath(); ctx.stroke();
     ctx.restore();
     // destello
     const sp = (Math.sin(t * 4 + o.bob) + 1) / 2;
     if (sp > 0.8) {
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.globalAlpha = (sp - 0.8) * 5;
+      ctx.strokeStyle = shade(col, 0.6); ctx.lineWidth = 1.5; ctx.globalAlpha = (sp - 0.8) * 5;
       ctx.beginPath(); ctx.moveTo(o.x - s * 0.5, o.y - s + bob); ctx.lineTo(o.x - s * 0.5, o.y - s * 2 + bob); ctx.moveTo(o.x - s, o.y - s * 1.5 + bob); ctx.lineTo(o.x, o.y - s * 1.5 + bob); ctx.stroke();
       ctx.globalAlpha = 1;
     }
@@ -328,7 +386,7 @@ function drawPickups(ctx, game, vis) {
     ctx.bezierCurveTo(9, -11, 11, -2, 0, 7);
     ctx.closePath(); ctx.fill();
     ctx.strokeStyle = 'rgba(80,0,20,0.8)'; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    ctx.fillStyle = 'rgba(255,190,205,0.75)';
     ctx.beginPath(); ctx.ellipse(-4, -5, 2.2, 1.4, -0.6, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
@@ -383,7 +441,12 @@ function drawGlows(ctx, game, vis) {
   for (const ch of game.chests) if (vis(ch.x, ch.y, 40)) drawGlow(ctx, ch.x, ch.y, 44, RARITIES[ch.rarity].color, 0.35 + Math.sin(t * 3) * 0.1);
   for (const h of game.hearts) if (vis(h.x, h.y, 30)) drawGlow(ctx, h.x, h.y + Math.sin(t * 3 + h.bob) * 2, 26, '#ff4d6d', 0.45 + Math.sin(t * 5 + h.bob) * 0.15);
   for (const pw of game.player.allPowers()) {
-    if (pw.def.kind === 'orbit') for (const [ox, oy] of pw.orbs) drawGlow(ctx, ox, oy, pw.stats.size * 2.6, pw.color, 0.5);
+    if (pw.def.kind === 'orbit') { const solid = familyOf(pw.def.element) === 'tierra'; for (const [ox, oy] of pw.orbs) drawGlow(ctx, ox, oy, pw.stats.size * (solid ? 1.8 : 2.4), pw.color, solid ? 0.12 : 0.3); }
+  }
+  for (const z of game.zones) {
+    if (!(z instanceof Pool) || !vis(z.x, z.y, z.power.stats.radius)) continue;
+    const glow = z.style === 'lava' ? 0.42 : z.style === 'bubbles' ? 0.22 : z.style === 'vortex' ? 0.18 : 0;
+    if (glow) drawGlow(ctx, z.x, z.y, z.power.stats.radius * 1.25, z.color, glow * Math.min(1, z.t / 0.5));
   }
   for (const s of game.enemyShots) if (vis(s.x, s.y, 20)) drawGlow(ctx, s.x, s.y, s.size * 3, s.color, 0.5);
   const p = game.player;
@@ -420,35 +483,72 @@ function drawFields(ctx, game) {
     if (pw.def.kind === 'aura') {
       const pulse = 1 + Math.sin(game.time * 4) * 0.03;
       const r = s.radius * pulse;
-      const grd = ctx.createRadialGradient(p.x, p.y, r * 0.3, p.x, p.y, r);
-      grd.addColorStop(0, 'rgba(0,0,0,0)');
-      grd.addColorStop(1, pw.color);
-      ctx.globalAlpha = 0.22; ctx.fillStyle = grd;
-      ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
-      ctx.globalAlpha = 0.7; ctx.strokeStyle = pw.color; ctx.lineWidth = 2;
-      ctx.setLineDash([12, 8]); ctx.lineDashOffset = -pw.angle * 40;
-      ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.lineWidth = 1; ctx.globalAlpha = 0.45;
-      ctx.beginPath(); ctx.arc(p.x, p.y, r * 0.88, 0, Math.PI * 2); ctx.stroke();
-      // glifos orbitando
-      ctx.fillStyle = pw.color; ctx.globalAlpha = 0.9;
+      const tex = auraTexture(pw.color);
+      ctx.save(); ctx.translate(p.x, p.y);
+      ctx.globalAlpha = 0.6; ctx.rotate(pw.angle * 0.6);
+      ctx.drawImage(tex, -r, -r, r * 2, r * 2);
+      ctx.globalAlpha = 0.3; ctx.rotate(-pw.angle * 1.5);
+      ctx.drawImage(tex, -r * 0.97, -r * 0.97, r * 1.94, r * 1.94);
+      ctx.restore();
+      // runas que orbitan sobre el borde
       for (let i = 0; i < 6; i++) {
         const a = pw.angle + (i * Math.PI * 2) / 6;
-        const gx = p.x + Math.cos(a) * r * 0.94, gy = p.y + Math.sin(a) * r * 0.94;
-        ctx.beginPath(); ctx.moveTo(gx, gy - 4); ctx.lineTo(gx + 4, gy); ctx.lineTo(gx, gy + 4); ctx.lineTo(gx - 4, gy); ctx.closePath(); ctx.fill();
+        const gx = p.x + Math.cos(a) * r * 0.93, gy = p.y + Math.sin(a) * r * 0.93;
+        ctx.globalAlpha = 0.9; ctx.fillStyle = shade(pw.color, 0.35);
+        ctx.save(); ctx.translate(gx, gy); ctx.rotate(a);
+        ctx.beginPath(); ctx.moveTo(0, -4.5); ctx.lineTo(2.6, 0); ctx.lineTo(0, 4.5); ctx.lineTo(-2.6, 0); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = shade(pw.color, -0.5); ctx.lineWidth = 1; ctx.stroke();
+        ctx.restore();
       }
       ctx.globalAlpha = 1;
     } else if (pw.def.kind === 'orbit') {
-      for (const [ox, oy] of pw.orbs) {
-        ctx.fillStyle = pw.color;
+      const solid = familyOf(pw.def.element) === 'tierra';
+      for (let oi = 0; oi < pw.orbs.length; oi++) {
+        const [ox, oy] = pw.orbs[oi];
+        if (solid) { drawRock(ctx, ox, oy, s.size, pw.color, game.time * 2 + oi * 1.7, oi); continue; }
+        ctx.fillStyle = volume(ctx, ox, oy, s.size, shade(pw.color, -0.2));
         ctx.beginPath(); ctx.arc(ox, oy, s.size, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = shade(pw.color, -0.4); ctx.lineWidth = 2; ctx.stroke();
-        ctx.fillStyle = 'rgba(255,255,255,0.55)';
-        ctx.beginPath(); ctx.arc(ox - s.size * 0.3, oy - s.size * 0.3, s.size * 0.4, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = shade(pw.color, -0.6); ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.fillStyle = shade(pw.color, 0.45); ctx.globalAlpha = 0.8;
+        ctx.beginPath(); ctx.ellipse(ox - s.size * 0.32, oy - s.size * 0.36, s.size * 0.3, s.size * 0.18, -0.7, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1;
       }
     }
   }
+}
+
+// Movimiento propio de cada forma (girar hacia el jugador, rebotar, flotar, aplastarse).
+function enemyTransform(ctx, e, p, t) {
+  const dx = p.x - e.x, dy = p.y - e.y;
+  const bob = FLOATING.has(e.shape) ? Math.sin(t * 5 + e.wobble) * 3 : 0;
+  ctx.translate(e.x, e.y + bob);
+  if (FACING_ROTATE.has(e.shape)) ctx.rotate(Math.atan2(dy, dx));
+  else if (!SYMMETRIC.has(e.shape) && dx < 0) ctx.scale(-1, 1);
+  if (e.shape === 'star') ctx.rotate(t * 2 + e.wobble);
+  else if (e.shape === 'crystal' || e.shape === 'orb') ctx.rotate(Math.sin(t * 2 + e.wobble) * 0.12);
+  else if (e.shape === 'blob' || e.shape === 'mushroom' || e.shape === 'jelly') { const w = Math.sin(t * 6 + e.wobble) * 0.08; ctx.scale(1 + w, 1 - w); }
+  else if (e.shape === 'spider' || e.shape === 'beetle' || e.shape === 'skull' || e.shape === 'square') { ctx.translate(0, Math.abs(Math.sin(t * 9 + e.wobble)) * -2.5); }
+  if (e.dashT > 0) ctx.scale(1.15, 0.9);
+}
+
+// Ojos y núcleos de los enemigos, sumados después de la luz para que brillen en la oscuridad.
+function drawEmissive(ctx, game, vis) {
+  const p = game.player, t = game.time;
+  for (const e of game.enemies) {
+    if (e.dead || !vis(e.x, e.y, e.size * 2 + 40)) continue;
+    if (ASSETS.get(e.boss ? 'bosses' : 'enemies', e.type)) continue;
+    const em = getEnemyEmissive(e);
+    if (!em) continue;
+    const spawnK = Math.min(1, e.spawnT / 0.35);
+    const k = (e.size / e.def.size) * (0.5 + spawnK * 0.5) * (e.flash > 0 ? 1 + e.flash * 1.8 : 1);
+    ctx.save();
+    enemyTransform(ctx, e, p, t);
+    ctx.scale(k, k);
+    ctx.globalAlpha = 0.75 * spawnK;
+    ctx.drawImage(em.canvas, -em.pad, -em.pad, em.size, em.size);
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
 }
 
 function drawEnemies(ctx, game, vis) {
@@ -458,19 +558,10 @@ function drawEnemies(ctx, game, vis) {
     const st = e.status;
     const sp = getEnemySprite(e, false);
     const scale = e.size / e.def.size;
-    const dx = p.x - e.x, dy = p.y - e.y;
     const spawnK = Math.min(1, e.spawnT / 0.35);
     ctx.save();
-    const bob = FLOATING.has(e.shape) ? Math.sin(t * 5 + e.wobble) * 3 : 0;
-    ctx.translate(e.x, e.y + bob);
+    enemyTransform(ctx, e, p, t);
     ctx.globalAlpha = (e.ghost ? 0.82 : 1) * spawnK;
-    if (FACING_ROTATE.has(e.shape)) ctx.rotate(Math.atan2(dy, dx));
-    else if (!SYMMETRIC.has(e.shape) && dx < 0) ctx.scale(-1, 1);
-    if (e.shape === 'star') ctx.rotate(t * 2 + e.wobble);
-    else if (e.shape === 'crystal' || e.shape === 'orb') ctx.rotate(Math.sin(t * 2 + e.wobble) * 0.12);
-    else if (e.shape === 'blob' || e.shape === 'mushroom' || e.shape === 'jelly') { const w = Math.sin(t * 6 + e.wobble) * 0.08; ctx.scale(1 + w, 1 - w); }
-    else if (e.shape === 'spider' || e.shape === 'beetle' || e.shape === 'skull' || e.shape === 'square') { ctx.translate(0, Math.abs(Math.sin(t * 9 + e.wobble)) * -2.5); }
-    if (e.dashT > 0) ctx.scale(1.15, 0.9);
     const asset = ASSETS.get(e.boss ? 'bosses' : 'enemies', e.type);
     if (asset) {
       // sprite externo (assets/): animado por tiempo, escalado al tamaño del enemigo
@@ -482,11 +573,11 @@ function drawEnemies(ctx, game, vis) {
     } else {
       const pop = e.flash > 0 ? 1 + e.flash * 1.8 : 1; // el enemigo "salta" un instante al recibir un golpe
       ctx.scale(scale * (0.5 + spawnK * 0.5) * pop, scale * (0.5 + spawnK * 0.5) * pop);
-      ctx.drawImage(sp.canvas, -sp.pad, -sp.pad);
+      ctx.drawImage(sp.canvas, -sp.pad, -sp.pad, sp.size, sp.size);
       if (e.flash > 0) {
         const fs = getEnemySprite(e, true);
         ctx.globalAlpha = 0.85;
-        ctx.drawImage(fs.canvas, -fs.pad, -fs.pad);
+        ctx.drawImage(fs.canvas, -fs.pad, -fs.pad, fs.size, fs.size);
       }
     }
     ctx.restore();
@@ -531,13 +622,43 @@ function drawEnemies(ctx, game, vis) {
   }
 }
 
+// Roca facetada que gira (órbitas de tierra, metal y arena).
+function drawRock(ctx, x, y, r, c, rot, seed) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  const pts = [];
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; const k = 0.78 + (((seed * 7 + i * 13) % 5) / 5) * 0.3; pts.push([Math.cos(a) * r * k, Math.sin(a) * r * k]); }
+  ctx.beginPath(); pts.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py))); ctx.closePath();
+  ctx.fillStyle = shade(c, -0.15); ctx.fill();
+  ctx.strokeStyle = shade(c, -0.65); ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.restore();
+  // caras iluminadas fijas respecto de la luz (no giran con la roca)
+  ctx.save(); ctx.translate(x, y);
+  ctx.rotate(rot); ctx.clip();
+  ctx.rotate(-rot);
+  const g = ctx.createLinearGradient(-r, -r, r, r);
+  g.addColorStop(0, shade(c, 0.35)); g.addColorStop(0.5, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.45)');
+  ctx.fillStyle = g; ctx.fillRect(-r, -r, r * 2, r * 2);
+  ctx.rotate(rot);
+  ctx.strokeStyle = shade(c, -0.5); ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(-r * 0.4, -r * 0.1); ctx.lineTo(r * 0.1, r * 0.2); ctx.lineTo(r * 0.3, r * 0.55); ctx.stroke();
+  ctx.restore();
+}
+
+// Relleno esférico: luz arriba a la izquierda, sombra abajo a la derecha.
+function volume(ctx, x, y, r, c) {
+  const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r);
+  g.addColorStop(0, shade(c, 0.45)); g.addColorStop(0.6, c); g.addColorStop(1, shade(c, -0.4));
+  return g;
+}
+
 function drawEnemyShots(ctx, game, vis) {
   for (const s of game.enemyShots) {
     if (!vis(s.x, s.y, 20)) continue;
-    ctx.fillStyle = s.color;
+    drawGlow(ctx, s.x, s.y, s.size * 2.6, s.color, 0.35);
+    ctx.fillStyle = volume(ctx, s.x, s.y, s.size, s.color);
     ctx.beginPath(); ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.fillStyle = shade(s.color, 0.65);
     ctx.beginPath(); ctx.arc(s.x - s.size * 0.25, s.y - s.size * 0.25, s.size * 0.35, 0, Math.PI * 2); ctx.fill();
   }
 }
@@ -573,7 +694,7 @@ function drawPlayer(ctx, game) {
   const ringK = 0.5 + Math.sin(game.time * 3) * 0.5;
   ctx.strokeStyle = p.cls.look.accent; ctx.lineWidth = 2; ctx.globalAlpha = 0.28 + ringK * 0.2;
   ctx.beginPath(); ctx.ellipse(p.x, p.y + 20, 19 + ringK * 3, 6.5 + ringK, 0, 0, Math.PI * 2); ctx.stroke();
-  ctx.globalAlpha = 0.05; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1;
+  ctx.globalAlpha = 0.07; ctx.strokeStyle = p.cls.look.accent; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.arc(p.x, p.y, p.stats.pickupRadius, 0, Math.PI * 2); ctx.stroke();
   ctx.globalAlpha = 1;
   const asset = ASSETS.get('player', p.cls.id);

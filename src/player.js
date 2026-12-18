@@ -237,7 +237,7 @@ export class Player {
       case 'destello_cegador': {
         hitAround(700, fake('luz', (15 + lvl * 2) * s.damageMult, { stun: { dur: 2.2 } }));
         g.addRing(this.x, this.y, 30, 700, '#fff59d', 0.6);
-        g.flash('#ffffff', 0.35);
+        g.flash('#ffe2b0', 0.35);
         break;
       }
       case 'paso_sombrio': {
@@ -281,7 +281,7 @@ export class Player {
         this.dustT = (this.dustT || 0) - dt;
         if (this.dustT <= 0) {
           this.dustT = 0.12;
-          this.game.particles.emit(this.x - ax.x * 8, this.y + 16, 1, { colors: ['rgba(255,255,255,0.35)'], speed: 20, life: [0.3, 0.5], size: [2, 3.5], grav: -10 });
+          this.game.particles.emit(this.x - ax.x * 8, this.y + 16, 1, { colors: ['rgba(150,140,120,0.35)'], speed: 20, life: [0.3, 0.5], size: [2, 3.5], grav: -10 });
         }
       } else {
         this.walk += dt * 2;

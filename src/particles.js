@@ -1,5 +1,42 @@
 import { familyOf } from './data/elements.js';
 import { rand, choice } from './utils.js';
+import { parseColor, mix, rgb, makeCanvas } from './gfx.js';
+
+// Nada de blanco puro: el blanco se cambia por un tono claro del color vecino.
+const WHITE = /^(#fff|#ffffff|white)$/i;
+function untame(colors) {
+  const base = colors.find((c) => !WHITE.test(c)) || '#ffe9b0';
+  const pale = rgb(mix(parseColor(base), [255, 244, 214], 0.62));
+  return colors.map((c) => (WHITE.test(c) ? pale : c));
+}
+const paleCache = new Map();
+function cleanColors(colors) {
+  if (!colors.some((c) => WHITE.test(c))) return colors;
+  const key = colors.join('|');
+  let v = paleCache.get(key);
+  if (!v) { v = untame(colors); paleCache.set(key, v); }
+  return v;
+}
+
+// Sprite de brillo suave por color (núcleo claro, borde transparente).
+const dotCache = new Map();
+function dotSprite(color) {
+  let c = dotCache.get(color);
+  if (c) return c;
+  c = makeCanvas(32, 32);
+  const x = c.getContext('2d');
+  const col = parseColor(color);
+  const core = mix(col, [255, 240, 210], 0.45);
+  const g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+  g.addColorStop(0, rgb(core, 1));
+  g.addColorStop(0.22, rgb(col, 0.95));
+  g.addColorStop(0.5, rgb(col, 0.35));
+  g.addColorStop(1, rgb(col, 0));
+  x.fillStyle = g; x.fillRect(0, 0, 32, 32);
+  if (dotCache.size > 200) dotCache.clear();
+  dotCache.set(color, c);
+  return c;
+}
 
 // Presets de partículas por elemento (colores y comportamiento).
 const PRESETS = {
@@ -36,7 +73,7 @@ export class Particles {
 
   // Emisión genérica.
   emit(x, y, n, o = {}) {
-    const colors = o.colors || [o.color || '#fff'];
+    const colors = cleanColors(o.colors || [o.color || '#ffe9b0']);
     for (let i = 0; i < n; i++) {
       const a = o.angle != null ? o.angle + rand(-(o.arc ?? Math.PI), o.arc ?? Math.PI) : rand(0, Math.PI * 2);
       const sp = rand((o.speed ?? 100) * 0.3, o.speed ?? 100);
@@ -79,12 +116,16 @@ export class Particles {
       ctx.globalAlpha = a;
       ctx.fillStyle = p.color;
       if (p.shape === 'spark') {
-        ctx.strokeStyle = p.color; ctx.lineWidth = s;
-        ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 0.04, p.y - p.vy * 0.04); ctx.stroke();
+        ctx.strokeStyle = p.color; ctx.lineWidth = s; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 0.05, p.y - p.vy * 0.05); ctx.stroke();
+        if (additive) { const d = s * 2.6; ctx.drawImage(dotSprite(p.color), p.x - d, p.y - d, d * 2, d * 2); }
       } else if (p.shape === 'square') {
         ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
         ctx.fillRect(-s, -s, s * 2, s * 2);
         ctx.restore();
+      } else if (additive) {
+        const d = s * 3.2;
+        ctx.drawImage(dotSprite(p.color), p.x - d, p.y - d, d * 2, d * 2);
       } else {
         ctx.beginPath(); ctx.arc(p.x, p.y, s, 0, Math.PI * 2); ctx.fill();
       }

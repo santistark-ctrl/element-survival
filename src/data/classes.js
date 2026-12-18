@@ -22,7 +22,7 @@ export const CLASSES = {
     desc: 'Rápido. Se mueve y recoge orbes desde más lejos.',
     bonus: { damage: 0.15, cooldown: 0.85 },
     stats: { speedMult: 0.12, pickupMult: 0.2 },
-    look: { cloth: '#ffb74d', accent: '#cfd8dc', trim: '#fff3e0', feature: 'staff' },
+    look: { cloth: '#d98e2f', accent: '#9fe6d2', trim: '#f2d6a2', feature: 'staff' },
     skill: { id: 'rafaga_veloz', name: 'Ráfaga', icon: '💨', cd: 7, desc: 'Un dash rápido e invulnerable hacia donde mirás.' },
   },
   tierra: {
@@ -38,7 +38,7 @@ export const CLASSES = {
     desc: 'Afortunada. Mejores rarezas y más experiencia.',
     bonus: { damage: 0.15, cooldown: 0.90 },
     stats: { luck: 0.15, xpMult: 0.10 },
-    look: { cloth: '#fafafa', accent: '#fff59d', trim: '#ffd54f', feature: 'halo' },
+    look: { cloth: '#d9c9a0', accent: '#ffe27a', trim: '#e0a930', feature: 'halo' },
     skill: { id: 'destello_cegador', name: 'Destello cegador', icon: '🌞', cd: 24, desc: 'Aturde a todos los enemigos en pantalla durante 2 segundos.' },
   },
   oscuridad: {
