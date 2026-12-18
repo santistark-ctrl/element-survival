@@ -1,7 +1,7 @@
 // Mapas infinitos. Entre mapas solo cambia el fondo y los enemigos.
 //   roster: pares de enemigos por tramo de 2,5 minutos (CONFIG.enemies.rotationSec).
 //           Cuando se acaban los tramos, se repiten los últimos `loopFrom` con más dificultad.
-//   bosses: lista de jefes que se rotan cada 10 minutos.
+//   bosses: los 4 jefes del mapa, en orden (minutos 6, 12, 18 y 24). El jefe final llega a los 30.
 export const MAPS = [
   {
     id: 'pradera',
@@ -44,6 +44,6 @@ export const MAPS = [
       ['demonio', 'orbe_negro'],
     ],
     loopFrom: 4,
-    bosses: ['coloso_espectral', 'ojo_ancestral', 'reina_murcielago', 'orbe_primordial'],
+    bosses: ['reina_murcielago', 'ojo_ancestral', 'coloso_espectral', 'orbe_primordial'],
   },
 ];

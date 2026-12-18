@@ -55,7 +55,7 @@ export class Player {
       damageMult: 1, speedMult: 1, maxHp: CONFIG.player.baseHp, maxHpMult: 1, regen: CONFIG.player.baseRegen,
       areaMult: 1, cooldownMult: 1, pickupMult: 1, pickupRadius: CONFIG.player.pickupRadius,
       armor: 0, luck: 0, xpMult: 1, durationMult: 1, extraProjectiles: 0, projSpeedMult: 1, knockbackMult: 1,
-      goldMult: 1, curse: 0, lifesteal: 0, revives: 0, rerolls: CONFIG.player.rerolls, orbValueMult: 1,
+      goldMult: 1, curse: 0, lifesteal: 0, revives: 0, fullRevives: 0, rerolls: CONFIG.player.rerolls, orbValueMult: 1,
       statusDurMult: 1, powerLevelBonus: 0, slowAura: 0, heartMult: 1, flags: {},
     };
     for (const k in this.cls.stats) s[k] += this.cls.stats[k];
@@ -152,8 +152,11 @@ export class Player {
 
   revive() {
     this.revivesUsed++;
-    const full = !!this.stats.flags.reviveFull;
-    this.hp = full ? this.stats.maxHp : this.stats.maxHp * 0.6;
+    // Renacer (sinergia) revive siempre con toda la vida; la Pluma de fénix lo hace una vez;
+    // el resto de las vidas extra vuelven con la mitad.
+    let full = !!this.stats.flags.reviveFull;
+    if (!full && (this.fullRevivesUsed || 0) < (this.stats.fullRevives || 0)) { full = true; this.fullRevivesUsed = (this.fullRevivesUsed || 0) + 1; }
+    this.hp = full ? this.stats.maxHp : this.stats.maxHp * 0.5;
     this.invuln = full ? 5 : 2.5;
     for (const e of this.game.enemies) {
       const dx = e.x - this.x, dy = e.y - this.y, d = Math.hypot(dx, dy) || 1;
@@ -174,7 +177,7 @@ export class Player {
     const g = this.game, s = this.stats, lvl = this.level;
     const fake = (element, damage, status, kb = 0) => ({ def: { element, id: 'habilidad', kind: 'skill' }, stats: { damage, status, lifesteal: 0, flags: {}, knockback: kb } });
     const hitAround = (radius, pw) => {
-      g.grid.query(this.x, this.y, radius + 60, (e) => {
+      g.grid.query(this.x, this.y, radius, (e) => {
         const dx = e.x - this.x, dy = e.y - this.y, d = Math.hypot(dx, dy) || 1;
         if (d <= radius + e.size) hitEnemy(g, e, pw, pw.stats.damage, dx / d, dy / d, pw.stats.knockback || 0);
       });
@@ -256,7 +259,7 @@ export class Player {
       if (this.moving) {
         this.x += ax.x * sp * dt;
         this.y += ax.y * sp * dt;
-        this.facing = { x: ax.x, y: ax.y };
+        { const l = Math.hypot(ax.x, ax.y) || 1; this.facing = { x: ax.x / l, y: ax.y / l }; } // normalizado: el dash no se acorta con el joystick a medias
         this.walk += dt * 9;
         this.dustT = (this.dustT || 0) - dt;
         if (this.dustT <= 0) {

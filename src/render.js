@@ -103,7 +103,7 @@ function drawIndicators(ctx, game, w, h) {
   const p = game.player, cam = game.cam;
   const targets = game.chests.map((c) => ({ x: c.x, y: c.y, color: RARITIES[c.rarity].color, icon: '🎁' }));
   if (p.hp / p.stats.maxHp < 0.5) for (const h of game.hearts) targets.push({ x: h.x, y: h.y, color: '#ff4d6d', icon: '❤️' });
-  if (game.boss && !game.boss.dead) targets.push({ x: game.boss.x, y: game.boss.y, color: '#ff1744', icon: '👑' });
+  for (const b of game.aliveBosses) targets.push({ x: b.x, y: b.y, color: '#ff1744', icon: '👑' });
   const m = 34;
   for (const t of targets) {
     const sx = t.x - cam.x, sy = t.y - cam.y;
@@ -349,7 +349,10 @@ function drawGlows(ctx, game, vis) {
   for (const s of game.enemyShots) if (vis(s.x, s.y, 20)) drawGlow(ctx, s.x, s.y, s.size * 3, s.color, 0.5);
   const p = game.player;
   drawGlow(ctx, p.x, p.y, 70, p.cls.look.accent, 0.12);
-  if (game.boss && !game.boss.dead) drawGlow(ctx, game.boss.x, game.boss.y, game.boss.size * (game.boss.phase2 ? 3 : 2.2), game.boss.phase2 ? '#ff1744' : game.boss.color, game.boss.phase2 ? 0.35 + Math.sin(t * 6) * 0.1 : 0.25);
+  for (const b of game.aliveBosses) {
+    const angry = b.phase2 || b.enraged;
+    drawGlow(ctx, b.x, b.y, b.size * (angry ? 3 : 2.2), angry ? '#ff1744' : b.color, angry ? 0.35 + Math.sin(t * 6) * 0.1 : 0.25);
+  }
   for (const e of game.enemies) if (e.elite && !e.dead && vis(e.x, e.y, e.size * 2)) drawGlow(ctx, e.x, e.y, e.size * 2.4, e.modColor, 0.22);
 }
 

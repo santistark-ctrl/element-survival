@@ -71,7 +71,7 @@ export const ITEMS = {
   sello_maldito:   { id: 'sello_maldito', name: 'Sello maldito', icon: '🩸', rarity: 'rojo', maxLevel: 1, category: 'stat',
     desc: () => `+30% de maldición y +30% de daño`, apply: (s) => { s.curse += 0.30; s.damageMult += 0.30; } },
   pluma_fenix:     { id: 'pluma_fenix', name: 'Pluma de fénix', icon: '🪶', rarity: 'rojo', maxLevel: 1, category: 'stat',
-    desc: () => `Revivís una vez con vida completa y +0.5 de vida por segundo`, apply: (s) => { s.revives += 1; s.regen += 0.5; } },
+    desc: () => `Revivís una vez con vida completa y +0.5 de vida por segundo`, apply: (s) => { s.revives += 1; s.fullRevives += 1; s.regen += 0.5; } },
   corazon_avatar:  { id: 'corazon_avatar', name: 'Corazón del Avatar', icon: '🌀', rarity: 'blanco', maxLevel: 1, category: 'stat',
     desc: () => `+25% daño, +25% área, -15% recarga y +1 proyectil`, apply: (s) => { s.damageMult += 0.25; s.areaMult += 0.25; s.cooldownMult *= 0.85; s.extraProjectiles += 1; } },
   lagrima_cosmos:  { id: 'lagrima_cosmos', name: 'Lágrima del cosmos', icon: '💧', rarity: 'blanco', maxLevel: 1, category: 'stat',

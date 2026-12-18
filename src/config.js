@@ -24,7 +24,9 @@ export const CONFIG = {
     eliteEverySec: 55,    // un élite (con cofre) cada tantos segundos al inicio; baja con el tiempo
   },
   boss: {
-    intervalSec: 600,     // oleada de jefe cada 10 minutos
+    intervalSec: 360,     // un jefe cada 6 minutos (6, 12, 18 y 24): así aparecen los 4 jefes de cada mapa
+    enrageSec: 75,        // si el jefe sigue vivo después de esto se enfurece (ignorarlo no conviene)
+    leashDist: 1300,      // si el jefe queda más lejos, reaparece cerca del borde de la pantalla
   },
   orbs: {
     maxAlive: 45,

@@ -46,7 +46,8 @@ export const ENEMY_TYPES = {
                 shoot: { cd: 3.5, speed: 240, dmg: 12, range: 450, count: 3, spread: 40 } },
 };
 
-// Jefes. Aparecen cada 10 minutos y sueltan un cofre mítico y un orbe rojo.
+// Jefes. Aparecen cada 6 minutos (4 por mapa) y sueltan un cofre mítico y un orbe rojo.
+// Si siguen vivos después de 75 s se enfurecen; si quedan muy lejos reaparecen cerca.
 export const BOSSES = {
   titan_roca:       { name: 'Titán de Roca',    hp: 2500, speed: 70,  damage: 35, size: 66, xp: 60,  color: '#78909c', shape: 'square', armor: 3, eyeColor: '#ffb300',
                       dash: { cd: 6, speed: 300, dur: 0.6, range: 500 } },
@@ -59,7 +60,7 @@ export const BOSSES = {
   orbe_primordial:  { name: 'Esfera Primordial', hp: 5500, speed: 75, damage: 40, size: 80, xp: 140, color: '#ffb300', shape: 'orb', ring: true, spikes: 10,
                       summon: { type: 'orbe_rojo', count: 6, every: 7 }, shoot: { cd: 2.5, speed: 220, dmg: 15, range: 520, count: 8, spread: 360 } },
   // Jefe final de los 30 minutos: al matarlo se gana la partida.
-  avatar_ruina:     { name: 'Avatar de la Ruina', hp: 16000, speed: 85, damage: 55, size: 92, xp: 500, color: '#263238', shape: 'demon', eyeColor: '#ff1744', armor: 4, final: true,
+  avatar_ruina:     { name: 'Avatar de la Ruina', hp: 16000, speed: 85, damage: 42, size: 92, xp: 500, color: '#263238', shape: 'demon', eyeColor: '#ff1744', armor: 4, final: true,
                       summon: { type: 'demonio', count: 2, every: 12 }, shoot: { cd: 2.2, speed: 260, dmg: 18, range: 650, count: 6, spread: 90 },
                       dash: { cd: 7, speed: 320, dur: 0.7, range: 600 } },
 };

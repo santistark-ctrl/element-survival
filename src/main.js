@@ -85,7 +85,7 @@ class Game {
     this.damageByPower = {};
     this.pendingLevelUps = 0; this.pendingChests = [];
     this.spawnAcc = 0; this.orbTimer = 0; this.hordesSpawned = 0; this.currentSegment = 0; this.eliteTimer = 40; this.chestDelay = 0;
-    this.boss = null; this.bossesSpawned = 0; this.bossesKilled = 0; this.finalBoss = null; this.won = false;
+    this.bosses = []; this.bossesSpawned = 0; this.bossesKilled = 0; this.finalBoss = null; this.won = false;
     this.event = null; this.nextEventAt = 75; this.lastEventId = null;
     this.achievementTimer = 1;
     this.shake = 0; this.flashT = 0;
@@ -100,6 +100,14 @@ class Game {
     this.audio.setIntensity(1);
     this.audio.startMusic('game');
   }
+
+  // Jefe principal (para la barra y la música): el primero vivo. Puede haber más de uno a la vez.
+  get boss() {
+    if (!this.bosses) return null;
+    for (const b of this.bosses) if (!b.dead) return b;
+    return null;
+  }
+  get aliveBosses() { return this.bosses ? this.bosses.filter((b) => !b.dead) : []; }
 
   difficulty() {
     const m = this.time / 60;
@@ -186,7 +194,6 @@ class Game {
 
   onBossKilled(e) {
     this.bossesKilled++;
-    if (this.boss === e) this.boss = null;
     this.shakeScreen(12);
     this.flash('#fff3b0', 0.5);
     if (e.final) { this.finalBoss = null; this.victory(); return; }
@@ -228,6 +235,7 @@ class Game {
   // ─── Subida de nivel y cofres ───
   startLevelUp() {
     this.state = 'levelup';
+    this.overlayT = 0;
     this.audio.play('levelup');
     this.flash('#fff8e1', 0.3);
     const p = this.player;
@@ -286,6 +294,7 @@ class Game {
 
   startChest() {
     this.state = 'chest';
+    this.overlayT = 0;
     const rarity = this.pendingChests.shift();
     const options = generateChestOptions(this, rarity);
     const bonus = chestBonus(rarity);
@@ -299,6 +308,8 @@ class Game {
 
   // ─── Utilidades para otros módulos ───
   nearestEnemy(x, y, range = Infinity, exclude = null) {
+    // con alcance finito usa la grilla espacial (los proyectiles teledirigidos la llaman cada frame)
+    if (range !== Infinity && range <= 2400) return this.grid.nearest(x, y, range, exclude);
     let best = null, bd = range * range;
     for (const e of this.enemies) {
       if (e.dead || (exclude && exclude.has(e.id))) continue;
@@ -360,6 +371,7 @@ class Game {
     this.last = ts;
     this.frame++;
     this.menuT += dt;
+    this.overlayT = (this.overlayT || 0) + dt;
     this.fpsAcc += dt; this.fpsFrames++;
     if (this.fpsAcc >= 0.5) { this.fps = Math.round(this.fpsFrames / this.fpsAcc); this.fpsAcc = 0; this.fpsFrames = 0; }
     this.input.pollGamepad();
@@ -377,16 +389,19 @@ class Game {
     requestAnimationFrame((t) => this.loop(t));
   }
 
-  // Atajos: 1/2/3/4 elige carta, R reroll, Espacio habilidad (en juego) o saltar (en cartas), Enter reintenta.
+  // Atajos: 1/2/3/4 elige carta, R reroll, X saltar, Espacio habilidad (solo en juego), Enter reintenta.
+  // Espacio ya no salta la subida de nivel: se usaba para la habilidad y se perdían niveles sin querer.
+  // Además, las cartas ignoran el teclado durante un instante después de aparecer.
   handleShortcuts() {
     const inp = this.input;
+    if ((this.state === 'levelup' || this.state === 'chest') && this.overlayT < 0.35) return;
     if (this.state === 'playing') {
       if (inp.wasPressed('Space') || inp.wasPressed('GamepadA')) this.player.useSkill();
     } else if (this.state === 'levelup') {
       const cards = document.querySelectorAll('#levelup-cards .card');
       for (let i = 0; i < 3; i++) if (inp.wasPressed(`Digit${i + 1}`) && cards[i]) cards[i].click();
       if (inp.wasPressed('KeyR')) this.rerollLevelUp();
-      if (inp.wasPressed('Space')) this.skipLevelUp();
+      if (inp.wasPressed('KeyX')) this.skipLevelUp();
     } else if (this.state === 'chest') {
       const cards = document.querySelectorAll('#chest-rewards .card');
       for (let i = 0; i < 4; i++) if (inp.wasPressed(`Digit${i + 1}`) && cards[i]) cards[i].click();
