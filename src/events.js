@@ -1,9 +1,12 @@
 // Eventos de mapa y peligros (meteoros, explosiones de élites).
 import { EVENTS, EVENT_LIST } from './data/events.js';
 import { ENEMY_TYPES } from './data/enemies.js';
+import { POWERS } from './data/powers.js';
 import { CONFIG } from './config.js';
 import { currentPair, damageEnemy } from './enemies.js';
 import { spawnOrb } from './pickups.js';
+import { ASSETS } from './assets.js';
+import { powerSprite, oneShot } from './fxsprites.js';
 import { rand, choice, dist2, weightedChoice } from './utils.js';
 
 export function updateEvents(game, dt) {
@@ -95,6 +98,7 @@ export function updateHazards(game, dt) {
       if (dist2(h.x, h.y, p.x, p.y) <= r * r) p.takeDamage(h.dmgPlayer);
     }
     game.addRing(h.x, h.y, h.r * 0.3, h.r * 1.3, h.color, 0.35);
+    if (h.element === 'fuego') oneShot(game, 'meteoro_golpe', h.x, h.y, { k: h.r / POWERS.meteoro.base.radius });
     game.particles.emitElement(h.x, h.y, h.element, 16, { speed: 200, jitter: h.r * 0.3 });
     game.shakeScreen(3);
     game.audio.impact(h.element);
@@ -116,7 +120,13 @@ export function drawHazards(ctx, game) {
     ctx.beginPath(); ctx.arc(0, 0, h.r * k, 0, Math.PI * 2); ctx.fill();
     ctx.globalAlpha = 1;
     ctx.restore();
-    if (h.kind === 'meteor') {
+    const fall = h.kind === 'meteor' && powerSprite('meteoro_cae');
+    if (fall) {
+      const q = k * k, sc = h.r / POWERS.meteoro.base.radius;
+      ctx.save(); ctx.translate(h.x + 260 * (1 - q), h.y - 600 * (1 - q) - fall.fh * 0.25 * sc);
+      ASSETS.put(ctx, fall, ASSETS.frame(fall, game.time), { k: sc });
+      ctx.restore();
+    } else if (h.kind === 'meteor') {
       const mx = h.x + 260 * (1 - k), my = h.y - 600 * (1 - k);
       ctx.strokeStyle = h.color; ctx.lineWidth = h.r * 0.3; ctx.lineCap = 'round'; ctx.globalAlpha = 0.5;
       ctx.beginPath(); ctx.moveTo(mx + 60, my - 130); ctx.lineTo(mx, my); ctx.stroke();

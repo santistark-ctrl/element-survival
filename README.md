@@ -2,7 +2,7 @@
 
 Survival estilo *Magic Survival* / *Vampire Survivors*: sobrevivís a enjambres con ataques automáticos, subís de nivel, desbloqueás elementos y sus poderes, juntás ítems que modifican tus poderes, combinás elementos en sinergias y enfrentás un jefe cada 10 minutos.
 
-Hecho con **HTML5 Canvas + JavaScript puro** (módulos ES). Sin frameworks ni dependencias. Personajes, enemigos, jefes y poderes son sprites de pixel art (carpeta `assets/`, dibujados con los scripts de `tools/arte/`); los mapas, partículas, efectos de sonido y música se generan por código.
+Hecho con **HTML5 Canvas + JavaScript puro** (módulos ES). Sin frameworks ni dependencias. Personajes, enemigos, poderes, objetos y suelos son sprites de pixel art (carpeta `assets/`, dibujados con los scripts de `tools/arte/`); la forma de los mapas, las partículas, los efectos de sonido y la música se generan por código.
 
 ## Cómo correrlo
 
@@ -106,9 +106,9 @@ survival/
 
 ## Arte propio (carpeta `assets/`)
 
-Las 6 clases, los enemigos, los jefes, los poderes y los disparos tienen sprites en `assets/`, registrados en `assets/manifest.json`. Si falta alguno, el juego lo dibuja por código. Gemas, cofre, moneda y suelo siguen siendo por código, y se reemplazan igual.
+Las 6 clases, los enemigos, los jefes, los poderes, los disparos, las gemas, la moneda, el corazón, los cofres y el suelo de los mapas tienen sprites en `assets/`, registrados en `assets/manifest.json`. Si falta alguno, el juego lo dibuja por código.
 
-Para retocar un sprite, editá su función en `tools/arte/` y regeneralo con `python3 tools/arte/generar.py <id>` (sin id genera todos; necesita `pillow`, `numpy` y `scipy`). La lista completa de lo que necesita, tamaños y formato está en `assets/README.md`.
+Para retocar un sprite, editá su función en `tools/arte/` y regeneralo con `python3 tools/arte/generar.py <id>` (también acepta una categoría, como `decor`; sin nada genera todos; necesita `pillow`, `numpy` y `scipy`). La lista completa de lo que necesita, tamaños y formato está en `assets/README.md`.
 
 ## Publicar (web, Steam, Play Store)
 
@@ -141,4 +141,4 @@ Todo el arte y el sonido son propios: no se agregó ningún archivo de terceros.
 ## Pendiente
 
 - Probar en un celular real y en el envoltorio de escritorio.
-- Sprites de gemas, monedas, cofre y suelo, y música con archivos (ver `assets/README.md`).
+- Íconos propios para la interfaz (hoy son emojis) y música con archivos.

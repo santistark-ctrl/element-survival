@@ -51,9 +51,9 @@ export function render(game) {
 
   ctx.save();
   ctx.translate(-cam.x, -cam.y);
+  ASSETS.glowQueue = [];
   game.map.draw(ctx, cam, game.time);
 
-  ASSETS.glowQueue = [];
   // capa de suelo: zonas, trampas, sombras
   for (const z of game.zones) if (isGround(z)) z.draw(ctx, game);
   drawHazards(ctx, game);
@@ -157,8 +157,8 @@ export function render(game) {
 // Flechas en el borde de la pantalla hacia cofres y jefe fuera de vista.
 function drawIndicators(ctx, game, w, h) {
   const p = game.player, cam = game.cam;
-  const targets = game.chests.map((c) => ({ x: c.x, y: c.y, color: RARITIES[c.rarity].color, icon: '🎁' }));
-  if (p.hp / p.stats.maxHp < 0.5) for (const h of game.hearts) targets.push({ x: h.x, y: h.y, color: '#ff4d6d', icon: '❤️' });
+  const targets = game.chests.map((c) => ({ x: c.x, y: c.y, color: RARITIES[c.rarity].color, icon: '🎁', spr: ASSETS.get('chests', c.rarity) }));
+  if (p.hp / p.stats.maxHp < 0.5) for (const h of game.hearts) targets.push({ x: h.x, y: h.y, color: '#ff4d6d', icon: '❤️', spr: ASSETS.get('ui', 'heart') });
   for (const b of game.aliveBosses) targets.push({ x: b.x, y: b.y, color: '#ff1744', icon: '👑' });
   const m = 34;
   for (const t of targets) {
@@ -180,7 +180,11 @@ function drawIndicators(ctx, game, w, h) {
     ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.lineWidth = 1.5; ctx.stroke();
     ctx.rotate(-ang);
     ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(t.icon, -Math.cos(ang) * 16, -Math.sin(ang) * 16);
+    if (t.spr) {
+      ctx.save(); ctx.translate(-Math.cos(ang) * 18, -Math.sin(ang) * 18);
+      ASSETS.put(ctx, t.spr, 0, { k: Math.min(1, 22 / t.spr.fw) });
+      ctx.restore();
+    } else ctx.fillText(t.icon, -Math.cos(ang) * 16, -Math.sin(ang) * 16);
     ctx.font = 'bold 10px "Nunito", sans-serif'; ctx.fillStyle = '#e8dcc4';
     ctx.fillText(`${Math.round(dist / 10) * 10}`, -Math.cos(ang) * 16, -Math.sin(ang) * 16 + 14);
     ctx.restore();
@@ -343,7 +347,7 @@ function drawPickups(ctx, game, vis) {
     const oa = ASSETS.get('orbs', o.type);
     if (oa) {
       ctx.save(); ctx.translate(o.x, o.y + bob);
-      ASSETS.draw(ctx, oa, ASSETS.frame(oa, t, o.bob), s * 2.6 * oa.scale);
+      ASSETS.put(ctx, oa, ASSETS.frame(oa, t, o.bob), { k: oa.scale, glow: 0.45 });
       ctx.restore();
       continue;
     }
@@ -376,6 +380,8 @@ function drawPickups(ctx, game, vis) {
   for (const h of game.hearts) {
     if (!vis(h.x, h.y, 24)) continue;
     const bob = Math.sin(t * 3 + h.bob) * 2;
+    const ha = ASSETS.get('ui', 'heart');
+    if (ha) { ctx.save(); ctx.translate(h.x, h.y + bob); ASSETS.put(ctx, ha, ASSETS.frame(ha, t, h.bob), { k: ha.scale }); ctx.restore(); continue; }
     const beat = 1 + (Math.sin(t * 5 + h.bob) > 0.7 ? 0.15 : 0);
     ctx.save();
     ctx.translate(h.x, h.y + bob);
@@ -396,7 +402,7 @@ function drawPickups(ctx, game, vis) {
   for (const c of game.coins) {
     if (!vis(c.x, c.y, 20)) continue;
     const ca = ASSETS.get('ui', 'coin');
-    if (ca) { ctx.save(); ctx.translate(c.x, c.y); ASSETS.draw(ctx, ca, ASSETS.frame(ca, t, c.x), 14 * ca.scale); ctx.restore(); continue; }
+    if (ca) { ctx.save(); ctx.translate(c.x, c.y); ASSETS.put(ctx, ca, ASSETS.frame(ca, t, c.x), { k: ca.scale }); ctx.restore(); continue; }
     const sq = Math.abs(Math.cos(t * 4 + c.x));
     ctx.fillStyle = '#ffd54f';
     ctx.beginPath(); ctx.ellipse(c.x, c.y, 6 * sq + 1, 6, 0, 0, Math.PI * 2); ctx.fill();
@@ -410,12 +416,12 @@ function drawPickups(ctx, game, vis) {
     const bob = Math.sin(t * 3 + ch.bob) * 3;
     ctx.save();
     ctx.translate(ch.x, ch.y + bob);
-    const cha = ASSETS.get('ui', 'chest');
+    const cha = ASSETS.get('chests', ch.rarity);
     if (cha) {
-      ASSETS.draw(ctx, cha, ASSETS.frame(cha, t, ch.bob), 36 * cha.scale);
+      ASSETS.put(ctx, cha, ASSETS.frame(cha, t, ch.bob), { k: cha.scale });
       ctx.restore();
       ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = r.color;
-      ctx.fillText(r.name, ch.x, ch.y - 24 + bob);
+      ctx.fillText(r.name, ch.x, ch.y - cha.ay * cha.scale - 6 + bob);
       continue;
     }
     ctx.fillStyle = '#4e342e';
@@ -440,8 +446,9 @@ function drawPickups(ctx, game, vis) {
 // Brillos aditivos: orbes, cofres, órbitas, auras.
 function drawGlows(ctx, game, vis) {
   const t = game.time;
-  for (const o of game.orbs) if (vis(o.x, o.y, 30)) drawGlow(ctx, o.x, o.y + Math.sin(t * 3 + o.bob) * 2, ORB_SIZES[o.type] * 3, ORB_COLORS[o.type], 0.4 + Math.sin(t * 4 + o.bob) * 0.1);
-  for (const ch of game.chests) if (vis(ch.x, ch.y, 40)) drawGlow(ctx, ch.x, ch.y, 44, RARITIES[ch.rarity].color, 0.35 + Math.sin(t * 3) * 0.1);
+  const og = ASSETS.get('orbs', 'azul') ? 0.7 : 1, cg = ASSETS.get('chests', 'gris') ? 0.5 : 1; // los sprites ya traen su brillo
+  for (const o of game.orbs) if (vis(o.x, o.y, 30)) drawGlow(ctx, o.x, o.y + Math.sin(t * 3 + o.bob) * 2, ORB_SIZES[o.type] * 3, ORB_COLORS[o.type], (0.4 + Math.sin(t * 4 + o.bob) * 0.1) * og);
+  for (const ch of game.chests) if (vis(ch.x, ch.y, 40)) drawGlow(ctx, ch.x, ch.y, 44, RARITIES[ch.rarity].color, (0.35 + Math.sin(t * 3) * 0.1) * cg);
   for (const h of game.hearts) if (vis(h.x, h.y, 30)) drawGlow(ctx, h.x, h.y + Math.sin(t * 3 + h.bob) * 2, 26, '#ff4d6d', 0.45 + Math.sin(t * 5 + h.bob) * 0.15);
   for (const pw of game.player.allPowers()) {
     if (pw.def.kind === 'orbit') { const solid = familyOf(pw.def.element) === 'tierra'; for (const [ox, oy] of pw.orbs) drawGlow(ctx, ox, oy, pw.stats.size * (solid ? 1.8 : 2.4), pw.color, solid ? 0.12 : 0.3); }

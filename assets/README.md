@@ -1,8 +1,8 @@
 # Arte del juego (carpeta `assets/`)
 
-Personajes, enemigos, jefes, poderes y disparos usan los sprites de esta carpeta. Se puede reemplazar de a uno: **lo que falte en `manifest.json` se dibuja por código**.
+Personajes, enemigos, jefes, poderes, disparos, objetos y suelos usan los sprites de esta carpeta. Se puede reemplazar de a uno: **lo que falte en `manifest.json` se dibuja por código**.
 
-Los sprites actuales salen de `tools/arte/`. `python3 tools/arte/generar.py <id>` regenera uno y actualiza el manifest; sin id los regenera todos y pisa los PNG con el mismo nombre.
+Los sprites actuales salen de `tools/arte/`. `python3 tools/arte/generar.py <id>` regenera uno (o una categoría) y actualiza el manifest; sin id los regenera todos y pisa los PNG con el mismo nombre.
 
 ## Formato general
 
@@ -52,14 +52,21 @@ Campos opcionales:
 - Respaldo por elemento para proyectiles que no tengan sprite en `powers`. Hoy está vacío.
 
 ### `orbs` (ids: `azul`, `morado`, `dorado`, `rojo`)
-- Gema de experiencia, 1 a 4 frames (brillo), 16 x 16.
+- Gema de experiencia girando.
 
-### `ui`
-- `chest`: cofre cerrado, 32 x 32 (el color de rareza se dibuja alrededor).
-- `coin`: moneda, 12 x 12, opcionalmente 4 a 6 frames girando.
+### `ui` (ids: `coin`, `heart`)
+- Moneda y corazón.
 
-### `tiles` (ids = mapas: `pradera`, `cripta`)
-- **Un tile de suelo repetible** (seamless) de 64 x 64 o 128 x 128. Se usa como patrón de fondo y reemplaza el fondo procedural.
+### `chests` (ids = rarezas: `gris`, `verde`, `azul`, `morado`, `dorado`, `rojo`, `blanco`)
+- Un cofre por rareza.
+
+### `tiles` (ids = los de `src/data/maps.js`)
+- Con `mats: n`: n texturas repetibles cuadradas, una debajo de la otra. El juego las mezcla con ruido (`BLEND` en `src/map.js`). El lado tiene que ser potencia de 2.
+- Sin `mats`: un solo tile repetible que cubre todo el suelo.
+
+### `decor` (pasto, rocas, charcos, lápidas, runas...)
+- Cada frame es una **variante**, no una animación, salvo `llama_vela`, `burbuja_lava` y `ojo_vacio`. La capa de brillo es la parte que late.
+- Dónde aparece cada una y con qué frecuencia: `SCATTER` y `POOLS` en `src/map.js`.
 
 ## Dónde conseguir arte gratis o barato
 
