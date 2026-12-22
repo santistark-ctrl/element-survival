@@ -39,7 +39,7 @@ export function startEvent(game, id) {
   if (id === 'lluvia_gemas') ev.data.timer = 0;
   game.event = ev;
   const label = id === 'oleada' ? `Oleada de ${ev.data.name}` : def.name;
-  game.ui.announce(`${def.icon} ${label}`, def.color, 3);
+  game.ui.announce(label, def.color, 3, def.icon);
   game.audio.play('event');
   game.flash(def.color, 0.3);
 }

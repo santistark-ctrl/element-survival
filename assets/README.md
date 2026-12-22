@@ -64,6 +64,10 @@ Campos opcionales:
 - Con `mats: n`: n texturas repetibles cuadradas, una debajo de la otra. El juego las mezcla con ruido (`BLEND` en `src/map.js`). El lado tiene que ser potencia de 2.
 - Sin `mats`: un solo tile repetible que cubre todo el suelo.
 
+### `icons` (una sola lámina, `iconos`)
+
+Casillas de 24x24, quietas. `ids` dice qué ícono va en cada casilla, de izquierda a derecha y de arriba a abajo. Los ítems usan `i_` más su id (`i_tomate`); el resto se busca por emoji en `src/icons.js`. Si falta la lámina se ven los emojis.
+
 ### `decor` (pasto, rocas, charcos, lápidas, runas...)
 - Cada frame es una **variante**, no una animación, salvo `llama_vela`, `burbuja_lava` y `ojo_vacio`. La capa de brillo es la parte que late.
 - Dónde aparece cada una y con qué frecuencia: `SCATTER` y `POOLS` en `src/map.js`.

@@ -6,7 +6,7 @@
 """
 import json, os, re, sys
 from multiprocessing import Pool
-import personajes, enemigos, jefes, poderes as po, objetos, suelos
+import personajes, enemigos, jefes, poderes as po, objetos, suelos, iconos
 from motor import guardar
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); SAL = os.path.join(RAIZ, 'assets')
@@ -24,11 +24,14 @@ DISPAROS = {
 
 def tareas():
     out = [('player', i) for i in personajes.CLASES] + [('enemies', i) for i in enemigos.E_] + [('bosses', i) for i in jefes.J_]
-    return out + [('powers', i) for i in po.G_] + [('shots', i) for i in DISPAROS] + list(objetos.O_) + [('tiles', i) for i in suelos.T_] + [('decor', i) for i in suelos.D_]
+    return out + [('powers', i) for i in po.G_] + [('shots', i) for i in DISPAROS] + list(objetos.O_) + [('tiles', i) for i in suelos.T_] + [('decor', i) for i in suelos.D_] + [('icons', 'iconos')]
 
 
 def uno(t):
     cat, id = t
+    if cat == 'icons':
+        im, m = iconos.generar(id); os.makedirs(os.path.join(SAL, cat), exist_ok=True); im.save(os.path.join(SAL, cat, id + '.png'), optimize=True)
+        return cat, id, dict(file=f'{cat}/{id}.png', **m)
     if cat == 'player': filas, m = personajes.generar(id); m['scale'] = round(m['fh'] / 52, 4)
     elif cat == 'enemies': filas, m = enemigos.generar(id, TAM)
     elif cat == 'bosses': filas, m = jefes.generar(id, TAM)
@@ -46,7 +49,7 @@ if __name__ == '__main__':
     ruta = os.path.join(SAL, 'manifest.json'); man = json.load(open(ruta)); ids = sys.argv[1:]
     ts = [t for t in tareas() if not ids or t[1] in ids or t[0] in ids]
     if not ids:
-        for c in ('player', 'enemies', 'bosses', 'powers', 'shots', 'orbs', 'ui', 'chests', 'tiles', 'decor'): man[c] = {}
+        for c in ('player', 'enemies', 'bosses', 'powers', 'shots', 'orbs', 'ui', 'chests', 'tiles', 'decor', 'icons'): man[c] = {}
     with Pool(max(1, min(3, os.cpu_count() or 1))) as p:
         for cat, id, m in p.imap(uno, ts): man.setdefault(cat, {})[id] = m
     num = lambda o: int(o) if hasattr(o, 'item') else str(o)

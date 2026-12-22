@@ -6,6 +6,7 @@ import { Lighting, Bloom, colorGrade, drawSoftShadow, parseColor, mix, rgb } fro
 import { drawSilhouette } from './character.js';
 import { Pool, Mine } from './powers.js';
 import { ASSETS } from './assets.js';
+import { drawIcon, iconId } from './icons.js';
 import { auraTexture } from './fxtex.js';
 import { drawHazards } from './events.js';
 import { powerSprite, putAimed, ringSprites } from './fxsprites.js';
@@ -184,7 +185,7 @@ function drawIndicators(ctx, game, w, h) {
       ctx.save(); ctx.translate(-Math.cos(ang) * 18, -Math.sin(ang) * 18);
       ASSETS.put(ctx, t.spr, 0, { k: Math.min(1, 22 / t.spr.fw) });
       ctx.restore();
-    } else ctx.fillText(t.icon, -Math.cos(ang) * 16, -Math.sin(ang) * 16);
+    } else if (!drawIcon(ctx, iconId(t.icon), -Math.cos(ang) * 16, -Math.sin(ang) * 16)) ctx.fillText(t.icon, -Math.cos(ang) * 16, -Math.sin(ang) * 16);
     ctx.font = 'bold 10px "Nunito", sans-serif'; ctx.fillStyle = '#e8dcc4';
     ctx.fillText(`${Math.round(dist / 10) * 10}`, -Math.cos(ang) * 16, -Math.sin(ang) * 16 + 14);
     ctx.restore();
@@ -625,7 +626,7 @@ function drawEnemies(ctx, game, vis) {
     if (st.poison) { ctx.fillStyle = 'rgba(174,213,129,0.85)'; for (let i = 0; i < 2; i++) { ctx.beginPath(); ctx.arc(e.x + Math.cos(t * 6 + i * 3) * s * 0.6, e.y - s - 2 - ((t * 25 + i * 7) % 10), 2.5, 0, Math.PI * 2); ctx.fill(); } }
     if (st.wet) { ctx.strokeStyle = 'rgba(79,195,247,0.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(e.x, e.y, s + 4, 0, Math.PI * 2); ctx.stroke(); }
     if (st.slow) { ctx.strokeStyle = 'rgba(128,222,234,0.7)'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(e.x, e.y, s + 7, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); }
-    if (st.curse) { ctx.fillStyle = '#b388ff'; ctx.font = `${Math.max(10, s * 0.7)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText('☠', e.x, e.y - s - 8); }
+    if (st.curse) { ctx.fillStyle = '#b388ff'; ctx.font = `${Math.max(10, s * 0.7)}px sans-serif`; ctx.textAlign = 'center'; if (!drawIcon(ctx, 'calavera', e.x, e.y - s - 12, 16)) ctx.fillText('☠', e.x, e.y - s - 8); }
     if (e.elite && !e.boss) {
       const mc = e.modColor;
       ctx.strokeStyle = mc; ctx.lineWidth = 2.5; ctx.globalAlpha = 0.9;

@@ -108,6 +108,8 @@ survival/
 
 Las 6 clases, los enemigos, los jefes, los poderes, los disparos, las gemas, la moneda, el corazón, los cofres y el suelo de los mapas tienen sprites en `assets/`, registrados en `assets/manifest.json`. Si falta alguno, el juego lo dibuja por código.
 
+Los **íconos** de la interfaz se dibujan en `tools/arte/iconos.py` y van todos en `assets/icons/iconos.png`. Los datos siguen usando emojis en `icon`: `src/icons.js` los traduce al dibujo, y si un emoji no tiene dibujo se ve el emoji.
+
 Para retocar un sprite, editá su función en `tools/arte/` y regeneralo con `python3 tools/arte/generar.py <id>` (también acepta una categoría, como `decor`; sin nada genera todos; necesita `pillow`, `numpy` y `scipy`). La lista completa de lo que necesita, tamaños y formato está en `assets/README.md`.
 
 ## Publicar (web, Steam, Play Store)
@@ -141,4 +143,4 @@ Todo el arte y el sonido son propios: no se agregó ningún archivo de terceros.
 ## Pendiente
 
 - Probar en un celular real y en el envoltorio de escritorio.
-- Íconos propios para la interfaz (hoy son emojis) y música con archivos.
+- Música con archivos.
