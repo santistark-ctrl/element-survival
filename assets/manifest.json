@@ -54,9 +54,23 @@
     "avatar_ruina": {"file": "bosses/avatar_ruina.png", "fw": 376, "fh": 378, "scale": 1.712, "anims": {"mover": {"row": 0, "frames": 8, "fps": 8, "loop": true}, "ataque": {"row": 1, "frames": 4, "fps": 9, "loop": false}}, "glow": true, "rows": 2}
   },
   "projectiles": {},
-  "orbs": {},
-  "ui": {},
-  "tiles": {},
+  "orbs": {
+    "azul": {"file": "orbs/azul.png", "fw": 14, "fh": 16, "ax": 7, "ay": 8, "frames": 8, "fps": 10, "glow": true},
+    "morado": {"file": "orbs/morado.png", "fw": 18, "fh": 22, "ax": 9, "ay": 11, "frames": 8, "fps": 10, "glow": true},
+    "dorado": {"file": "orbs/dorado.png", "fw": 26, "fh": 23, "ax": 13, "ay": 12, "frames": 8, "fps": 10, "glow": true},
+    "rojo": {"file": "orbs/rojo.png", "fw": 46, "fh": 39, "ax": 23, "ay": 20, "frames": 8, "fps": 10, "glow": true}
+  },
+  "ui": {
+    "coin": {"file": "ui/coin.png", "fw": 16, "fh": 16, "ax": 8, "ay": 8, "frames": 8, "fps": 11, "glow": true},
+    "heart": {"file": "ui/heart.png", "fw": 24, "fh": 22, "ax": 12, "ay": 10, "frames": 8, "fps": 9, "glow": true}
+  },
+  "tiles": {
+    "pradera": {"file": "tiles/pradera.png", "fw": 256, "fh": 256, "frames": 1, "mats": 3},
+    "cripta": {"file": "tiles/cripta.png", "fw": 256, "fh": 256, "frames": 1, "mats": 1},
+    "volcan": {"file": "tiles/volcan.png", "fw": 256, "fh": 256, "frames": 1, "mats": 3},
+    "glaciar": {"file": "tiles/glaciar.png", "fw": 256, "fh": 256, "frames": 1, "mats": 4},
+    "abismo": {"file": "tiles/abismo.png", "fw": 256, "fh": 256, "frames": 1, "mats": 3}
+  },
   "powers": {
     "bola_fuego": {"file": "powers/bola_fuego.png", "fw": 39, "fh": 20, "ax": 29, "ay": 10, "frames": 6, "fps": 12, "glow": true},
     "burbujas": {"file": "powers/burbujas.png", "fw": 24, "fh": 20, "ax": 12, "ay": 10, "frames": 6, "fps": 8, "glow": true},
@@ -190,5 +204,48 @@
     "heraldo_vacio": {"file": "shots/heraldo_vacio.png", "fw": 35, "fh": 20, "ax": 25, "ay": 10, "frames": 4, "fps": 12, "r": 8, "glow": true},
     "avatar_ruina": {"file": "shots/avatar_ruina.png", "fw": 40, "fh": 23, "ax": 30, "ay": 11, "frames": 4, "fps": 12, "r": 8, "glow": true},
     "furia": {"file": "shots/furia.png", "fw": 29, "fh": 16, "ax": 21, "ay": 8, "frames": 4, "fps": 12, "r": 7, "glow": true}
+  },
+  "chests": {
+    "gris": {"file": "chests/gris.png", "fw": 42, "fh": 33, "ax": 21, "ay": 18, "frames": 10, "fps": 9, "glow": true},
+    "verde": {"file": "chests/verde.png", "fw": 42, "fh": 33, "ax": 21, "ay": 18, "frames": 10, "fps": 9, "glow": true},
+    "azul": {"file": "chests/azul.png", "fw": 42, "fh": 33, "ax": 21, "ay": 18, "frames": 10, "fps": 9, "glow": true},
+    "morado": {"file": "chests/morado.png", "fw": 42, "fh": 33, "ax": 21, "ay": 18, "frames": 10, "fps": 9, "glow": true},
+    "dorado": {"file": "chests/dorado.png", "fw": 42, "fh": 37, "ax": 21, "ay": 22, "frames": 10, "fps": 9, "glow": true},
+    "rojo": {"file": "chests/rojo.png", "fw": 44, "fh": 37, "ax": 22, "ay": 22, "frames": 10, "fps": 9, "glow": true},
+    "blanco": {"file": "chests/blanco.png", "fw": 62, "fh": 37, "ax": 31, "ay": 22, "frames": 10, "fps": 9, "glow": true}
+  },
+  "decor": {
+    "mata": {"file": "decor/mata.png", "fw": 20, "fh": 18, "ax": 10, "ay": 16, "frames": 6, "fps": 9},
+    "flor": {"file": "decor/flor.png", "fw": 24, "fh": 15, "ax": 9, "ay": 11, "frames": 6, "fps": 9},
+    "roca_pradera": {"file": "decor/roca_pradera.png", "fw": 36, "fh": 21, "ax": 15, "ay": 14, "frames": 6, "fps": 9},
+    "arbusto": {"file": "decor/arbusto.png", "fw": 42, "fh": 31, "ax": 21, "ay": 23, "frames": 5, "fps": 9},
+    "tronco": {"file": "decor/tronco.png", "fw": 64, "fh": 20, "ax": 31, "ay": 14, "frames": 3, "fps": 9},
+    "hongos": {"file": "decor/hongos.png", "fw": 30, "fh": 18, "ax": 15, "ay": 13, "frames": 4, "fps": 9},
+    "charco": {"file": "decor/charco.png", "fw": 170, "fh": 95, "ax": 87, "ay": 48, "frames": 5, "fps": 9},
+    "losa": {"file": "decor/losa.png", "fw": 60, "fh": 60, "ax": 30, "ay": 30, "frames": 12, "fps": 9},
+    "lapida": {"file": "decor/lapida.png", "fw": 34, "fh": 37, "ax": 13, "ay": 32, "frames": 5, "fps": 9},
+    "vela": {"file": "decor/vela.png", "fw": 14, "fh": 21, "ax": 6, "ay": 17, "frames": 3, "fps": 9},
+    "huesos": {"file": "decor/huesos.png", "fw": 37, "fh": 22, "ax": 18, "ay": 12, "frames": 4, "fps": 9},
+    "roca_cripta": {"file": "decor/roca_cripta.png", "fw": 31, "fh": 15, "ax": 16, "ay": 10, "frames": 4, "fps": 9},
+    "pico": {"file": "decor/pico.png", "fw": 51, "fh": 50, "ax": 22, "ay": 42, "frames": 5, "fps": 9, "glow": true},
+    "roca_volcan": {"file": "decor/roca_volcan.png", "fw": 34, "fh": 19, "ax": 16, "ay": 13, "frames": 5, "fps": 9, "glow": true},
+    "grieta": {"file": "decor/grieta.png", "fw": 90, "fh": 44, "ax": 47, "ay": 19, "frames": 5, "fps": 9, "glow": true},
+    "hueso_quemado": {"file": "decor/hueso_quemado.png", "fw": 37, "fh": 20, "ax": 18, "ay": 12, "frames": 2, "fps": 9},
+    "pozo_lava": {"file": "decor/pozo_lava.png", "fw": 181, "fh": 103, "ax": 93, "ay": 52, "frames": 5, "fps": 9, "glow": true},
+    "cristal_hielo": {"file": "decor/cristal_hielo.png", "fw": 44, "fh": 44, "ax": 19, "ay": 36, "frames": 5, "fps": 9, "glow": true},
+    "monticulo": {"file": "decor/monticulo.png", "fw": 55, "fh": 20, "ax": 26, "ay": 15, "frames": 5, "fps": 9},
+    "roca_glaciar": {"file": "decor/roca_glaciar.png", "fw": 32, "fh": 18, "ax": 15, "ay": 12, "frames": 5, "fps": 9},
+    "grieta_hielo": {"file": "decor/grieta_hielo.png", "fw": 56, "fh": 40, "ax": 27, "ay": 19, "frames": 4, "fps": 9},
+    "laguna_hielo": {"file": "decor/laguna_hielo.png", "fw": 160, "fh": 91, "ax": 81, "ay": 45, "frames": 5, "fps": 9, "glow": true},
+    "meteorito": {"file": "decor/meteorito.png", "fw": 30, "fh": 36, "ax": 15, "ay": 29, "frames": 5, "fps": 9, "glow": true},
+    "runa": {"file": "decor/runa.png", "fw": 30, "fh": 22, "ax": 15, "ay": 11, "frames": 6, "fps": 9, "glow": true},
+    "cristal_vacio": {"file": "decor/cristal_vacio.png", "fw": 28, "fh": 33, "ax": 11, "ay": 28, "frames": 4, "fps": 9, "glow": true},
+    "grieta_vacio": {"file": "decor/grieta_vacio.png", "fw": 143, "fh": 81, "ax": 74, "ay": 43, "frames": 5, "fps": 9, "glow": true},
+    "llama_vela": {"file": "decor/llama_vela.png", "fw": 6, "fh": 11, "ax": 3, "ay": 10, "frames": 6, "fps": 9, "glow": true},
+    "burbuja_lava": {"file": "decor/burbuja_lava.png", "fw": 15, "fh": 9, "ax": 7, "ay": 4, "frames": 6, "fps": 9},
+    "ojo_vacio": {"file": "decor/ojo_vacio.png", "fw": 14, "fh": 8, "ax": 7, "ay": 4, "frames": 6, "fps": 9}
+  },
+  "icons": {
+    "iconos": {"file": "icons/iconos.png", "fw": 24, "fh": 24, "frames": 13, "rows": 9, "ids": ["fuego", "agua", "tierra", "aire", "luz", "oscuridad", "naturaleza", "rayo", "hielo", "sangre", "metal", "arena", "lava", "espiritu", "energia", "vacio", "veneno", "estallido", "marea", "rafaga_veloz", "muralla", "destello_cegador", "paso_sombrio", "dano", "vida", "velocidad", "corazones", "area", "recarga", "defensa", "suerte", "iman", "sabiduria", "punteria", "duracion", "oro", "dado", "paloma", "meteoros", "niebla", "enemigos", "gemas", "pasos", "trofeo", "calavera", "corona", "estrella", "definitiva", "mochila", "arcoiris", "galaxia", "mapa", "mando", "birrete", "herramientas", "tiempo", "candado", "listo", "combinacion", "cofre", "duda", "jefe", "balanza", "i_espinaca", "i_armadura", "i_corazon_hueco", "i_alas", "i_tomate", "i_tomo_vacio", "i_candelabro", "i_brazalete", "i_orbe_atractor", "i_mascara_piedra", "i_encuadernador", "i_trebol", "i_corona", "i_duplicador", "i_calavera_maniaca", "i_tiragisu", "i_botas_grandes", "i_brujula", "i_cuerno_guerra", "i_bola_cristal", "i_gafas_sabio", "i_estatua_guardian", "i_reloj_bolsillo", "i_piedra_sangre", "i_talisman_suerte", "i_sello_maldito", "i_pluma_fenix", "i_corazon_avatar", "i_lagrima_cosmos", "i_nucleo_igneo", "i_perla_marina", "i_corazon_roca", "i_pluma_aguila", "i_piedra_lunar", "i_obsidiana", "i_amuleto_raiz", "i_ojo_halcon", "i_lente_enfoque", "i_catalizador", "i_iman_orbital", "i_semilla_explosiva", "i_cadena_espejos", "i_runa_tormenta", "i_guante_hierro", "i_veleta", "i_prisma", "i_espejo_rebote", "i_polvora", "i_reloj_congelado", "i_brasa_eterna", "i_veneno_concentrado", "i_cristal_eco", "i_baston_avatar", "i_esfera_infinita"]}
   }
 }

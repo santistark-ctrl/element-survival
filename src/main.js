@@ -19,6 +19,7 @@ import { checkEvolutions } from './synergies.js';
 import { updateEvents, updateHazards, eventMods } from './events.js';
 import { render } from './render.js';
 import { loadAssets } from './assets.js';
+import { installIcons } from './icons.js';
 import { powerSprite, oneShot, tileLine } from './fxsprites.js';
 import { setupTouch } from './touch.js';
 import { dist2, rand } from './utils.js';
@@ -54,7 +55,7 @@ class Game {
     window.addEventListener('blur', () => { if (this.state === 'playing') this.pause(); });
     this.ui.showMenu();
     setupTouch(this);
-    loadAssets();
+    loadAssets().then(installIcons);
     requestAnimationFrame((t) => this.loop(t));
   }
 
@@ -237,7 +238,7 @@ class Game {
       if (!ok) continue;
       d.achievements[a.id] = Date.now();
       any = true;
-      this.ui.announce(`🏆 Logro: ${a.name}`, '#ffd54f', 3);
+      this.ui.announce(`Logro: ${a.name}`, '#ffd54f', 3, '🏆');
       this.audio.play('achievement');
     }
     if (any || silentSave) this.save.write();

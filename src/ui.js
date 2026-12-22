@@ -17,6 +17,7 @@ import { computeStats } from './powers.js';
 import { fmtTime, fmtNum } from './utils.js';
 import { drawSilhouette } from './character.js';
 import { ASSETS } from './assets.js';
+import { icon, itemIcon } from './icons.js';
 
 const OVERLAYS = ['menu', 'howto', 'classselect', 'options', 'levelup', 'chest', 'pause', 'gameover', 'compendium', 'upgrades', 'achievements'];
 
@@ -48,7 +49,7 @@ export class UI {
       return `<div class="class-card" data-id="${c.id}" style="--c:${el.color}">
         <canvas width="192" height="232"></canvas>
         <div class="class-name">${c.name}</div>
-        <div class="class-el">${el.icon} ${el.name}</div>
+        <div class="class-el">${icon(el.icon)} ${el.name}</div>
         <div class="class-desc">${c.desc}</div>
         <div class="class-bonus">+${Math.round(c.bonus.damage * 100)}% daño y -${Math.round((1 - c.bonus.cooldown) * 100)}% recarga en su rama</div>
       </div>`;
@@ -116,8 +117,8 @@ export class UI {
     const d = this.game.save.data;
     this.$('hud').classList.add('hidden');
     this.$('menu-meta').innerHTML =
-      `<span>🪙 <b>${d.gold}</b> oro</span><span>⏱️ <b>${fmtTime(d.bestTime)}</b> mejor tiempo</span><span>⭐ <b>${d.bestLevel}</b> mejor nivel</span>` +
-      `<span>🎮 <b>${d.runs}</b> partidas</span><span>☠️ <b>${d.totalKills}</b> bajas</span><span>👑 <b>${d.bossesKilled}</b> jefes</span>`;
+      `<span>${icon('🪙')} <b>${d.gold}</b> oro</span><span>${icon('⏱️')} <b>${fmtTime(d.bestTime)}</b> mejor tiempo</span><span>${icon('⭐')} <b>${d.bestLevel}</b> mejor nivel</span>` +
+      `<span>${icon('🎮')} <b>${d.runs}</b> partidas</span><span>${icon('☠️', 'calavera')} <b>${d.totalKills}</b> bajas</span><span>${icon('👑')} <b>${d.bossesKilled}</b> jefes</span>`;
     this.showOnly('menu');
   }
 
@@ -163,13 +164,13 @@ export class UI {
       this.$('ach-sub').textContent = `${done} de ${ACHIEVEMENTS.length} logros desbloqueados`;
       body.innerHTML = `<div class="ach-grid">` + ACHIEVEMENTS.map((a) => {
         const ok = !!d.achievements[a.id];
-        return `<div class="ach-card ${ok ? 'done' : ''}"><div class="ach-icon">${ok ? a.icon : '🔒'}</div><div><div class="ach-name">${a.name}</div><div class="ach-desc">${a.desc}</div></div></div>`;
+        return `<div class="ach-card ${ok ? 'done' : ''}"><div class="ach-icon">${icon(ok ? a.icon : '🔒')}</div><div><div class="ach-name">${a.name}</div><div class="ach-desc">${a.desc}</div></div></div>`;
       }).join('') + `</div>`;
     } else {
       this.$('ach-sub').textContent = 'Todo lo que jugaste hasta ahora';
-      const cls = CLASS_LIST.map((c) => `<div class="stat-row"><span>${ELEMENTS[c.element].icon} ${c.name}</span><b>${fmtTime(d.bestTimeByClass[c.id] || 0)}</b></div>`).join('');
+      const cls = CLASS_LIST.map((c) => `<div class="stat-row"><span>${icon(ELEMENTS[c.element].icon)} ${c.name}</span><b>${fmtTime(d.bestTimeByClass[c.id] || 0)}</b></div>`).join('');
       const kills = Object.entries(d.killsByEnemy).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([id, n]) => `<div class="stat-row"><span>${(ENEMY_TYPES[id] || BOSSES[id] || { name: id }).name}</span><b>${n.toLocaleString('es-AR')}</b></div>`).join('') || '<div class="muted">Todavía nada</div>';
-      const bosses = Object.entries(d.bossKillsByType).map(([id, n]) => `<div class="stat-row"><span>👑 ${(BOSSES[id] || { name: id }).name}</span><b>${n}</b></div>`).join('') || '<div class="muted">Ninguno todavía</div>';
+      const bosses = Object.entries(d.bossKillsByType).map(([id, n]) => `<div class="stat-row"><span>${icon('👑')} ${(BOSSES[id] || { name: id }).name}</span><b>${n}</b></div>`).join('') || '<div class="muted">Ninguno todavía</div>';
       const synCount = Object.keys(d.synergiesSeen).length, evoCount = Object.keys(d.evolutionsSeen).length;
       body.innerHTML = `<div class="stats-cols">
         <div><h3>General</h3>
@@ -192,7 +193,7 @@ export class UI {
   renderUpgrades() {
     const d = this.game.save.data;
     const ups = d.upgrades || {};
-    this.$('upgrades-gold').innerHTML = `🪙 <b>${d.gold}</b> oro disponible`;
+    this.$('upgrades-gold').innerHTML = `${icon('🪙')} <b>${d.gold}</b> oro disponible`;
     const box = this.$('upgrades-list');
     box.innerHTML = UPGRADE_LIST.map((u) => {
       const lvl = ups[u.id] || 0;
@@ -201,9 +202,9 @@ export class UI {
       const can = !maxed && d.gold >= cost;
       const pips = Array.from({ length: u.max }, (_, i) => `<i class="${i < lvl ? 'on' : ''}"></i>`).join('');
       return `<div class="up-row ${maxed ? 'maxed' : ''}">
-        <div class="up-icon">${u.icon}</div>
+        <div class="up-icon">${icon(u.icon)}</div>
         <div class="up-info"><div class="up-name">${u.name} <span class="muted">${lvl}/${u.max}</span></div><div class="up-desc">${lvl ? u.desc(lvl) : 'Sin comprar'}${!maxed ? ` → <b>${u.desc(lvl + 1)}</b>` : ''}</div><div class="up-pips">${pips}</div></div>
-        <button class="btn ${can ? 'primary' : ''}" data-id="${u.id}" ${can ? '' : 'disabled'}>${maxed ? 'Máximo' : `🪙 ${cost}`}</button>
+        <button class="btn ${can ? 'primary' : ''}" data-id="${u.id}" ${can ? '' : 'disabled'}>${maxed ? 'Máximo' : `${icon('🪙')} ${cost}`}</button>
       </div>`;
     }).join('');
     for (const b of box.querySelectorAll('button')) b.onclick = () => { this.game.buyUpgrade(b.dataset.id); this.renderUpgrades(); };
@@ -239,7 +240,7 @@ export class UI {
           return `<li>${pw.name}${own ? ` <b>Nv.${own.level}</b>` : ''} <span class="muted">· ${KIND_NAMES[pw.kind]}</span></li>`;
         }).join('');
         return `<div class="comp-card ${state}" style="--c:${el.color}">
-          <div class="comp-head"><span class="comp-icon">${el.icon}</span><div><div class="comp-title">${el.name}</div><div class="comp-sub">${el.parent ? `Subcontrol de ${ELEMENTS[el.parent].name}` : 'Control base'}${label ? ` · ${label}` : ''}</div></div></div>
+          <div class="comp-head"><span class="comp-icon">${icon(el.icon)}</span><div><div class="comp-title">${el.name}</div><div class="comp-sub">${el.parent ? `Subcontrol de ${ELEMENTS[el.parent].name}` : 'Control base'}${label ? ` · ${label}` : ''}</div></div></div>
           <div class="comp-desc">${el.desc}</div><ul class="comp-list">${powers}</ul></div>`;
       }).join('');
     } else if (this.compendiumTab === 'magias') {
@@ -250,7 +251,7 @@ export class UI {
         const s = pw.base;
         const stats = ['damage', 'cooldown', 'count', 'radius', 'range', 'duration'].filter((k) => s[k] != null).map((k) => `${STAT_NAMES[k]} ${fmtNum(s[k])}`).join(' · ');
         return `<div class="comp-card ${state}" style="--c:${el.color}">
-          <div class="comp-head"><span class="comp-icon">${el.icon}</span><div><div class="comp-title">${pw.name}${own ? ` <b>Nv.${own.level}</b>` : ''}</div><div class="comp-sub">${el.name} · ${KIND_NAMES[pw.kind]}</div></div></div>
+          <div class="comp-head"><span class="comp-icon">${icon(el.icon)}</span><div><div class="comp-title">${pw.name}${own ? ` <b>Nv.${own.level}</b>` : ''}</div><div class="comp-sub">${el.name} · ${KIND_NAMES[pw.kind]}</div></div></div>
           <div class="comp-desc">${pw.desc}</div><div class="comp-stats">${stats}</div></div>`;
       }).join('');
     } else if (this.compendiumTab === 'evoluciones') {
@@ -262,16 +263,16 @@ export class UI {
         const hasItem = p && p.items.some((it) => it.id === ev.item);
         const state = done ? 'owned' : (own || hasItem) ? 'available' : '';
         return `<div class="comp-card ${state}" style="--c:${el.color}">
-          <div class="comp-head"><span class="comp-icon">${el.icon}</span><div><div class="comp-title">${res.name}${done ? ' ✅' : ''}</div><div class="comp-sub">${KIND_NAMES[res.kind]} · ${el.name}</div></div></div>
-          <div class="syn-req"><span class="syn-part ${own && own.level >= own.maxLevel ? 'ok' : ''}" style="--c:${el.color}">${el.icon} ${base.name} nivel máx.${own ? ` (${own.level}/${own.maxLevel})` : ''}</span><span class="syn-plus">+</span><span class="syn-part ${hasItem ? 'ok' : ''}" style="--c:${RARITIES[item.rarity].color}">${item.icon} ${item.name}</span></div>
+          <div class="comp-head"><span class="comp-icon">${icon(el.icon)}</span><div><div class="comp-title">${res.name}${done ? ` ${icon('✅')}` : ''}</div><div class="comp-sub">${KIND_NAMES[res.kind]} · ${el.name}</div></div></div>
+          <div class="syn-req"><span class="syn-part ${own && own.level >= own.maxLevel ? 'ok' : ''}" style="--c:${el.color}">${icon(el.icon)} ${base.name} nivel máx.${own ? ` (${own.level}/${own.maxLevel})` : ''}</span><span class="syn-plus">+</span><span class="syn-part ${hasItem ? 'ok' : ''}" style="--c:${RARITIES[item.rarity].color}">${itemIcon(item)} ${item.name}</span></div>
           <div class="comp-desc">${res.desc}</div></div>`;
       }).join('');
     } else if (this.compendiumTab === 'objetos') {
       body.innerHTML = ITEM_SYNERGIES.map((sy) => {
         const active = p && p.itemSynergies.some((s) => s.id === sy.id);
-        const parts = sy.items.map((id) => { const it = ITEMS[id]; const has = p && p.items.some((x) => x.id === id); return `<span class="syn-part ${has ? 'ok' : ''}" style="--c:${RARITIES[it.rarity].color}">${it.icon} ${it.name}</span>`; }).join('<span class="syn-plus">+</span>');
+        const parts = sy.items.map((id) => { const it = ITEMS[id]; const has = p && p.items.some((x) => x.id === id); return `<span class="syn-part ${has ? 'ok' : ''}" style="--c:${RARITIES[it.rarity].color}">${itemIcon(it)} ${it.name}</span>`; }).join('<span class="syn-plus">+</span>');
         return `<div class="comp-card ${active ? 'owned' : ''}" style="--c:#80cbc4">
-          <div class="comp-head"><span class="comp-icon">🧩</span><div><div class="comp-title">${sy.name}${active ? ' ✅' : ''}</div><div class="comp-sub">Sinergia de ítems</div></div></div>
+          <div class="comp-head"><span class="comp-icon">${icon('🧩')}</span><div><div class="comp-title">${sy.name}${active ? ` ${icon('✅')}` : ''}</div><div class="comp-sub">Sinergia de ítems</div></div></div>
           <div class="syn-req">${parts}</div><div class="comp-desc">${sy.desc}</div></div>`;
       }).join('');
     } else {
@@ -282,11 +283,11 @@ export class UI {
           const el = ELEMENTS[id];
           const best = p ? p.powers.filter((pw) => pw.def.element === id).reduce((m, pw) => Math.max(m, pw.level), 0) : 0;
           const ok = best >= syn.minLevel;
-          return `<span class="syn-part ${ok ? 'ok' : ''}" style="--c:${el.color}">${el.icon} ${el.name}${p ? ` ${best}/${syn.minLevel}` : ` Nv.${syn.minLevel}`}</span>`;
+          return `<span class="syn-part ${ok ? 'ok' : ''}" style="--c:${el.color}">${icon(el.icon)} ${el.name}${p ? ` ${best}/${syn.minLevel}` : ` Nv.${syn.minLevel}`}</span>`;
         }).join('<span class="syn-plus">+</span>');
         const state = active ? 'owned' : '';
         return `<div class="comp-card ${state}" style="--c:${ELEMENTS[ev.element].color}">
-          <div class="comp-head"><span class="comp-icon">${ELEMENTS[ev.element].icon}</span><div><div class="comp-title">${syn.name}${active ? ' ✅' : ''}</div><div class="comp-sub">Otorga: ${ev.name} (${KIND_NAMES[ev.kind]})</div></div></div>
+          <div class="comp-head"><span class="comp-icon">${icon(ELEMENTS[ev.element].icon)}</span><div><div class="comp-title">${syn.name}${active ? ` ${icon('✅')}` : ''}</div><div class="comp-sub">Otorga: ${ev.name} (${KIND_NAMES[ev.kind]})</div></div></div>
           <div class="syn-req">${parts}</div><div class="comp-desc">${ev.desc}</div></div>`;
       }).join('');
     }
@@ -328,30 +329,30 @@ export class UI {
     set('lvl', p.level, (v) => { if (v > 1) { h.xp.classList.remove('gain'); void h.xp.offsetWidth; h.xp.classList.add('gain'); } });
     set('time', fmtTime(game.time), (v) => { h.timer.textContent = v; });
     set('min', Math.floor(game.time / 60), (v) => { if (v > 0) { h.timer.classList.remove('tick'); void h.timer.offsetWidth; h.timer.classList.add('tick'); } });
-    set('stats', `<span>☠️ ${p.kills}</span><span>🪙 ${p.gold}</span><span>👾 ${game.enemies.length}</span>${game.settings.showFps ? `<span>${game.fps} fps</span>` : ''}`, (v) => { h.stats.innerHTML = v; });
+    set('stats', `<span>${icon('☠️', 'calavera')} ${p.kills}</span><span>${icon('🪙')} ${p.gold}</span><span>${icon('👾')} ${game.enemies.length}</span>${game.settings.showFps ? `<span>${game.fps} fps</span>` : ''}`, (v) => { h.stats.innerHTML = v; });
 
     const sig = p.powers.map((x) => x.def.id + x.level).join() + '|' + p.items.map((x) => x.id + x.level).join() + '|' + p.evolved.map((x) => x.def.id).join() + '|' + [...p.elements].join();
     if (sig !== this.slotSignature) {
       this.slotSignature = sig;
       this.$('element-slots').innerHTML = [...p.elements].map((id) => {
         const el = ELEMENTS[id];
-        return `<div class="slot small" style="--c:${el.color}" title="${el.name}">${el.icon}</div>`;
+        return `<div class="slot small" style="--c:${el.color}" title="${el.name}">${icon(el.icon)}</div>`;
       }).join('') + `<div class="slot small empty" title="Elementos">${p.elements.size}/${CONFIG.player.maxElements}</div>`;
       this.$('power-slots').innerHTML = p.powers.map((pw) =>
-        `<div class="slot" style="--c:${pw.color}" title="${pw.def.name} Nv.${pw.level}">${pw.element.icon}<span class="lvl">${pw.level}</span></div>`).join('');
+        `<div class="slot" style="--c:${pw.color}" title="${pw.def.name} Nv.${pw.level}">${icon(pw.element.icon)}<span class="lvl">${pw.level}</span></div>`).join('');
       this.$('item-slots').innerHTML = p.items.map((it) => {
         const d = ITEMS[it.id], r = RARITIES[d.rarity];
-        return `<div class="slot" style="--c:${r.color}" title="${d.name} Nv.${it.level}">${d.icon}<span class="lvl">${it.level}</span></div>`;
+        return `<div class="slot" style="--c:${r.color}" title="${d.name} Nv.${it.level}">${itemIcon(d)}<span class="lvl">${it.level}</span></div>`;
       }).join('');
       this.$('synergy-slots').innerHTML = p.evolved.map((pw) =>
-        `<div class="slot synergy" style="--c:${pw.color}">${pw.element.icon} ${pw.def.name}</div>`).join('');
+        `<div class="slot synergy" style="--c:${pw.color}">${icon(pw.element.icon)} ${pw.def.name}</div>`).join('');
     }
 
     // evento activo
     const eb = this.$('event-badge');
     if (game.event) {
       const ev = game.event;
-      set('ev', `<span class="ev-icon">${ev.def.icon}</span><span class="ev-name">${ev.id === 'oleada' ? `Oleada de ${ev.data.name}` : ev.def.name}</span><span class="ev-time">${Math.ceil(ev.dur - ev.t)}s</span>`, (v) => {
+      set('ev', `<span class="ev-icon">${icon(ev.def.icon)}</span><span class="ev-name">${ev.id === 'oleada' ? `Oleada de ${ev.data.name}` : ev.def.name}</span><span class="ev-time">${Math.ceil(ev.dur - ev.t)}s</span>`, (v) => {
         eb.classList.remove('hidden');
         eb.style.setProperty('--c', ev.def.color);
         eb.innerHTML = v;
@@ -364,7 +365,7 @@ export class UI {
       const k = p.skillCd / p.skill.cd;
       sk.style.setProperty('--cd', `${Math.round(k * 100)}%`);
       sk.classList.toggle('ready', p.skillCd <= 0);
-      sk.querySelector('.sk-icon').textContent = p.skill.icon;
+      sk.querySelector('.sk-icon').innerHTML = icon(p.skill.icon, p.skill.id);
       sk.querySelector('.sk-name').textContent = p.skillCd > 0 ? `${p.skillCd.toFixed(1)}s` : p.skill.name;
     }
 
@@ -379,9 +380,10 @@ export class UI {
     } else bb.classList.add('hidden');
   }
 
-  announce(text, color = '#efe7fa', dur = 2.5) {
+  announce(text, color = '#efe7fa', dur = 2.5, emoji = '') {
     const a = this.$('announce');
     a.textContent = text; a.style.color = color;
+    if (emoji) a.insertAdjacentHTML('afterbegin', `${icon(emoji)} `);
     a.style.fontSize = text.length > 22 ? '26px' : text.length > 14 ? '34px' : '42px';
     a.classList.remove('show');
     void a.offsetWidth; // reinicia la animación
@@ -398,9 +400,9 @@ export class UI {
       const d = POWERS[opt.id], el = ELEMENTS[d.element];
       const body = opt.isNew ? d.desc : levelDiffHtml(d, opt.level);
       const ev = evolutionOf(d.id);
-      const evoTag = ev ? ` · evoluciona con ${ITEMS[ev.item].icon} ${ITEMS[ev.item].name}` : '';
+      const evoTag = ev ? ` · evoluciona con ${itemIcon(ITEMS[ev.item])} ${ITEMS[ev.item].name}` : '';
       return `<div class="${cls}" ${style(el.color)}>
-        <div class="card-head"><div class="card-icon">${el.icon}</div><div><div class="card-title">${d.name}</div><div class="card-sub">${el.name} · ${opt.isNew ? 'Nuevo poder' : `Nivel ${opt.level}`}</div></div></div>
+        <div class="card-head"><div class="card-icon">${icon(el.icon)}</div><div><div class="card-title">${d.name}</div><div class="card-sub">${el.name} · ${opt.isNew ? 'Nuevo poder' : `Nivel ${opt.level}`}</div></div></div>
         <div class="card-desc">${body}</div>
         <div class="card-tag">${KIND_NAMES[d.kind] || d.kind} · máx. nivel ${d.maxLevel || 8}${evoTag}</div></div>`;
     }
@@ -408,7 +410,7 @@ export class UI {
       const el = ELEMENTS[opt.id];
       const list = powersOfElement(opt.id).map((p) => p.name).join(', ');
       return `<div class="${cls} element" ${style(el.color)}>
-        <div class="card-head"><div class="card-icon">${el.icon}</div><div><div class="card-title">${el.name}</div><div class="card-sub">${el.parent ? `Subcontrol de ${ELEMENTS[el.parent].name}` : 'Nuevo elemento'}</div></div></div>
+        <div class="card-head"><div class="card-icon">${icon(el.icon)}</div><div><div class="card-title">${el.name}</div><div class="card-sub">${el.parent ? `Subcontrol de ${ELEMENTS[el.parent].name}` : 'Nuevo elemento'}</div></div></div>
         <div class="card-desc">${el.desc}<br><br>Desbloquea: ${list}.</div>
         <div class="card-tag">Elementos: ${this.game.player.elements.size}/${CONFIG.player.maxElements}</div></div>`;
     }
@@ -416,21 +418,21 @@ export class UI {
       const b = BOOSTS[opt.id];
       const times = this.game.player.boosts[opt.id] || 0;
       return `<div class="${cls} stat" ${style('#80cbc4')}>
-        <div class="card-head"><div class="card-icon">${b.icon}</div><div><div class="card-title">${b.name}</div><div class="card-sub">Aumento de stats${times ? ` · elegido ${times}×` : ''}</div></div></div>
+        <div class="card-head"><div class="card-icon">${icon(b.icon)}</div><div><div class="card-title">${b.name}</div><div class="card-sub">Aumento de stats${times ? ` · elegido ${times}×` : ''}</div></div></div>
         <div class="card-desc">${b.desc}</div>
         <div class="card-tag">Permanente durante la partida · no ocupa slot</div></div>`;
     }
     if (opt.type === 'item') {
       const d = ITEMS[opt.id], r = RARITIES[d.rarity];
       return `<div class="${cls} rarity-${d.rarity}" ${style(r.color)}>
-        <div class="card-head"><div class="card-icon">${d.icon}</div><div><div class="card-title">${d.name}</div><div class="card-sub">${r.name} · ${opt.isNew ? 'Nuevo ítem' : `Nivel ${opt.level}`}</div></div></div>
+        <div class="card-head"><div class="card-icon">${itemIcon(d)}</div><div><div class="card-title">${d.name}</div><div class="card-sub">${r.name} · ${opt.isNew ? 'Nuevo ítem' : `Nivel ${opt.level}`}</div></div></div>
         <div class="card-desc">${d.desc(opt.level)}</div>
         <div class="card-tag">${d.category === 'power' ? 'Modificador de poderes' : 'Ítem de personaje'} · máx. nivel ${d.maxLevel}</div></div>`;
     }
     if (opt.type === 'gold') {
-      return `<div class="${cls}" ${style('#ffd54f')}><div class="card-head"><div class="card-icon">🪙</div><div><div class="card-title">Oro</div><div class="card-sub">Bonificación</div></div></div><div class="card-desc">+${opt.amount} de oro${opt.extra ? ' y vida completa' : ''}.</div></div>`;
+      return `<div class="${cls}" ${style('#ffd54f')}><div class="card-head"><div class="card-icon">${icon('🪙')}</div><div><div class="card-title">Oro</div><div class="card-sub">Bonificación</div></div></div><div class="card-desc">+${opt.amount} de oro${opt.extra ? ' y vida completa' : ''}.</div></div>`;
     }
-    return `<div class="${cls}" ${style('#ef5350')}><div class="card-head"><div class="card-icon">❤️</div><div><div class="card-title">Curación</div><div class="card-sub">Bonificación</div></div></div><div class="card-desc">Recuperás el 30% de tu vida máxima.</div></div>`;
+    return `<div class="${cls}" ${style('#ef5350')}><div class="card-head"><div class="card-icon">${icon('❤️')}</div><div><div class="card-title">Curación</div><div class="card-sub">Bonificación</div></div></div><div class="card-desc">Recuperás el 30% de tu vida máxima.</div></div>`;
   }
 
   showLevelUp(level, options, onPick) {
@@ -469,13 +471,13 @@ export class UI {
   showPause(game) {
     const p = game.player;
     const s = p.stats;
-    const powers = p.powers.map((pw) => `${pw.element.icon} ${pw.def.name} <b>Nv.${pw.level}</b> <span class="muted">(${fmtNum(Math.round(pw.stats.damage))} daño)</span>`).join('<br>') || '—';
-    const items = p.items.map((it) => `${ITEMS[it.id].icon} ${ITEMS[it.id].name} <b>Nv.${it.level}</b>`).join('<br>') || '—';
-    const boosts = Object.entries(p.boosts).map(([id, n]) => `${BOOSTS[id].icon} ${BOOSTS[id].name} <b>×${n}</b>`).join(', ') || '—';
-    const elements = [...p.elements].map((id) => `${ELEMENTS[id].icon} ${ELEMENTS[id].name}`).join(', ');
-    const evolved = p.evolved.map((pw) => `${pw.element.icon} ${pw.def.name}`).join(', ') || '—';
-    const itemSyn = p.itemSynergies.map((s) => `🧩 ${s.name}`).join(', ') || '—';
-    const skill = p.skill ? `${p.skill.icon} ${p.skill.name} <span class="muted">(Espacio, ${p.skill.cd}s)</span>` : '—';
+    const powers = p.powers.map((pw) => `${icon(pw.element.icon)} ${pw.def.name} <b>Nv.${pw.level}</b> <span class="muted">(${fmtNum(Math.round(pw.stats.damage))} daño)</span>`).join('<br>') || '—';
+    const items = p.items.map((it) => `${itemIcon(ITEMS[it.id])} ${ITEMS[it.id].name} <b>Nv.${it.level}</b>`).join('<br>') || '—';
+    const boosts = Object.entries(p.boosts).map(([id, n]) => `${icon(BOOSTS[id].icon)} ${BOOSTS[id].name} <b>×${n}</b>`).join(', ') || '—';
+    const elements = [...p.elements].map((id) => `${icon(ELEMENTS[id].icon)} ${ELEMENTS[id].name}`).join(', ');
+    const evolved = p.evolved.map((pw) => `${icon(pw.element.icon)} ${pw.def.name}`).join(', ') || '—';
+    const itemSyn = p.itemSynergies.map((s) => `${icon('🧩')} ${s.name}`).join(', ') || '—';
+    const skill = p.skill ? `${icon(p.skill.icon, p.skill.id)} ${p.skill.name} <span class="muted">(Espacio, ${p.skill.cd}s)</span>` : '—';
     const stats = `Daño ${pct(s.damageMult)} · Área ${pct(s.areaMult)} · Recarga ${pct(s.cooldownMult)} · Velocidad ${pct(s.speedMult)}<br>` +
       `Armadura ${s.armor} · Regen ${s.regen.toFixed(1)}/s · Suerte ${pct(s.luck, true)} · XP ${pct(s.xpMult)} · Maldición ${pct(s.curse, true)}<br>` +
       `Robo de vida ${pct(s.lifesteal, true)} · Revives ${s.revives - p.revivesUsed} · Rerolls ${p.rerollsLeft}`;
@@ -493,11 +495,11 @@ export class UI {
     if (won) records = [`Sobreviviste los 30 minutos · +${stats.bonus} de oro`, ...records];
     const rows = Object.entries(damageByPower).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([id, dmg]) => {
       const d = POWERS[id];
-      const name = d ? `${ELEMENTS[d.element].icon} ${d.name}` : id === 'quemadura' ? '🔥 Quemaduras' : id === 'veneno' ? '☠️ Veneno' : id === 'habilidad' ? '✨ Habilidad de clase' : id === 'meteoros' ? '☄️ Meteoros' : id;
+      const name = d ? `${icon(ELEMENTS[d.element].icon)} ${d.name}` : id === 'quemadura' ? `${icon('🔥')} Quemaduras` : id === 'veneno' ? `${icon('☠️')} Veneno` : id === 'habilidad' ? `${icon('✨')} Habilidad de clase` : id === 'meteoros' ? `${icon('☄️')} Meteoros` : id;
       return `<div class="dmg-row"><span>${name}</span><span>${Math.round(dmg).toLocaleString('es-AR')}</span></div>`;
     }).join('') || '—';
     this.$('gameover-stats').innerHTML =
-      (records.length ? `<div class="record">🏆 ${records.join(' · ')}</div>` : '') +
+      (records.length ? `<div class="record">${icon('🏆')} ${records.join(' · ')}</div>` : '') +
       `<div class="go-grid"><div><span>Tiempo</span><b>${fmtTime(stats.time)}</b></div><div><span>Nivel</span><b>${stats.level}</b></div><div><span>Bajas</span><b>${stats.kills}</b></div><div><span>Jefes</span><b>${stats.bosses}</b></div><div><span>Oro</span><b style="color:#ffd54f">${stats.gold}</b></div></div>` +
       `<br><b>Daño por poder</b>${rows}`;
     this.showOnly('gameover');

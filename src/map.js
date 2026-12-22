@@ -149,11 +149,159 @@ function tuft(x, px, py, s, c1, c2, rnd) {
   }
 }
 
+// ─── Suelo y decoración con sprites (assets/tiles y assets/decor) ───
+const decor = (id) => ASSETS.get('decor', id);
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => v / 16 - 0.47);
+
+// Dónde aparece cada material sobre el primero: [material, umbral, ancho del tramado, borde oscuro, campo de ruido]
+const BLEND = {
+  grass: [[1, 0.51, 0.06, 0, (x, y) => fbm(x / 430, y / 430, 4, 11)], [2, 0.67, 0.02, 0.008, (x, y) => fbm(x / 650, y / 650, 3, 41)]],
+  lava: [[1, 0.52, 0.06, 0, (x, y) => fbm(x / 430, y / 430, 4, 11)], [2, 0.95, 0.03, 0, (x, y) => 1 - Math.abs(fbm(x / 260, y / 260, 3, 5) * 2 - 1)]],
+  ice: [[1, 0.51, 0.06, 0, (x, y) => fbm(x / 430, y / 430, 4, 11)], [3, 0.72, 0.03, 0, (x, y) => 1 - fbm(x / 520, y / 520, 4, 31)], [2, 0.62, 0.015, 0.008, (x, y) => fbm(x / 520, y / 520, 4, 31)]],
+  void: [[1, 0.63, 0.14, 0, (x, y) => fbm(x / 700, y / 700, 4, 9)], [2, 0.66, 0.14, 0, (x, y) => fbm(x / 900, y / 900, 3, 19)]],
+};
+
+function tilePixels(tile) {
+  if (!tile.px) {
+    const c = makeCanvas(tile.img.width, tile.img.height), x = c.getContext('2d', { willReadFrequently: true });
+    x.drawImage(tile.img, 0, 0);
+    tile.px = new Uint32Array(x.getImageData(0, 0, c.width, c.height).data.buffer);
+  }
+  return tile.px;
+}
+
+// Pinta el terreno de un trozo eligiendo el material píxel por píxel.
+function bakeMaterials(x, tile, style, ox, oy) {
+  const src = tilePixels(tile), T = tile.fw, img = x.createImageData(CH, CH), out = new Uint32Array(img.data.buffer);
+  const mod = (v) => ((v % T) + T) % T, G = 16, N = CH / G + 1;
+  const whole = T % G === 0; // la celda nunca cruza el borde de la textura
+  const layers = (BLEND[style] || []).filter((l) => l[0] < tile.mats).map(([m, th, w, edge, f]) => {
+    const g = new Float32Array(N * N);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) g[j * N + i] = f(ox + i * G, oy + j * G);
+    return { m, th, w, edge, g };
+  });
+  // por celdas de 16: casi todas son de un solo material y se copian directo
+  for (let gj = 0; gj < N - 1; gj++) for (let gi = 0; gi < N - 1; gi++) {
+    const o = gj * N + gi, mixed = [];
+    let base = 0;
+    for (const l of layers) {
+      const g = l.g, a = g[o], b = g[o + 1], c = g[o + N], d = g[o + N + 1];
+      const lo = Math.min(a, b, c, d) - l.th - l.w / 2, hi = Math.max(a, b, c, d) - l.th + l.w / 2;
+      if (hi <= 0) continue;
+      if (lo > l.edge) { base = l.m; mixed.length = 0; } else mixed.push(l);
+    }
+    for (let q = 0; q < G; q++) {
+      const y = gj * G + q, ty = mod(oy + y) * T, v = q / G;
+      let row = y * CH + gi * G;
+      if (whole && !mixed.length) {
+        const i0 = base * T * T + ty + mod(ox + gi * G);
+        out.set(src.subarray(i0, i0 + G), row);
+        continue;
+      }
+      for (let p = 0; p < G; p++, row++) {
+        let m = base, dark = false;
+        for (let k = 0; k < mixed.length; k++) {
+          const l = mixed[k], g = l.g, u = p / G;
+          const n = (g[o] * (1 - u) + g[o + 1] * u) * (1 - v) + (g[o + N] * (1 - u) + g[o + N + 1] * u) * v + BAYER[(y & 3) * 4 + (p & 3)] * l.w - l.th;
+          if (n > 0) { m = l.m; dark = n < l.edge; }
+        }
+        const c = src[m * T * T + ty + mod(ox + gi * G + p)];
+        out[row] = dark ? c - ((c >>> 2) & 0x3f3f3f) : c;
+      }
+    }
+  }
+  x.putImageData(img, 0, 0);
+}
+
+// Dibuja la variante `v` (entera) o la que toque según `h` (0 a 1), apoyada en (px, py).
+function stamp(x, id, px, py, h, v = Math.floor(h * 0.999 * decor(id).frames)) {
+  const e = decor(id), flip = (h * 97) % 1 < 0.5;
+  x.save(); x.translate(Math.round(px), Math.round(py));
+  if (flip) x.scale(-1, 1);
+  x.drawImage(e.img, v * e.fw, 0, e.fw, e.fh, -e.ax, -e.ay, e.fw, e.fh);
+  x.restore();
+  return { spr: e, v, flip };
+}
+
+const POOLS = { grass: ['charco'], lava: ['pozo_lava', 'pool'], ice: ['laguna_hielo', 'glint'], void: ['grieta_vacio', 'rift'] };
+// Qué va en cada celda: [hasta, sprite, animación]. Se usa el primero cuyo límite supere al azar de la celda.
+const SCATTER = {
+  grass: [[0.34, 'mata'], [0.42, 'flor'], [0.48, 'roca_pradera'], [0.53, 'arbusto'], [0.55, 'tronco'], [0.58, 'hongos'], [0.63, null, 'firefly']],
+  lava: [[0.14, 'pico', 'vein'], [0.28, 'roca_volcan', 'vein'], [0.4, 'grieta', 'crack'], [0.48, null, 'ember'], [0.51, 'hueso_quemado']],
+  ice: [[0.12, 'cristal_hielo', 'shine'], [0.27, 'monticulo'], [0.37, 'roca_glaciar'], [0.47, 'grieta_hielo'], [0.52, null, 'snowfleck']],
+  void: [[0.12, 'meteorito', 'vein'], [0.22, 'runa', 'rune'], [0.36, null, 'star'], [0.41, 'cristal_vacio', 'vshine'], [0.43, null, 'eye']],
+  stone: [[0.08, 'lapida'], [0.16, 'vela', 'candle'], [0.22, 'huesos'], [0.26, 'roca_cripta'], [0.3, null, 'wisp']],
+};
+function scatter(style, x, it, ox, oy, anim) {
+  const { h, h2, px, py } = it, row = (SCATTER[style] || SCATTER.stone).find((r) => h < r[0]);
+  if (!row) return;
+  const [, id, k] = row, wx = ox + Math.round(px), wy = oy + Math.round(py);
+  if (id === 'vela') {
+    for (let i = 0; i < 1 + ((h2 * 3) | 0); i++) {
+      const v = (i * 2 + ((h2 * 9) | 0)) % 3, dx = i * 9, dy = (i % 2) * 4;
+      stamp(x, id, px + dx, py + dy, h2, v);
+      anim({ k, x: wx + dx, y: wy + dy - 8 - v * 3, s: h2 * 10 + i });
+    }
+    return;
+  }
+  const st = id ? stamp(x, id, px, py, h2) : null;
+  if (k) anim({ k, x: wx, y: wy, s: h2 * 30, r: 9, pts: k === 'crack' ? [0, 0, [wx, wy]] : null, ...(st && st.spr.glow ? st : null) });
+}
+
+// Cuánto se enciende la capa de brillo de cada decoración.
+const PULSE = {
+  pool: (t, s) => 0.4 + Math.sin(t * 1.6 + s) * 0.3,
+  crack: (t, s) => 0.5 + Math.sin(t * 2.2 + s) * 0.35,
+  vein: (t, s) => 0.5 + Math.sin(t * 1.8 + s) * 0.4,
+  rune: (t, s) => Math.max(0, Math.sin(t * 0.9 + s)) * 0.95,
+  rift: (t, s) => 0.45 + Math.sin(t * 1.5 + s) * 0.3,
+  shine: (t, s) => Math.max(0, Math.sin(t * 1.3 + s)),
+};
+PULSE.glint = PULSE.vshine = PULSE.shine;
+
+// Lo animado con sprites. Devuelve false si ese elemento se dibuja por código.
+function drawSpriteAnim(ctx, a, t) {
+  const { k, s } = a;
+  if (a.spr) {
+    const e = a.spr;
+    ctx.save(); ctx.translate(a.x, a.y);
+    if (a.flip) ctx.scale(-1, 1);
+    ctx.globalAlpha = Math.max(0, Math.min(1, PULSE[k](t, s)));
+    ctx.drawImage(e.img, a.v * e.fw, e.fh, e.fw, e.fh, -e.ax, -e.ay, e.fw, e.fh);
+    ctx.restore();
+    if (k === 'pool') {
+      // una burbuja a la vez, en un lugar distinto cada vuelta
+      const b = decor('burbuja_lava'), q = t * 0.8 + s, n = Math.floor(q), f = (q - n) * 2;
+      if (f < 1) { ctx.save(); ctx.translate(Math.round(a.x + Math.cos(n * 2.4) * a.r * 0.4), Math.round(a.y + Math.sin(n * 2.4) * a.r * 0.2)); ASSETS.put(ctx, b, Math.floor(f * b.frames)); ctx.restore(); }
+    }
+    return true;
+  }
+  const dot = (x, y, w, h) => ctx.fillRect(Math.round(x - w / 2), Math.round(y - h / 2), w, h);
+  if (k === 'candle') {
+    const e = decor('llama_vela');
+    ctx.save(); ctx.translate(a.x, a.y); ASSETS.put(ctx, e, ASSETS.frame(e, t, s * 3)); ctx.restore();
+  } else if (k === 'eye') {
+    const e = decor('ojo_vacio'), open = Math.max(0, Math.sin(t * 0.5 + s));
+    ctx.save(); ctx.translate(a.x, a.y); ASSETS.put(ctx, e, Math.min(3, Math.floor(open * 5))); ctx.restore();
+  } else if (k === 'firefly' || k === 'wisp') {
+    const fly = k === 'firefly', b = Math.max(0, Math.sin(t * (fly ? 1.7 : 0.8) + s));
+    ctx.globalAlpha = b * (fly ? 0.95 : 0.6); ctx.fillStyle = fly ? '#d6ff7a' : '#9d8cff';
+    dot(a.x + Math.sin(t * (fly ? 0.8 : 0.6) + s) * (fly ? 14 : 18), a.y - (fly ? 10 : 14) + Math.cos(t + s) * 7, 2, 2);
+  } else if (k === 'star' || k === 'snowfleck') {
+    const tw = Math.max(0, Math.sin(t * (k === 'star' ? 2.4 : 1.3) + s)), l = tw > 0.85 ? 5 : tw > 0.6 ? 3 : 1;
+    ctx.globalAlpha = Math.max(0, tw - 0.3); ctx.fillStyle = k === 'star' ? EXTRA.void.star : '#bfe9ff';
+    dot(a.x, a.y, l, 1); dot(a.x, a.y, 1, l);
+  } else return false;
+  ctx.globalAlpha = 1;
+  return true;
+}
+
 // ─── Decoración por estilo: dibuja en el trozo y anota lo animado ───
 function decorate(style, c, x, ox, oy, rnd, anims) {
+  const sprites = !!decor('losa');
   const e = EXTRA[style] || EXTRA.stone;
   const CELL = 64;
-  const items = [];
+  const items = [], pools = [];
   // celdas con un margen alrededor, para que lo que cruza el borde aparezca en los dos trozos
   for (let gy = -1; gy <= CH / CELL; gy++) {
     for (let gx = -1; gx <= CH / CELL; gx++) {
@@ -175,6 +323,12 @@ function decorate(style, c, x, ox, oy, rnd, anims) {
     const r = 34 + hash2(wx, wy, 80) * 46;
     let s2 = (hash2(wx, wy, 83) * 2147483646 + 1) | 0;
     const rr = () => { s2 = (s2 * 16807) % 2147483647; return s2 / 2147483647; };
+    if (sprites) {
+      pools.push([px, py, r + 8]);
+      const [id, k] = POOLS[style], st = stamp(x, id, px, py, hash2(wx, wy, 81), Math.max(0, Math.min(4, Math.round((r - 38) / 9))));
+      if (inside && k) anims.push({ k, x: ox + Math.round(px), y: oy + Math.round(py), r, s: h * 30, ...st });
+      continue;
+    }
     if (style === 'grass') {
       // charco: borde de barro, agua profunda en el centro, reflejos
       x.fillStyle = rgb(P(e.dirt), 0.85);
@@ -236,6 +390,12 @@ function decorate(style, c, x, ox, oy, rnd, anims) {
         const hh = hash2(i, j, 91);
         if (hh < 0.06) continue; // losa faltante: se ve la tierra
         const lx = wx - ox, ly = wy - oy;
+        if (sprites) {
+          const q = hash2(i, j, 92), e = decor('losa');
+          const v = hh > 0.82 ? [3, 7, 9][(q * 3) | 0] : hash2(i, j, 94) < 0.14 ? [5, 11][(q * 2) | 0] : q > 0.985 ? 8 : [0, 1, 2, 4, 6, 10][(q * 6) | 0];
+          x.drawImage(e.img, v * e.fw, 0, e.fw, e.fh, lx + 2, ly + 2, e.fw, e.fh);
+          continue;
+        }
         const base = mix(P(c.patch2), P(c.decor), hash2(i, j, 92) * 0.55);
         const tone = mix(base, [0, 0, 0], fbm(wx / 300, wy / 300, 2, 3) * 0.35);
         x.fillStyle = rgb(tone);
@@ -250,10 +410,12 @@ function decorate(style, c, x, ox, oy, rnd, anims) {
       }
     }
     // textura fina por encima de las losas
-    const pat = x.createPattern(grainTile('stone', c), 'repeat');
-    x.save(); x.translate(-(ox % 256 + 256) % 256, -(oy % 256 + 256) % 256);
-    x.globalAlpha = 0.7; x.fillStyle = pat; x.fillRect(0, 0, CH + 256, CH + 256);
-    x.restore();
+    if (!sprites) {
+      const pat = x.createPattern(grainTile('stone', c), 'repeat');
+      x.save(); x.translate(-(ox % 256 + 256) % 256, -(oy % 256 + 256) % 256);
+      x.globalAlpha = 0.7; x.fillStyle = pat; x.fillRect(0, 0, CH + 256, CH + 256);
+      x.restore();
+    }
   }
 
   // capa 3: detalles con volumen (cada uno con su propio azar, así empalma entre trozos)
@@ -263,6 +425,8 @@ function decorate(style, c, x, ox, oy, rnd, anims) {
     rnd = () => { s3 = (s3 * 16807) % 2147483647; return s3 / 2147483647; };
     const wx = ox + px, wy = oy + py;
     const anim = (o) => { if (inside) anims.push(o); };
+    if (sprites && pools.some(([a, b, r]) => ((px - a) / r) ** 2 + ((py - b) / (r * 0.66)) ** 2 < 1.1)) continue; // nada flota en los pozos
+    if (sprites) { scatter(style, x, it, ox, oy, anim); continue; }
     if (style === 'grass') {
       if (h < 0.34) tuft(x, px, py, 9 + h2 * 9, rgb(mix(P(c.patch), [0, 0, 0], 0.3)), h2 < 0.5 ? c.decor : c.decor2, rnd);
       else if (h < 0.42) {
@@ -423,7 +587,9 @@ export class GameMap {
     const ox = ci * CH, oy = cj * CH;
     const cv = makeCanvas(CH, CH);
     const x = cv.getContext('2d');
-    if (!tile) {
+    x.imageSmoothingEnabled = false;
+    if (tile && tile.mats) bakeMaterials(x, tile, style, ox, oy);
+    else if (!tile) {
       // terreno: ruido a baja resolución, suavizado al agrandarlo (con un píxel de margen para empalmar)
       const N = CH / NOISE + 2;
       const nc = makeCanvas(N, N);
@@ -462,16 +628,23 @@ export class GameMap {
   draw(ctx, cam, time) {
     this.frame++;
     const tile = ASSETS.get('tiles', this.def.id);
-    if (tile) {
+    // los sprites pueden terminar de cargar con la partida empezada: se rehace el suelo
+    if (this.baked !== ASSETS.loaded) { this.baked = ASSETS.loaded; this.chunks.clear(); }
+    if (tile && !tile.mats) {
       if (!this.pattern) this.pattern = ctx.createPattern(tile.img, 'repeat');
       ctx.fillStyle = this.pattern;
       ctx.fillRect(cam.x, cam.y, cam.w, cam.h);
     }
     const [i0, i1, j0, j1] = this.visibleChunks(cam);
+    // alineado a píxeles enteros: sin costuras ni suelo borroso al caminar
+    const smooth = ctx.imageSmoothingEnabled;
+    ctx.save(); ctx.translate(cam.x - Math.round(cam.x), cam.y - Math.round(cam.y));
+    ctx.imageSmoothingEnabled = false;
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const ch = this.chunk(i, j, tile);
       ctx.drawImage(ch.canvas, ch.ox, ch.oy);
     }
+    ctx.imageSmoothingEnabled = smooth;
     // adelanta un trozo vecino cada dos cuadros para que no haya tirones al caminar
     if (this.frame % 2 === 0) {
       for (let j = j0 - 1; j <= j1 + 1; j++) for (let i = i0 - 1; i <= i1 + 1; i++) {
@@ -479,16 +652,18 @@ export class GameMap {
       }
     }
     this.drawAnims(ctx, time, i0, i1, j0, j1);
+    ctx.restore();
   }
 
   // Lo que se mueve: llamas, lava que late, brasas, runas, estrellas.
   drawAnims(ctx, t, i0, i1, j0, j1) {
-    const c = this.def.colors;
+    const c = this.def.colors, sprites = !!decor('losa');
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const ch = this.chunks.get(i + ',' + j);
       if (!ch) continue;
       for (const a of ch.anims) {
         const s = a.s;
+        if (sprites && drawSpriteAnim(ctx, a, t)) continue;
         switch (a.k) {
           case 'candle': {
             const fl = 0.75 + Math.sin(t * 9 + s * 3) * 0.15 + Math.sin(t * 23 + s) * 0.1;
