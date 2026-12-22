@@ -1,0 +1,71 @@
+// Dibujo de los poderes con sprites de assets/powers. Cada función devuelve false si
+// falta el sprite, y entonces el poder se dibuja por código como siempre.
+import { ASSETS } from './assets.js';
+
+const TAU = Math.PI * 2;
+
+export const powerSprite = (id) => ASSETS.get('powers', id);
+
+// Sprite que apunta en `angle`. Si mira a la izquierda se espeja, para no quedar cabeza abajo.
+export function putAimed(ctx, entry, frame, angle, opts) {
+  ctx.rotate(angle);
+  if (Math.cos(angle) < 0) ctx.scale(1, -1);
+  ASSETS.put(ctx, entry, frame, opts);
+}
+
+// Figuras repartidas en círculo: de pie (forma 'pie') o apuntando hacia afuera ('radial').
+export function ringSprites(ctx, entry, x, y, r, { t = 0, rot = 0, k = 1, n = 0, glow = 0.6 } = {}) {
+  n = Math.max(5, Math.min(44, n || Math.round((TAU * r) / entry.paso)));
+  const alt = entry.alterna && powerSprite(entry.alterna);
+  if (alt && n % 2) n++;
+  const items = [];
+  for (let i = 0; i < n; i++) items.push([rot + (i * TAU) / n, i]);
+  if (entry.forma === 'pie') items.sort((a, b) => Math.sin(a[0]) - Math.sin(b[0]));
+  for (const [a, i] of items) {
+    const e = alt && i % 2 ? alt : entry;
+    const f = Math.floor(t * e.fps + i * 2.6) % e.frames;
+    ctx.save();
+    ctx.translate(x + Math.cos(a) * r, y + Math.sin(a) * r);
+    if (entry.forma === 'pie') { if (i % 2) ctx.scale(-1, 1); } else ctx.rotate(a);
+    ASSETS.put(ctx, e, f, { k, glow });
+    ctx.restore();
+  }
+}
+
+// Onda que se abre: usada por las novas y las habilidades de clase. `k` va de 0 a 1.
+export function waveSprites(ctx, id, x, y, maxR, k, t, spin = 0) {
+  const e = powerSprite(id);
+  if (!e) return false;
+  const alpha = ctx.globalAlpha;
+  ctx.globalAlpha = alpha * Math.min(1, (1 - k) / 0.3);
+  ringSprites(ctx, e, x, y, maxR * k, { t, rot: spin * k, k: 0.45 + 0.65 * k, n: Math.round((TAU * maxR * 0.8) / e.paso) });
+  ctx.globalAlpha = alpha;
+  return true;
+}
+
+// Animación de una sola vez (impactos y explosiones) como efecto del juego.
+export function oneShot(game, id, x, y, { k = 1, angle = null, follow = null, additive = false } = {}) {
+  const e = powerSprite(id);
+  if (!e) return false;
+  game.addEffect({ dur: e.frames / e.fps, additive, draw(ctx, q) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, (1 - q) * 5);
+    ctx.translate(follow ? follow.x : x, follow ? follow.y : y);
+    const f = Math.min(e.frames - 1, Math.floor(q * e.frames));
+    if (angle === null) ASSETS.put(ctx, e, f, { k, glow: 0.35 }); else putAimed(ctx, e, f, angle, { k, glow: 0.35 });
+    ctx.restore(); ctx.globalAlpha = 1;
+  } });
+  return true;
+}
+
+// Tramo que se repite en línea recta desde (0,0) hacia +x.
+export function tileLine(ctx, entry, len, frame, k, fit = false) {
+  let w = entry.fw * k, n = Math.ceil(len / w);
+  if (fit) { n = Math.max(1, Math.round(len / w)); w = len / n; }
+  ctx.save();
+  if (!fit) { ctx.beginPath(); ctx.rect(0, -entry.fh * k, len, entry.fh * k * 2); ctx.clip(); }
+  // cada tramo pisa medio píxel al siguiente para que no se vean costuras al rotar
+  ctx.translate(entry.ax * k, 0);
+  for (let i = 0; i < n; i++) { ASSETS.put(ctx, entry, frame, { k, dw: w + 0.6, glow: 0.2 }); ctx.translate(w, 0); }
+  ctx.restore();
+}

@@ -1,6 +1,8 @@
 # Arte del juego (carpeta `assets/`)
 
-El juego dibuja todo por código, pero **si acá hay imágenes, las usa en lugar del dibujo procedural**. Se puede reemplazar de a un sprite a la vez: lo que falte sigue viéndose como ahora.
+Personajes, enemigos, jefes, poderes y disparos usan los sprites de esta carpeta. Se puede reemplazar de a uno: **lo que falte en `manifest.json` se dibuja por código**.
+
+Los sprites actuales salen de `tools/arte/`. `python3 tools/arte/generar.py <id>` regenera uno y actualiza el manifest; sin id los regenera todos y pisa los PNG con el mismo nombre.
 
 ## Formato general
 
@@ -19,22 +21,35 @@ El juego dibuja todo por código, pero **si acá hay imágenes, las usa en lugar
 
 Campos: `file` (ruta dentro de `assets/`), `frames` (cantidad de frames; si se omite se calcula como ancho ÷ alto), `fw`/`fh` (tamaño de cada frame; si se omite se asume que los frames son cuadrados de la altura de la imagen), `fps` (velocidad de la animación), `scale` (multiplicador de tamaño, por defecto 1).
 
+Campos opcionales:
+
+- `rows` y `anims`: varias animaciones en un mismo archivo, una por fila. Ej.: `"anims": { "caminar": { "row": 1, "frames": 8, "fps": 11 } }`. Con `"loop": false` se queda en el último frame.
+- `glow: true`: la **mitad de abajo** del PNG repite los mismos frames solo con las partes que brillan. Se suma después de la iluminación, así se ve en la oscuridad.
+- `ax`/`ay`: punto de apoyo del sprite en píxeles, desde la esquina superior izquierda del frame. Por defecto, el centro.
+
 ## Lista de sprites que usa el juego
 
 ### `player` (uno por clase, ids: `fuego`, `agua`, `aire`, `tierra`, `luz`, `oscuridad`)
-- Tira de **caminata** de 4 a 6 frames, tamaño sugerido 32 x 48 (alto mayor que ancho). El frame 0 se usa como pose quieto.
-- Mirando a la derecha. Silueta oscura con la túnica del color de la clase (rojo, azul, naranja/gris, marrón, blanco/dorado, violeta).
+- Filas: `reposo`, `caminar`, `lanzar`, `dano`, `muerte`. Si no hay `anims`, se usa la tira entera.
 
 ### `enemies` (ids = los de `src/data/enemies.js`)
-`orbe_azul`, `orbe_verde`, `orbe_rojo`, `orbe_violeta`, `orbe_dorado`, `orbe_negro`, `esfera_gemela`, `limo`, `larva`, `murcielago`, `arana`, `hongo`, `lobo`, `serpiente`, `espectro`, `ojo`, `calavera`, `medusa`, `estrella`, `golem`, `escarabajo`, `cristal`, `sombra`, `gargola`, `demonio`.
-- 2 a 4 frames de animación (flotar, caminar, aletear), 32 x 32. Los grandes (gólem, demonio, esfera negra, cristal) pueden ser 48 x 48.
-- Los que "miran" (lobo, serpiente, larva) dibujados hacia la derecha.
+- Una fila en bucle.
 
-### `bosses` (ids: `titan_roca`, `reina_murcielago`, `ojo_ancestral`, `coloso_espectral`, `orbe_primordial`)
-- 2 a 4 frames, 96 x 96 o más.
+### `bosses` (ids = los de `src/data/enemies.js`)
+- Filas: `mover` y `ataque` (4 frames, se usa al disparar y al embestir).
 
-### `projectiles` (ids = elementos: `fuego`, `agua`, `tierra`, `aire`, `luz`, `oscuridad`, `naturaleza`, `rayo`, `hielo`, `sangre`, `metal`, `arena`, `lava`, `espiritu`, `energia`, `vacio`, `veneno`)
-- 1 a 4 frames, 16 x 16, apuntando a la derecha (el juego lo rota según la dirección).
+### `powers` (ids = los de `src/data/powers.js`)
+- Proyectiles, órbitas, zonas, trampas y golpes: una animación, apuntando a la derecha los que tienen dirección. El tamaño corresponde al `base` del poder; el juego lo escala con las mejoras.
+- Auras y ondas: una figura que se repite en círculo. `forma` es `pie` (siempre derecha) o `radial` (apunta hacia afuera) y `paso` es la separación en píxeles.
+- Haces y cadenas: un tramo repetible a lo largo (`tramo`).
+- Con sufijo: `<id>_golpe` (impacto), `<id>_cae` (objeto que cae) y `<id>_punta` (extremos del haz).
+- Habilidades de clase: `hab_estallido`, `hab_marea`, `hab_rafaga`, `hab_muralla`, `hab_destello`, `hab_sombra`.
+
+### `shots` (ids = enemigo que dispara; `furia` es el anillo de los jefes)
+- Apuntando a la derecha. `r` es el radio del proyectil dentro del dibujo.
+
+### `projectiles` (ids = elementos)
+- Respaldo por elemento para proyectiles que no tengan sprite en `powers`. Hoy está vacío.
 
 ### `orbs` (ids: `azul`, `morado`, `dorado`, `rojo`)
 - Gema de experiencia, 1 a 4 frames (brillo), 16 x 16.

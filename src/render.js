@@ -8,6 +8,7 @@ import { Pool, Mine } from './powers.js';
 import { ASSETS } from './assets.js';
 import { auraTexture } from './fxtex.js';
 import { drawHazards } from './events.js';
+import { powerSprite, putAimed, ringSprites } from './fxsprites.js';
 
 export { drawSilhouette };
 const isGround = (z) => z instanceof Pool || z instanceof Mine;
@@ -52,6 +53,7 @@ export function render(game) {
   ctx.translate(-cam.x, -cam.y);
   game.map.draw(ctx, cam, game.time);
 
+  ASSETS.glowQueue = [];
   // capa de suelo: zonas, trampas, sombras
   for (const z of game.zones) if (isGround(z)) z.draw(ctx, game);
   drawHazards(ctx, game);
@@ -91,6 +93,7 @@ export function render(game) {
   setLightSink(null);
   game.particles.draw(ctx, cam, true);
   drawEmissive(ctx, game, vis);
+  ASSETS.flushGlow(ctx);
   ctx.globalCompositeOperation = 'source-over';
   ctx.restore();
 
@@ -480,9 +483,17 @@ function drawFields(ctx, game) {
   const p = game.player;
   for (const pw of game.player.allPowers()) {
     const s = pw.stats;
+    const spr = powerSprite(pw.def.id);
     if (pw.def.kind === 'aura') {
       const pulse = 1 + Math.sin(game.time * 4) * 0.03;
       const r = s.radius * pulse;
+      if (spr) {
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(pw.angle * 0.6); ctx.globalAlpha = 0.4;
+        ctx.drawImage(auraTexture(pw.color), -r, -r, r * 2, r * 2);
+        ctx.restore();
+        ringSprites(ctx, spr, p.x, p.y, r * 0.93, { t: game.time, rot: pw.angle * 0.5 });
+        continue;
+      }
       const tex = auraTexture(pw.color);
       ctx.save(); ctx.translate(p.x, p.y);
       ctx.globalAlpha = 0.6; ctx.rotate(pw.angle * 0.6);
@@ -505,6 +516,12 @@ function drawFields(ctx, game) {
       const solid = familyOf(pw.def.element) === 'tierra';
       for (let oi = 0; oi < pw.orbs.length; oi++) {
         const [ox, oy] = pw.orbs[oi];
+        if (spr) {
+          ctx.save(); ctx.translate(ox, oy);
+          ASSETS.put(ctx, spr, ASSETS.frame(spr, game.time, oi * 1.7), { k: s.size / pw.def.base.size });
+          ctx.restore();
+          continue;
+        }
         if (solid) { drawRock(ctx, ox, oy, s.size, pw.color, game.time * 2 + oi * 1.7, oi); continue; }
         ctx.fillStyle = volume(ctx, ox, oy, s.size, shade(pw.color, -0.2));
         ctx.beginPath(); ctx.arc(ox, oy, s.size, 0, Math.PI * 2); ctx.fill();
@@ -556,20 +573,26 @@ function drawEnemies(ctx, game, vis) {
   for (const e of game.enemies) {
     if (e.dead || !vis(e.x, e.y, e.size * 2 + 40)) continue;
     const st = e.status;
-    const sp = getEnemySprite(e, false);
+    const asset = ASSETS.get(e.boss ? 'bosses' : 'enemies', e.type);
+    const sp = asset ? null : getEnemySprite(e, false);
     const scale = e.size / e.def.size;
     const spawnK = Math.min(1, e.spawnT / 0.35);
     ctx.save();
-    enemyTransform(ctx, e, p, t);
-    ctx.globalAlpha = (e.ghost ? 0.82 : 1) * spawnK;
-    const asset = ASSETS.get(e.boss ? 'bosses' : 'enemies', e.type);
     if (asset) {
-      // sprite externo (assets/): animado por tiempo, escalado al tamaño del enemigo
-      const k = 0.5 + spawnK * 0.5;
-      ctx.scale(k, k);
-      const fr = ASSETS.frame(asset, t, e.wobble);
-      ASSETS.draw(ctx, asset, fr, e.size * 2.4 * asset.scale);
-      if (e.flash > 0) { ctx.globalAlpha = 0.85; ASSETS.draw(ctx, asset, fr, e.size * 2.4 * asset.scale, true); }
+      // el sprite ya trae su propio movimiento: solo se ubica, se espeja y se estira al embestir
+      ctx.translate(e.x, e.y + (FLOATING.has(e.shape) ? Math.sin(t * 5 + e.wobble) * 3 : 0));
+      if (p.x < e.x) ctx.scale(-1, 1);
+      if (e.dashT > 0) ctx.scale(1.1, 0.94);
+    } else enemyTransform(ctx, e, p, t);
+    ctx.globalAlpha = (e.ghost ? 0.82 : 1) * spawnK;
+    if (asset) {
+      // sprite de assets/: animado por tiempo, escalado al tamaño del enemigo
+      const k = ((e.size * 2.4 * asset.scale) / asset.fh) * (0.5 + spawnK * 0.5) * (e.flash > 0 ? 1 + e.flash * 0.6 : 1);
+      const atk = asset.anims && (e.atkT > 0 || e.dashT > 0);
+      const an = ASSETS.anim(asset, atk ? 'ataque' : 'mover');
+      const fr = !atk ? ASSETS.animFrame(an, t + e.wobble) : e.dashT > 0 ? 1 + (Math.floor(t * 8) % 2) : ASSETS.animFrame(an, 0.45 - e.atkT);
+      ASSETS.put(ctx, asset, fr, { k, row: an.row });
+      if (e.flash > 0) { ctx.globalAlpha = 0.7; ASSETS.put(ctx, asset, fr, { k, row: an.row, white: true }); }
     } else {
       const pop = e.flash > 0 ? 1 + e.flash * 1.8 : 1; // el enemigo "salta" un instante al recibir un golpe
       ctx.scale(scale * (0.5 + spawnK * 0.5) * pop, scale * (0.5 + spawnK * 0.5) * pop);
@@ -584,6 +607,8 @@ function drawEnemies(ctx, game, vis) {
 
     // indicadores de estado
     const s = e.size;
+    // alto real del sprite, para que barras y nombres no lo tapen
+    const top = asset ? Math.max(s, asset.fh * 0.5 * ((s * 2.4 * asset.scale) / asset.fh) - 4) : s;
     if (st.stun) {
       ctx.fillStyle = 'rgba(179,229,252,0.45)'; ctx.beginPath(); ctx.arc(e.x, e.y, s + 2, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#e1f5fe'; ctx.lineWidth = 1.5;
@@ -600,12 +625,12 @@ function drawEnemies(ctx, game, vis) {
       ctx.beginPath(); ctx.arc(e.x, e.y, s + 6, t * 3, t * 3 + 4.5); ctx.stroke();
       if (e.mods.length > 1) { ctx.strokeStyle = '#ffd54f'; ctx.beginPath(); ctx.arc(e.x, e.y, s + 10, -t * 2, -t * 2 + 3.5); ctx.stroke(); }
       ctx.globalAlpha = 1;
-      ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(e.x - s, e.y - s - 12, s * 2, 4);
-      ctx.fillStyle = mc; ctx.fillRect(e.x - s, e.y - s - 12, s * 2 * (e.hp / e.maxHp), 4);
+      ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(e.x - s, e.y - top - 12, s * 2, 4);
+      ctx.fillStyle = mc; ctx.fillRect(e.x - s, e.y - top - 12, s * 2 * (e.hp / e.maxHp), 4);
       if (e.mods.length) {
         ctx.font = 'bold 11px "Nunito", sans-serif'; ctx.textAlign = 'center';
-        ctx.fillStyle = '#000'; ctx.fillText(e.modLabel, e.x + 1, e.y - s - 16);
-        ctx.fillStyle = mc; ctx.fillText(e.modLabel, e.x, e.y - s - 17);
+        ctx.fillStyle = '#000'; ctx.fillText(e.modLabel, e.x + 1, e.y - top - 16);
+        ctx.fillStyle = mc; ctx.fillText(e.modLabel, e.x, e.y - top - 17);
       }
     }
     if (e.boss) {
@@ -617,7 +642,8 @@ function drawEnemies(ctx, game, vis) {
         ctx.beginPath(); ctx.arc(e.x, e.y, s + 16 + Math.sin(t * 6) * 4, t * 3, t * 3 + 4); ctx.stroke();
       }
       ctx.globalAlpha = 1;
-      ctx.font = `${s * 0.6}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText(e.final ? '💀' : '👑', e.x, e.y - s - 8);
+      if (asset) continue; // el sprite ya se distingue solo; la vida está en la barra de arriba
+      ctx.font = `${s * 0.6}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText(e.final ? '💀' : '👑', e.x, e.y - top - 8);
     }
   }
 }
@@ -654,6 +680,13 @@ function volume(ctx, x, y, r, c) {
 function drawEnemyShots(ctx, game, vis) {
   for (const s of game.enemyShots) {
     if (!vis(s.x, s.y, 20)) continue;
+    const spr = ASSETS.get('shots', s.type);
+    if (spr) {
+      ctx.save(); ctx.translate(s.x, s.y);
+      putAimed(ctx, spr, ASSETS.frame(spr, game.time, s.x * 0.01), Math.atan2(s.vy, s.vx), { k: s.size / spr.r });
+      ctx.restore();
+      continue;
+    }
     drawGlow(ctx, s.x, s.y, s.size * 2.6, s.color, 0.35);
     ctx.fillStyle = volume(ctx, s.x, s.y, s.size, s.color);
     ctx.beginPath(); ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2); ctx.fill();
@@ -663,8 +696,28 @@ function drawEnemyShots(ctx, game, vis) {
   }
 }
 
+// Mago con sprites: `name` es la animación y `time` su tiempo.
+function putHero(ctx, spr, x, y, dir, name, time, alpha = 1, white = 0) {
+  const an = ASSETS.anim(spr, name), fr = ASSETS.animFrame(an, time);
+  ctx.save(); ctx.translate(Math.round(x * 2) / 2, y);
+  if (dir < 0) ctx.scale(-1, 1);
+  ctx.globalAlpha = alpha;
+  const k = (52 * spr.scale) / spr.fh;
+  ASSETS.put(ctx, spr, fr, { k, row: an.row });
+  if (white) { ctx.globalAlpha = white; ASSETS.put(ctx, spr, fr, { k, row: an.row, white: true }); }
+  ctx.restore();
+}
+
 function drawPlayer(ctx, game) {
   const p = game.player;
+  const asset = ASSETS.get('player', p.cls.id);
+  const dir = p.facing.x < 0 ? -1 : 1;
+  if (asset && game.state === 'dying') {
+    if (game.won) { putHero(ctx, asset, p.x, p.y, dir, 'lanzar', ((game.dyingT + 1.4) * 0.7) % 0.6); return; }
+    const d = Math.max(0, game.dyingT);
+    putHero(ctx, asset, p.x, p.y, dir, 'muerte', d, 1 - Math.max(0, d - 1.1) / 0.5);
+    return;
+  }
   if (game.state === 'dying' && game.won) {
     drawSilhouette(ctx, p.cls.look, p.x, p.y, 1, p.walk, false, p.facing.x < 0 ? -1 : 1, false);
     return;
@@ -680,11 +733,11 @@ function drawPlayer(ctx, game) {
   const blink = p.invuln > 0 && Math.floor(game.time * 30) % 2 === 0;
   // estelas del dash y del paso sombrío
   if (p.ghosts && p.ghosts.length) {
-    const dir = p.facing.x < 0 ? -1 : 1;
     for (const gh of p.ghosts) {
       const age = game.time - gh.at;
       if (age < 0 || age > 0.3) continue;
       ctx.globalAlpha = (1 - age / 0.3) * 0.42;
+      if (asset) { putHero(ctx, asset, gh.x, gh.y, dir, 'caminar', gh.at * 1.4, ctx.globalAlpha); continue; }
       drawSilhouette(ctx, p.cls.look, gh.x, gh.y, 1, p.walk, false, dir, false);
     }
     ctx.globalAlpha = 1;
@@ -697,19 +750,15 @@ function drawPlayer(ctx, game) {
   ctx.globalAlpha = 0.07; ctx.strokeStyle = p.cls.look.accent; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.arc(p.x, p.y, p.stats.pickupRadius, 0, Math.PI * 2); ctx.stroke();
   ctx.globalAlpha = 1;
-  const asset = ASSETS.get('player', p.cls.id);
-  if (!blink && asset) {
-    const bob = p.moving ? Math.abs(Math.sin(p.walk)) * 2 : 0;
+  if (asset) {
     ctx.fillStyle = 'rgba(0,0,0,0.35)';
     ctx.beginPath(); ctx.ellipse(p.x, p.y + 21, 13, 4.5, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.save();
-    ctx.translate(p.x, p.y - bob);
-    if (p.facing.x < 0) ctx.scale(-1, 1);
-    const fr = p.moving ? Math.floor((p.walk / 9) * asset.fps) % asset.frames : 0;
-    ASSETS.draw(ctx, asset, fr, 52 * asset.scale);
-    if (p.hurtFlash > 0) { ctx.globalAlpha = 0.6; ASSETS.draw(ctx, asset, fr, 52 * asset.scale, true); }
-    ctx.restore();
-    ctx.globalAlpha = 1;
+    let name = 'reposo', time = game.time;
+    if (p.hurtFlash > 0) { name = 'dano'; time = 0.2 - p.hurtFlash; }
+    else if (p.skillT > 0) { name = 'lanzar'; time = 0.36 - p.skillT; }
+    else if (p.moving) { name = 'caminar'; time = p.walk / 9; }
+    else if (p.castT > 0) { name = 'lanzar'; time = 0.36 - p.castT; }
+    putHero(ctx, asset, p.x, p.y, dir, name, time, blink ? 0.35 : 1, p.hurtFlash > 0 ? 0.45 : 0);
   } else if (!blink) {
     drawSilhouette(ctx, p.cls.look, p.x, p.y, 1, p.walk, p.moving, p.facing.x < 0 ? -1 : 1, p.hurtFlash > 0);
   }

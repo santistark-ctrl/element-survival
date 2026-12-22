@@ -15,6 +15,7 @@ function ball(ctx, x, y, r, c) {
 }
 import { ASSETS } from './assets.js';
 import { poolTexture } from './fxtex.js';
+import { powerSprite, putAimed, waveSprites, oneShot, tileLine } from './fxsprites.js';
 
 // Estilo visual de los proyectiles por elemento.
 const VISUAL = {
@@ -121,7 +122,7 @@ export class PowerInstance {
     if (!k) return;
     if (k.passive) { k.update(this, dt); return; }
     this.timer -= dt;
-    if (this.timer <= 0) { this.timer += this.stats.cooldown; k.fire(this); this.game.audio.cast(this.def.element, this.def.kind); }
+    if (this.timer <= 0) { this.timer += this.stats.cooldown; k.fire(this); this.game.player.castT = 0.36; this.game.audio.cast(this.def.element, this.def.kind); }
   }
 }
 
@@ -252,19 +253,25 @@ export class Projectile {
   draw(ctx) {
     const s = this.size, c = this.color, v = this.visual;
     const ang = Math.atan2(this.vy, this.vx);
+    const spr = powerSprite(this.power.def.id);
     // estela
     const tr = this.trail, n = tr.length / 2;
     if (n > 1) {
       ctx.strokeStyle = c; ctx.lineCap = 'round';
       for (let i = 1; i < n; i++) {
         const k = i / n;
-        ctx.globalAlpha = k * 0.45; ctx.lineWidth = s * 1.6 * k;
+        ctx.globalAlpha = k * (spr ? 0.22 : 0.45); ctx.lineWidth = s * 1.6 * k;
         ctx.beginPath(); ctx.moveTo(tr[(i - 1) * 2], tr[(i - 1) * 2 + 1]); ctx.lineTo(tr[i * 2], tr[i * 2 + 1]); ctx.stroke();
       }
       ctx.globalAlpha = 1;
     }
     ctx.save();
     ctx.translate(this.x, this.y);
+    if (spr) {
+      putAimed(ctx, spr, ASSETS.frame(spr, this.spin / 12), ang, { k: s / this.power.def.base.size });
+      ctx.restore();
+      return;
+    }
     const asset = ASSETS.get('projectiles', this.power.def.element);
     if (asset) {
       ctx.rotate(ang);
@@ -396,7 +403,11 @@ export class Strike {
     const el = this.power.def.element, color = this.color, x = this.x, y = this.y, r = this.r, style = this.style;
     g.addRing(x, y, r * 0.3, r * 1.25, color, 0.35);
     g.particles.emitElement(x, y, el, 14, { speed: 180, jitter: r * 0.3 });
-    if (style === 'column') {
+    const id = this.power.def.id;
+    if (oneShot(g, id + '_golpe', x, y, { k: r / this.power.def.base.radius })) {
+      if (style === 'column') g.addEffect({ dur: 0.28, additive: true, draw(ctx, k) { drawGlow(ctx, x, y, r * 1.6, color, 0.8 * (1 - k)); } });
+      else g.addEffect({ dur: 0.25, additive: true, draw(ctx, k) { drawGlow(ctx, x, y, r * 1.8, color, 0.6 * (1 - k)); } });
+    } else if (style === 'column') {
       g.addEffect({ dur: 0.28, additive: true, draw(ctx, k) {
         const w = r * 0.5 * (1 - k) + 2;
         ctx.globalAlpha = 1 - k;
@@ -438,7 +449,14 @@ export class Strike {
     ctx.beginPath(); ctx.arc(0, 0, this.r * k, 0, Math.PI * 2); ctx.fill();
     ctx.globalAlpha = 1;
     ctx.restore();
-    if (this.style === 'meteor') {
+    const fall = powerSprite(this.power.def.id + '_cae');
+    if (fall) {
+      const q = k * k, sc = this.r / this.power.def.base.radius;
+      ctx.save();
+      ctx.translate(this.x + (fall.recto ? 0 : 260 * (1 - q)), this.y - 560 * (1 - q) - fall.fh * 0.25 * sc);
+      ASSETS.put(ctx, fall, ASSETS.frame(fall, g.time), { k: sc });
+      ctx.restore();
+    } else if (this.style === 'meteor' && !powerSprite(this.power.def.id + '_golpe')) {
       const mx = this.x + 320 * (1 - k), my = this.y - 520 * (1 - k);
       ctx.strokeStyle = this.color; ctx.lineWidth = this.r * 0.35; ctx.lineCap = 'round'; ctx.globalAlpha = 0.5;
       ctx.beginPath(); ctx.moveTo(mx + 70, my - 110); ctx.lineTo(mx, my); ctx.stroke();
@@ -474,9 +492,15 @@ export class Nova {
     }
     if (this.t >= this.dur) this.dead = true;
   }
-  draw(ctx) {
+  draw(ctx, g) {
     const k = Math.min(1, this.t / this.dur);
     const r = this.maxR * k;
+    if (waveSprites(ctx, this.power.def.id, this.x, this.y, this.maxR, k, g.time, 0.5)) {
+      ctx.globalAlpha = 0.16 * (1 - k); ctx.fillStyle = this.color;
+      ctx.beginPath(); ctx.arc(this.x, this.y, r, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+      return;
+    }
     ctx.strokeStyle = this.color; ctx.lineWidth = 14 * (1 - k) + 3; ctx.globalAlpha = 1 - k * 0.6;
     ctx.beginPath(); ctx.arc(this.x, this.y, r, 0, Math.PI * 2); ctx.stroke();
     ctx.strokeStyle = hl(this.color, 0.65); ctx.lineWidth = 3 * (1 - k) + 1;
@@ -529,6 +553,21 @@ export class Beam {
     const flick = 1 + Math.sin(g.time * 40) * 0.12;
     ctx.save();
     ctx.translate(p.x, p.y); ctx.rotate(this.angle);
+    const spr = powerSprite(this.power.def.id), tip = powerSprite(this.power.def.id + '_punta');
+    if (spr) {
+      const k = (s.width / this.power.def.base.width) * (0.85 + 0.15 * flick);
+      ctx.globalAlpha = 0.06 * fade; ctx.fillStyle = this.color;
+      ctx.fillRect(0, -s.width * 0.8 * flick, s.range, s.width * 1.6 * flick);
+      ctx.globalAlpha = 0.95 * fade;
+      ctx.scale(1, 0.4 + 0.6 * fade);
+      ctx.translate(14, 0);
+      tileLine(ctx, spr, s.range - 14, ASSETS.frame(spr, g.time), k);
+      if (tip) for (const [d, sc] of [[4, 0.6], [s.range - 14, 1]]) { ctx.save(); ctx.translate(d, 0); ASSETS.put(ctx, tip, ASSETS.frame(tip, g.time), { k: k * sc, glow: 0.3 }); ctx.restore(); }
+      ctx.restore();
+      ctx.globalAlpha = 1;
+      drawGlow(ctx, p.x + Math.cos(this.angle) * s.range, p.y + Math.sin(this.angle) * s.range, s.width * 1.5, this.color, 0.5 * fade);
+      return;
+    }
     ctx.globalAlpha = 0.28 * fade; ctx.fillStyle = this.color;
     ctx.fillRect(0, -s.width * 0.8 * flick, s.range, s.width * 1.6 * flick);
     ctx.globalAlpha = 0.6 * fade;
@@ -579,7 +618,16 @@ export class Wanderer {
   }
   draw(ctx) {
     const s = this.power.stats;
-    const fade = Math.min(1, this.t / 0.4, (this.dur - this.t) / 0.4);
+    const fade = Math.max(0, Math.min(1, this.t / 0.4, (this.dur - this.t) / 0.4));
+    const spr = powerSprite(this.power.def.id);
+    if (spr) {
+      ctx.globalAlpha = 0.1 * fade; ctx.fillStyle = this.color;
+      ctx.beginPath(); ctx.arc(this.x, this.y, s.radius, 0, Math.PI * 2); ctx.fill();
+      ctx.save(); ctx.translate(this.x, this.y); ctx.globalAlpha = 0.92 * fade;
+      ASSETS.put(ctx, spr, ASSETS.frame(spr, this.dur - this.t), { k: s.radius / this.power.def.base.radius, glow: 0.25 });
+      ctx.restore(); ctx.globalAlpha = 1;
+      return;
+    }
     if (this.style === 'tornado') {
       for (let i = 0; i < 5; i++) {
         const r = s.radius * (0.3 + i * 0.18);
@@ -610,6 +658,14 @@ export class MeleeSlash {
   draw(ctx, g) {
     const p = g.player, s = this.power.stats;
     const k = this.t / this.dur;
+    const spr = powerSprite(this.power.def.id);
+    if (spr) {
+      ctx.save(); ctx.translate(p.x, p.y);
+      ctx.globalAlpha = Math.min(1, k * 3);
+      putAimed(ctx, spr, Math.min(spr.frames - 1, Math.floor((1 - k) * spr.frames)), this.angle, { k: s.radius / this.power.def.base.radius, glow: 0.35 });
+      ctx.restore(); ctx.globalAlpha = 1;
+      return;
+    }
     const half = ((s.arc / 2) * Math.PI) / 180;
     const sweep = (1 - k) * 2 - 1; // -1..1: el borde blanco barre el arco
     ctx.save();
@@ -664,6 +720,13 @@ export class Pool {
     ctx.translate(this.x, this.y);
     const grow = Math.min(1, (this.dur - this.t) / 0.25);
     const rr = r * (0.6 + 0.4 * grow) * 1.12;
+    const spr = powerSprite(this.power.def.id);
+    if (spr) {
+      ctx.globalAlpha = 0.95 * Math.max(0, fade);
+      ASSETS.put(ctx, spr, ASSETS.frame(spr, this.spin), { k: (r / this.power.def.base.radius) * (0.6 + 0.4 * grow), glow: 0.14 });
+      ctx.restore(); ctx.globalAlpha = 1;
+      return;
+    }
     ctx.save();
     ctx.rotate(this.style === 'vortex' ? -this.spin * 0.8 : this.spin * 0.05);
     ctx.globalAlpha = 0.9 * fade;
@@ -727,7 +790,7 @@ export class Mine {
     g.addRing(this.x, this.y, 8, s.blast, this.color, 0.35);
     g.particles.emitElement(this.x, this.y, this.power.def.element, 16, { speed: 200 });
     const x = this.x, y = this.y, blast = s.blast, color = this.color, dark = shade(this.color, -0.4);
-    g.addEffect({ dur: 0.45, draw(ctx, k) {
+    if (!oneShot(g, this.power.def.id + '_golpe', x, y, { k: blast / this.power.def.base.blast })) g.addEffect({ dur: 0.45, draw(ctx, k) {
       const h = k < 0.3 ? k / 0.3 : 1 - (k - 0.3) / 0.7;
       for (let i = 0; i < 8; i++) {
         const a = (i / 8) * Math.PI * 2 + 0.3;
@@ -741,6 +804,14 @@ export class Mine {
   }
   draw(ctx) {
     const s = this.power.stats;
+    const spr = powerSprite(this.power.def.id);
+    if (spr) {
+      const k = (s.radius / this.power.def.base.radius) * (this.arm > 0 ? 1 - this.arm : 1);
+      ctx.save(); ctx.translate(this.x, this.y); ctx.globalAlpha = this.arm > 0 ? 0.55 : 1;
+      ASSETS.put(ctx, spr, ASSETS.frame(spr, this.spin / 2), { k });
+      ctx.restore(); ctx.globalAlpha = 1;
+      return;
+    }
     ctx.save();
     ctx.translate(this.x, this.y); ctx.rotate(this.spin);
     ctx.strokeStyle = shade(this.color, -0.3); ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.globalAlpha = this.arm > 0 ? 0.4 : 0.9;
@@ -793,7 +864,7 @@ const KINDS = {
         n--;
         cur = g.nearestEnemy(cur.x, cur.y, s.jumpRange, hit);
       }
-      g.addLightning(pts, pw.color);
+      g.addLightning(pts, pw.color, pw.def.id);
     },
   },
   nova: {

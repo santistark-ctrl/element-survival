@@ -16,6 +16,7 @@ import { EVENTS } from './data/events.js';
 import { computeStats } from './powers.js';
 import { fmtTime, fmtNum } from './utils.js';
 import { drawSilhouette } from './character.js';
+import { ASSETS } from './assets.js';
 
 const OVERLAYS = ['menu', 'howto', 'classselect', 'options', 'levelup', 'chest', 'pause', 'gameover', 'compendium', 'upgrades', 'achievements'];
 
@@ -137,7 +138,14 @@ export class UI {
       const cv = el.querySelector('canvas');
       const ctx = cv.getContext('2d');
       ctx.clearRect(0, 0, cv.width, cv.height);
-      drawSilhouette(ctx, c.look, cv.width / 2, 132, 3.8, this.previewT, el.dataset.id === this.selectedClass, 1, false);
+      const sel = el.dataset.id === this.selectedClass;
+      const spr = ASSETS.get('player', c.id);
+      if (spr) {
+        const an = ASSETS.anim(spr, sel ? 'caminar' : 'reposo');
+        ctx.save(); ctx.translate(cv.width / 2, 128);
+        ASSETS.put(ctx, spr, ASSETS.animFrame(an, this.previewT / 6), { k: 3, row: an.row });
+        ctx.restore();
+      } else drawSilhouette(ctx, c.look, cv.width / 2, 132, 3.8, this.previewT, sel, 1, false);
     }
   }
 

@@ -2,7 +2,7 @@
 
 Survival estilo *Magic Survival* / *Vampire Survivors*: sobrevivís a enjambres con ataques automáticos, subís de nivel, desbloqueás elementos y sus poderes, juntás ítems que modifican tus poderes, combinás elementos en sinergias y enfrentás un jefe cada 10 minutos.
 
-Hecho con **HTML5 Canvas + JavaScript puro** (módulos ES). Sin frameworks ni dependencias. Todos los gráficos, partículas, efectos de sonido y música se generan por código (no hay archivos de assets).
+Hecho con **HTML5 Canvas + JavaScript puro** (módulos ES). Sin frameworks ni dependencias. Personajes, enemigos, jefes y poderes son sprites de pixel art (carpeta `assets/`, dibujados con los scripts de `tools/arte/`); los mapas, partículas, efectos de sonido y música se generan por código.
 
 ## Cómo correrlo
 
@@ -52,7 +52,8 @@ survival/
     ├── audio.js        efectos por elemento y música secuenciada (WebAudio)
     ├── input.js        teclado, gamepad y joystick táctil
     ├── touch.js        joystick virtual para pantallas táctiles
-    ├── assets.js       cargador opcional de sprites desde assets/
+    ├── assets.js       cargador de sprites desde assets/ (con respaldo por código)
+    ├── fxsprites.js    poderes con sprites: anillos, ondas, haces e impactos
     ├── spatial.js      grilla espacial
     ├── save.js         progreso, ajustes y estadísticas en localStorage
     └── data/           TODO EL CONTENIDO ES DATA:
@@ -105,7 +106,9 @@ survival/
 
 ## Arte propio (carpeta `assets/`)
 
-Lo que hay hoy es todo procedural. Si ponés imágenes PNG en `assets/` y las registrás en `assets/manifest.json`, el juego las usa en lugar del dibujo por código, sprite por sprite (personaje, enemigos, jefes, proyectiles, gemas, cofre, moneda y tile de suelo). La lista completa de lo que necesita, tamaños y formato está en `assets/README.md`.
+Las 6 clases, los enemigos, los jefes, los poderes y los disparos tienen sprites en `assets/`, registrados en `assets/manifest.json`. Si falta alguno, el juego lo dibuja por código. Gemas, cofre, moneda y suelo siguen siendo por código, y se reemplazan igual.
+
+Para retocar un sprite, editá su función en `tools/arte/` y regeneralo con `python3 tools/arte/generar.py <id>` (sin id genera todos; necesita `pillow`, `numpy` y `scipy`). La lista completa de lo que necesita, tamaños y formato está en `assets/README.md`.
 
 ## Publicar (web, Steam, Play Store)
 
@@ -133,9 +136,9 @@ La revisión del código, con los problemas encontrados, está en `docs/REVISION
 - **Sonido**: música propia para las peleas con jefe, reverb y compresor generados por código (no satura en las hordas) y un tope de sonidos simultáneos.
 - **Menús y efectos**: pantalla "Cómo jugar", teclas dibujadas, barra del jefe que late en furia con un anillo de llamas alrededor del jefe, destellos en tonos ámbar y sin blanco puro en la interfaz.
 
-Todo el arte y el sonido siguen siendo generados por código: no se agregó ningún archivo de terceros.
+Todo el arte y el sonido son propios: no se agregó ningún archivo de terceros.
 
 ## Pendiente
 
 - Probar en un celular real y en el envoltorio de escritorio.
-- Sprites y música con archivos si se consiguen assets (ver `assets/README.md`).
+- Sprites de gemas, monedas, cofre y suelo, y música con archivos (ver `assets/README.md`).

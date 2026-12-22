@@ -19,6 +19,7 @@ import { checkEvolutions } from './synergies.js';
 import { updateEvents, updateHazards, eventMods } from './events.js';
 import { render } from './render.js';
 import { loadAssets } from './assets.js';
+import { powerSprite, oneShot, tileLine } from './fxsprites.js';
 import { setupTouch } from './touch.js';
 import { dist2, rand } from './utils.js';
 
@@ -350,7 +351,22 @@ class Game {
     } });
   }
 
-  addLightning(pts, color) {
+  addLightning(pts, color, id) {
+    const spr = powerSprite(id);
+    if (spr) {
+      for (let i = 1; i < pts.length; i++) oneShot(this, id + '_golpe', pts[i][0], pts[i][1], { additive: true });
+      this.addEffect({ dur: 0.24, additive: true, draw(ctx, k) {
+        ctx.globalAlpha = 1 - k * k;
+        for (let i = 1; i < pts.length; i++) {
+          const [ax, ay] = pts[i - 1], [bx, by] = pts[i];
+          ctx.save(); ctx.translate(ax, ay); ctx.rotate(Math.atan2(by - ay, bx - ax));
+          tileLine(ctx, spr, Math.hypot(bx - ax, by - ay), (Math.floor(k * 0.24 * spr.fps) + i) % spr.frames, 1, true);
+          ctx.restore();
+        }
+        ctx.globalAlpha = 1;
+      } });
+      return;
+    }
     const jag = [];
     for (let i = 1; i < pts.length; i++) {
       const [ax, ay] = pts[i - 1], [bx, by] = pts[i];
