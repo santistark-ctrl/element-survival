@@ -7,6 +7,7 @@ import { BOOSTS } from './data/boosts.js';
 import { ITEM_SYNERGIES } from './data/itemSynergies.js';
 import { PowerInstance, hitEnemy } from './powers.js';
 import { applyStatus } from './enemies.js';
+import { waveSprites, ringSprites, powerSprite, oneShot } from './fxsprites.js';
 
 export const ARMOR_MIN_TAKEN = 0.3;
 export const LEECH_PER_SEC = 0.05;
@@ -39,6 +40,7 @@ export class Player {
     this.gold = 0;
     this.invuln = 0;
     this.hurtFlash = 0;
+    this.castT = 0; this.skillT = 0; // poses de lanzar (solo visual)
     this.revivesUsed = 0;
     this.lastHitTime = 0;
     // habilidad activa de la clase
@@ -200,11 +202,14 @@ export class Player {
       });
     };
     const el = this.cls.element;
+    // onda dibujada con sprites, desde donde se lanzó
+    const wave = (id, r, dur) => { const x = this.x, y = this.y; if (powerSprite(id)) g.addEffect({ dur, draw(ctx, k) { waveSprites(ctx, id, x, y, r, k, k * dur, 0.4); } }); };
+    this.skillT = 0.36;
     switch (this.skill.id) {
       case 'estallido': {
         const r = 240 * s.areaMult;
         hitAround(r, fake('fuego', (70 + lvl * 8) * s.damageMult, { burn: { dps: 8, dur: 4 } }, 260));
-        g.addRing(this.x, this.y, 20, r, '#ff6b35', 0.5);
+        g.addRing(this.x, this.y, 20, r, '#ff6b35', 0.5); wave('hab_estallido', r, 0.55);
         g.particles.emitElement(this.x, this.y, 'fuego', 40, { speed: 260 });
         g.flash('#ff8a50', 0.25); g.shakeScreen(7);
         break;
@@ -213,7 +218,7 @@ export class Player {
         this.heal(s.maxHp * 0.2);
         const r = 280 * s.areaMult;
         hitAround(r, fake('agua', (25 + lvl * 3) * s.damageMult, { wet: { dur: 5 } }, 380));
-        g.addRing(this.x, this.y, 20, r, '#4fc3f7', 0.6);
+        g.addRing(this.x, this.y, 20, r, '#4fc3f7', 0.6); wave('hab_marea', r, 0.65);
         g.particles.emitElement(this.x, this.y, 'agua', 40, { speed: 220 });
         g.addText(this.x, this.y - 40, `+${Math.round(s.maxHp * 0.2)}`, '#69f0ae', 16);
         break;
@@ -222,6 +227,7 @@ export class Player {
         this.dashT = 0.22;
         this.dashVx = this.facing.x * 1150; this.dashVy = this.facing.y * 1150;
         this.invuln = Math.max(this.invuln, 0.6);
+        oneShot(g, 'hab_rafaga', this.x, this.y, { angle: Math.atan2(this.facing.y, this.facing.x) });
         g.particles.emitElement(this.x, this.y, 'aire', 18, { speed: 150 });
         break;
       }
@@ -229,14 +235,21 @@ export class Player {
         this.invuln = Math.max(this.invuln, 3);
         const r = 220 * s.areaMult;
         hitAround(r, fake('tierra', (30 + lvl * 3) * s.damageMult, { stun: { dur: 1.6 } }, 200));
-        g.addRing(this.x, this.y, 20, r, '#a1887f', 0.5);
+        g.addRing(this.x, this.y, 20, r, '#a1887f', 0.5); wave('terremoto', r, 0.5);
+        // piedras que giran alrededor mientras dura la invulnerabilidad
+        const wall = powerSprite('hab_muralla');
+        if (wall) g.addEffect({ dur: 3, draw: (ctx, k) => {
+          ctx.globalAlpha = Math.min(1, k * 12, (1 - k) * 8);
+          ringSprites(ctx, wall, this.x, this.y, 54, { t: k * 3, rot: k * 5, n: 7, k: 0.75 });
+          ctx.globalAlpha = 1;
+        } });
         g.particles.emitElement(this.x, this.y, 'tierra', 30, { speed: 200 });
         g.shakeScreen(6);
         break;
       }
       case 'destello_cegador': {
         hitAround(700, fake('luz', (15 + lvl * 2) * s.damageMult, { stun: { dur: 2.2 } }));
-        g.addRing(this.x, this.y, 30, 700, '#fff59d', 0.6);
+        g.addRing(this.x, this.y, 30, 700, '#fff59d', 0.6); wave('hab_destello', 700, 0.6);
         g.flash('#ffe2b0', 0.35);
         break;
       }
@@ -248,7 +261,7 @@ export class Player {
         this.invuln = Math.max(this.invuln, 0.5);
         const pw = fake('oscuridad', (20 + lvl * 3) * s.damageMult, { curse: { dur: 5 } });
         g.grid.query(ox, oy, 260, (e) => { if (Math.hypot(e.x - ox, e.y - oy) <= 220 + e.size) hitEnemy(g, e, pw, pw.stats.damage); });
-        g.addRing(ox, oy, 10, 220, '#9575cd', 0.4);
+        g.addRing(ox, oy, 10, 220, '#9575cd', 0.4); oneShot(g, 'hab_sombra', ox, oy); oneShot(g, 'hab_sombra', this.x, this.y, { k: 0.6 });
         g.particles.emitElement(this.x, this.y, 'oscuridad', 25, { speed: 120 });
         break;
       }
@@ -289,6 +302,7 @@ export class Player {
     }
     this.invuln = Math.max(0, this.invuln - dt);
     this.hurtFlash = Math.max(0, this.hurtFlash - dt);
+    this.castT = Math.max(0, this.castT - dt); this.skillT = Math.max(0, this.skillT - dt);
     this.heal(this.stats.regen * dt);
   }
 }

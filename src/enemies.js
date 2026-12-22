@@ -6,6 +6,7 @@ import { ELITE_MODS, ELITE_MOD_LIST } from './data/events.js';
 import { rand, weightedChoice, dist2, shuffle } from './utils.js';
 import { spawnOrb, spawnCoin, spawnChest, spawnHeart } from './pickups.js';
 import { getEnemySprite, shade } from './sprites.js';
+import { ASSETS } from './assets.js';
 
 let nextId = 1;
 export const FINAL_BOSS_TIME = 1800; // 30 minutos
@@ -133,14 +134,15 @@ export function killEnemy(game, e) {
     spawnHeart(game, e.x, e.y);
   }
   // animación de muerte: el sprite se infla y desvanece + partículas
-  const sp = getEnemySprite(e, false);
+  const spr = ASSETS.get(e.boss ? 'bosses' : 'enemies', e.type);
+  const sp = spr ? null : getEnemySprite(e, false);
   const scale = e.size / e.def.size, x = e.x, y = e.y;
   const flip = p.x < e.x ? -1 : 1;
   const big = e.boss || e.elite;
   game.addEffect({ dur: big ? 0.5 : 0.28, draw(ctx, k) {
     ctx.save(); ctx.translate(x, y - k * 10); ctx.scale(flip * scale * (1 + k * 0.5), scale * (1 - k * 0.4));
     ctx.globalAlpha = (1 - k) * 0.9;
-    ctx.drawImage(sp.canvas, -sp.pad, -sp.pad, sp.size, sp.size);
+    if (spr) ASSETS.put(ctx, spr, 0, { white: k < 0.25 }); else ctx.drawImage(sp.canvas, -sp.pad, -sp.pad, sp.size, sp.size);
     ctx.restore(); ctx.globalAlpha = 1;
   } });
   if (game.particles.list.length < game.particles.max * 0.85 || big) {
@@ -368,18 +370,19 @@ export function updateEnemies(game, dt) {
       }
     }
 
+    if (e.atkT > 0) e.atkT -= dt; // pose de ataque del jefe (solo visual)
     // disparo
     if (e.def.shoot && !st.stun) {
       e.shootCd -= dt;
       const sh = e.def.shoot;
       if (d < sh.range) sp *= 0.5;
       if (e.shootCd <= 0 && d < sh.range) {
-        e.shootCd = sh.cd;
+        e.shootCd = sh.cd; e.atkT = 0.45;
         const n = sh.count || 1, spread = ((sh.spread || 0) * Math.PI) / 180;
         const base = Math.atan2(dy, dx);
         for (let i = 0; i < n; i++) {
           const a = n === 1 ? base : base - spread / 2 + (spread * i) / (n - 1);
-          game.enemyShots.push({ x: e.x, y: e.y, vx: Math.cos(a) * sh.speed, vy: Math.sin(a) * sh.speed, dmg: sh.dmg * diff.dmg, life: sh.range / sh.speed + 0.5, color: e.color, size: e.boss ? 8 : 5 });
+          game.enemyShots.push({ x: e.x, y: e.y, vx: Math.cos(a) * sh.speed, vy: Math.sin(a) * sh.speed, dmg: sh.dmg * diff.dmg, life: sh.range / sh.speed + 0.5, color: e.color, size: e.boss ? 8 : 5, type: e.type });
         }
         game.audio.play('enemyShot');
       }
@@ -388,10 +391,10 @@ export function updateEnemies(game, dt) {
     if ((e.phase2 || e.enraged) && !st.stun) {
       e.ringCd -= dt;
       if (e.ringCd <= 0) {
-        e.ringCd = e.phase2 && e.enraged ? 2.5 : 4;
+        e.ringCd = e.phase2 && e.enraged ? 2.5 : 4; e.atkT = 0.45;
         for (let i = 0; i < 12; i++) {
           const a = (i / 12) * Math.PI * 2 + game.time;
-          game.enemyShots.push({ x: e.x, y: e.y, vx: Math.cos(a) * 200, vy: Math.sin(a) * 200, dmg: 12 * diff.dmg, life: 3, color: '#ff1744', size: 7 });
+          game.enemyShots.push({ x: e.x, y: e.y, vx: Math.cos(a) * 200, vy: Math.sin(a) * 200, dmg: 12 * diff.dmg, life: 3, color: '#ff1744', size: 7, type: 'furia' });
         }
         game.addRing(e.x, e.y, e.size, e.size * 2.5, '#ff1744', 0.4);
         game.audio.play('enemyShot');

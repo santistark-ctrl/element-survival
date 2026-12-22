@@ -26,12 +26,49 @@ export const ASSETS = {
     ctx.drawImage(img, frame * entry.fw, 0, entry.fw, entry.fh, -w / 2, -h / 2, w, h);
   },
 
+  // ─── Sprites con filas de animación, ancla y capa de brillo ───
+  // Durante la escena, `glowQueue` guarda qué partes brillan; el render las repite
+  // después de la iluminación para que se vean en la oscuridad.
+  glowQueue: null,
+
+  // Animación `name` de una entrada (o la tira entera si no tiene filas).
+  anim(entry, name) {
+    return (entry.anims && (entry.anims[name] || Object.values(entry.anims)[0])) || { row: 0, frames: entry.frames, fps: entry.fps, loop: true };
+  },
+  animFrame(an, t) {
+    const f = Math.max(0, Math.floor(t * an.fps));
+    return an.loop === false ? Math.min(f, an.frames - 1) : f % an.frames;
+  },
+
+  // Dibuja un frame con su ancla en (0,0), `k` px de mundo por px de sprite, sin suavizado.
+  put(ctx, entry, frame, { k = 1, row = 0, white = false, glow = 0.7, dw = 0 } = {}) {
+    const { fw, fh, ax, ay } = entry;
+    const smooth = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(white ? this.white(entry) : entry.img, frame * fw, row * fh, fw, fh, -ax * k, -ay * k, dw || fw * k, fh * k);
+    ctx.imageSmoothingEnabled = smooth;
+    if (entry.glow && this.glowQueue && !white && glow > 0) this.glowQueue.push([entry, frame, row, k, dw, ctx.globalAlpha * glow, ctx.getTransform()]);
+  },
+
+  // Repite la capa de brillo de todo lo dibujado con put(). El contexto ya debe estar en modo aditivo.
+  flushGlow(ctx) {
+    const q = this.glowQueue; this.glowQueue = null;
+    if (!q || !q.length) return;
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    for (const [e, frame, row, k, dw, alpha, m] of q) {
+      ctx.setTransform(m); ctx.globalAlpha = alpha;
+      ctx.drawImage(e.img, frame * e.fw, (row + e.rows) * e.fh, e.fw, e.fh, -e.ax * k, -e.ay * k, dw || e.fw * k, e.fh * k);
+    }
+    ctx.restore();
+  },
+
   // Silueta blanca cacheada (para el parpadeo al recibir daño).
   white(entry) {
     let c = this.whites.get(entry);
     if (c) return c;
     c = document.createElement('canvas');
-    c.width = entry.img.width; c.height = entry.img.height;
+    c.width = entry.img.width; c.height = entry.fh * entry.rows; // sin la mitad de brillo
     const cx = c.getContext('2d');
     cx.drawImage(entry.img, 0, 0);
     cx.globalCompositeOperation = 'source-in';
@@ -67,7 +104,10 @@ export async function loadAssets() {
         if (!img) { console.warn(`[assets] no se pudo cargar ${def.file}`); return; }
         const fh = def.fh || img.height;
         const fw = def.fw || fh;
-        ASSETS.data[cat][id] = { img, fw, fh, frames: def.frames || Math.max(1, Math.floor(img.width / fw)), fps: def.fps || 6, scale: def.scale || 1 };
+        ASSETS.data[cat][id] = {
+          ...def, img, fw, fh, frames: def.frames || Math.max(1, Math.floor(img.width / fw)), fps: def.fps || 6, scale: def.scale || 1,
+          rows: def.rows || 1, ax: def.ax ?? fw / 2, ay: def.ay ?? fh / 2,
+        };
       }));
     }
   }

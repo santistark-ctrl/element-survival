@@ -1,0 +1,54 @@
+"""Genera todos los sprites en assets/ y escribe assets/manifest.json.
+
+    pip install pillow numpy scipy
+    python3 tools/arte/generar.py              # todo
+    python3 tools/arte/generar.py lobo tornado # solo algunos ids
+"""
+import json, os, re, sys
+from multiprocessing import Pool
+import personajes, enemigos, jefes, poderes as po
+from motor import guardar
+
+RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); SAL = os.path.join(RAIZ, 'assets')
+TAM = {m[0]: int(m[1]) for m in re.findall(r"(\w+):\s*\{ name.*?size: (\d+)", open(os.path.join(RAIZ, 'src/data/enemies.js')).read())}
+D = po.disparo
+# un disparo por enemigo que ataca de lejos; 'furia' es el anillo de los jefes enfurecidos
+DISPAROS = {
+    'orbe_violeta': D(po.VIOL, 'orbe'), 'hongo': D(po.VEN, 'baba'), 'ojo': D(po.CARNE, 'ojo'), 'magmoide': D(po.FUE, 'llama'),
+    'espiritu_hielo': D(po.HIELO, 'cristal'), 'vacuo': D(po.VAC, 'media'), 'demonio': D(po.SAN, 'llama', 6),
+    'ojo_ancestral': D(po.CARNE, 'ojo', 8), 'orbe_primordial': D(po.LUZ_, 'orbe', 8), 'dragon_igneo': D(po.FUE, 'llama', 8),
+    'gigante_escarcha': D(po.HIELO, 'cristal', 8), 'heraldo_vacio': D(po.VAC, 'ojo', 8), 'avatar_ruina': D(po.SAN, 'craneo', 8),
+    'furia': D(po.SAN, 'orbe', 7),
+}
+
+
+def tareas():
+    out = [('player', i) for i in personajes.CLASES] + [('enemies', i) for i in enemigos.E_] + [('bosses', i) for i in jefes.J_]
+    return out + [('powers', i) for i in po.G_] + [('shots', i) for i in DISPAROS]
+
+
+def uno(t):
+    cat, id = t
+    if cat == 'player': filas, m = personajes.generar(id); m['scale'] = round(m['fh'] / 52, 4)
+    elif cat == 'enemies': filas, m = enemigos.generar(id, TAM)
+    elif cat == 'bosses': filas, m = jefes.generar(id, TAM)
+    elif cat == 'shots': filas, m = po.generar_disparo(DISPAROS[id], id)
+    else: filas, m = po.generar(id)
+    os.makedirs(os.path.join(SAL, cat), exist_ok=True); f = f'{cat}/{id}.png'
+    if guardar(filas, os.path.join(SAL, f)): m['glow'] = True
+    if len(filas) > 1: m['rows'] = len(filas)
+    return cat, id, dict(file=f, **m)
+
+
+if __name__ == '__main__':
+    ruta = os.path.join(SAL, 'manifest.json'); man = json.load(open(ruta)); ids = sys.argv[1:]
+    ts = [t for t in tareas() if not ids or t[1] in ids]
+    if not ids:
+        for c in ('player', 'enemies', 'bosses', 'powers', 'shots'): man[c] = {}
+    with Pool(max(1, min(3, os.cpu_count() or 1))) as p:
+        for cat, id, m in p.imap(uno, ts): man.setdefault(cat, {})[id] = m
+    num = lambda o: int(o) if hasattr(o, 'item') else str(o)
+    with open(ruta, 'w') as f:
+        cs = [f'  {json.dumps(c)}: {{' + (',\n' .join(['\n    ' + json.dumps(i) + ': ' + json.dumps(m, default=num) if k == 0 else '    ' + json.dumps(i) + ': ' + json.dumps(m, default=num) for k, (i, m) in enumerate(man[c].items())]) + '\n  ' if man[c] else '') + '}' for c in man]
+        f.write('{\n' + ',\n'.join(cs) + '\n}\n')
+    print(len(ts), 'sprites')
