@@ -24,6 +24,7 @@ import { MODES, MODE_LIST } from './data/modes.js';
 import { DIFFICULTIES } from './data/difficulties.js';
 import { ChestOpening } from './chestopen.js';
 import { missionValue } from './altars.js';
+import { markTip, tipPending } from './tips.js';
 import { DEFAULT_KEYS, KEY_ACTIONS, RESERVED_KEYS, keyName } from './keys.js';
 
 const OVERLAYS = ['menu', 'howto', 'classselect', 'options', 'levelup', 'chest', 'well', 'pause', 'gameover', 'compendium', 'upgrades', 'achievements'];
@@ -110,6 +111,8 @@ export class UI {
     bind('opt-fx', 'fxOpacity'); bind('opt-text', 'textScale');
     bind('opt-ehp', 'enemyHp'); bind('opt-edmg', 'enemyDmg'); bind('opt-espd', 'enemySpeed');
     bind('opt-stop', 'hitStop', true); bind('opt-chest', 'chestAnim', true); bind('opt-dmg', 'damageNumbers', true); bind('opt-shake', 'screenShake', true); bind('opt-fps', 'showFps', true); bind('opt-pixel', 'pixel', true); bind('opt-light', 'lighting', true); bind('opt-bloom', 'bloom', true);
+    this.$('opt-tips').checked = st.tips;
+    this.$('opt-tips').onchange = (e) => { st.tips = e.target.checked; if (st.tips) game.save.data.tips = {}; game.onSettingsChanged(); };
     this.$('btn-test-sound').onclick = () => game.audio.play('levelup');
     for (const tab of this.$('opt-tabs').children) tab.onclick = () => { this.showOptTab(tab.dataset.tab); game.audio.play('select'); };
     // idioma: el elegido, o el del navegador si nunca se eligió
@@ -636,7 +639,11 @@ export class UI {
     this.banishing = false;
     const p = this.game.player;
     this.$('levelup-title').textContent = `¡Nivel ${level}!`;
-    this.dealCards('levelup-cards', options, onPick);
+    // la primera vez se explica acá mismo cómo elegir
+    const first = tipPending(this.game, 'cartas');
+    this.$('levelup-sub').innerHTML = !first ? 'Elegí una mejora' : this.game.input.isTouchDevice ? 'Tocá una carta para quedarte con esa mejora' : 'Elegí una mejora con un clic o con <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd>';
+    this.$('levelup-sub').classList.toggle('tip-line', first);
+    this.dealCards('levelup-cards', options, (o) => { markTip(this.game, 'cartas'); onPick(o); });
     const rr = this.$('btn-reroll');
     rr.innerHTML = `Reroll ${this.kbd('reroll')} (${p.rerollsLeft})`;
     rr.disabled = p.rerollsLeft <= 0;

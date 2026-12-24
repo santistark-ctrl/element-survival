@@ -1,6 +1,6 @@
 {
   "name": "element-survival",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Survival estilo Magic Survival con elementos, sinergias, cofres y jefes.",
   "private": true,
   "main": "desktop/main.cjs",

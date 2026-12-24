@@ -127,7 +127,7 @@ Para retocar un sprite, editá su función en `tools/arte/` y regeneralo con `py
 
 ## Publicar (web, Steam, Play Store)
 
-- **Web**: zip con `index.html`, `styles.css`, `src/` y `assets/` a itch.io.
+- **Web**: `sh tools/paquete-web.sh` arma `dist/element-survival-web.zip` para itch.io.
 - **PC / Steam**: envoltorio Electron listo en `desktop/` (`npm install`, `npm run desktop`, `npm run build:win`). Gamepad (stick izquierdo, Start = pausa) y F11 pantalla completa.
 - **Android / Play Store**: Capacitor; el juego ya tiene joystick táctil y botón de pausa en pantallas táctiles, y un "Modo píxel" en Opciones para rendir mejor en celulares.
 
@@ -165,8 +165,14 @@ La revisión del código, con los problemas encontrados, está en `docs/REVISION
 
 Todo el arte y el sonido son propios: no se agregó ningún archivo de terceros.
 
+## Versión 0.6.0 (24/12/2026)
+
+- **Balance**: medido con partidas simuladas completas. Los disparos de los enemigos comunes tienen un tope, los demonios pegan menos, la clase Aire es más fuerte y la partida de 15 minutos da el doble de experiencia. Detalle en `docs/BALANCE.md`.
+- **Rendimiento**: con cientos de enemigos se dibuja entre 20% y 30% más rápido, sin cambiar la imagen. Si aun así no llega a 45 fps, la calidad baja sola en cuatro pasos.
+- **Primera partida**: avisos cortos que aparecen una sola vez (moverte, gemas, cartas, habilidad, cofres, zonas rojas, corazones y altares). Se vuelven a ver desde Opciones.
+- **Publicar**: `sh tools/paquete-web.sh` arma el zip para itch.io; los pasos, los textos y las imágenes están en `docs/PUBLICAR.md` y `docs/itch/`.
+
 ## Pendiente
 
 - Probar en un celular real y en el envoltorio de escritorio.
-- Medir el balance de las dificultades altas, la partida de 15 minutos y los altares (la dificultad Normal está en `docs/BALANCE.md`).
 - Música con archivos.
