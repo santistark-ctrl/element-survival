@@ -15,6 +15,7 @@ export const UPGRADES = {
   codicia:      { id: 'codicia',      name: 'Codicia',       icon: '🪙', max: 5,  base: 150, growth: 1.5,  desc: (l) => `+${10 * l}% de oro`,                   apply: (s, l) => { s.goldMult += 0.10 * l; } },
   iman:         { id: 'iman',         name: 'Imán',          icon: '🧲', max: 5,  base: 100, growth: 1.5,  desc: (l) => `+${10 * l}% de radio de recogida`,     apply: (s, l) => { s.pickupMult += 0.10 * l; } },
   reroll:       { id: 'reroll',       name: 'Segunda opinión', icon: '🎲', max: 3, base: 400, growth: 1.8, desc: (l) => `+${l} reroll por partida`,             apply: (s, l) => { s.rerolls += l; } },
+  destierro:    { id: 'destierro',    name: 'Destierro',     icon: '🚫', max: 3,  base: 300, growth: 1.7,  desc: (l) => `+${l} carta${l > 1 ? 's' : ''} para desterrar por partida`, apply: (s, l) => { s.banishes += l; } },
   revivir:      { id: 'revivir',      name: 'Segunda vida',  icon: '🕊️', max: 1,  base: 1500, growth: 1,   desc: () => `Revivís una vez por partida`,           apply: (s, l) => { s.revives += l; } },
 };
 

@@ -9,6 +9,8 @@ import { PowerInstance, hitEnemy } from './powers.js';
 import { applyStatus } from './enemies.js';
 import { waveSprites, ringSprites, powerSprite, oneShot } from './fxsprites.js';
 
+import { applyRewards } from './unlocks.js';
+
 export const ARMOR_MIN_TAKEN = 0.3;
 export const LEECH_PER_SEC = 0.05;
 
@@ -32,6 +34,7 @@ export class Player {
     this.powers = [];   // poderes activos (ocupan slot)
     this.evolved = [];  // poderes de sinergia (no ocupan slot)
     this.items = [];    // { id, level }
+    this.blessings = {}; // { rama: cantidad } bendiciones de altares
     this.boosts = {};   // { id: veces elegido } aumentos de stats de subida de nivel
     this.itemSynergies = [];
     this.evolvedFrom = new Set();
@@ -53,6 +56,7 @@ export class Player {
     this.recomputeStats();
     this.hp = this.stats.maxHp;
     this.rerollsLeft = this.stats.rerolls;
+    this.banishesLeft = this.stats.banishes;
   }
 
   recomputeStats() {
@@ -60,12 +64,15 @@ export class Player {
       damageMult: 1, speedMult: 1, maxHp: CONFIG.player.baseHp, maxHpMult: 1, regen: CONFIG.player.baseRegen,
       areaMult: 1, cooldownMult: 1, pickupMult: 1, pickupRadius: CONFIG.player.pickupRadius,
       armor: 0, luck: 0, xpMult: 1, durationMult: 1, extraProjectiles: 0, projSpeedMult: 1, knockbackMult: 1,
-      goldMult: 1, curse: 0, lifesteal: 0, revives: 0, fullRevives: 0, rerolls: CONFIG.player.rerolls, orbValueMult: 1,
+      goldMult: 1, curse: 0, lifesteal: 0, revives: 0, fullRevives: 0, rerolls: CONFIG.player.rerolls, banishes: CONFIG.player.banishes, orbValueMult: 1,
       statusDurMult: 1, powerLevelBonus: 0, slowAura: 0, heartMult: 1, flags: {},
     };
     for (const k in this.cls.stats) s[k] += this.cls.stats[k];
     const ups = this.game.save.data.upgrades || {};
     for (const id in ups) { const d = UPGRADES[id]; if (d && ups[id] > 0) d.apply(s, ups[id]); }
+    applyRewards(this.game.save.data, s);
+    s.goldMult *= this.game.diff.gold;
+    s.xpMult *= this.game.mode.xp;
     for (const it of this.items) { const d = ITEMS[it.id]; if (d.apply) d.apply(s, it.level); }
     // sinergias de ítems activas
     this.itemSynergies = ITEM_SYNERGIES.filter((sy) => sy.items.every((id) => this.items.some((it) => it.id === id)));
@@ -140,6 +147,7 @@ export class Player {
     if (this.invuln > 0 || this.dashT > 0 || this.hp <= 0) return;
     // La armadura resta daño plano, pero siempre pasa al menos el 30% del golpe
     // (antes, apilando armadura, casi todo hacía 1 de daño).
+    d *= this.game.settings.enemyDmg;
     const dmg = Math.max(1, d * ARMOR_MIN_TAKEN, d - this.stats.armor);
     this.hp -= dmg;
     this.invuln = CONFIG.player.invulnAfterHit;

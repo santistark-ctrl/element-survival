@@ -1,0 +1,948 @@
+// Inglés. Una línea por texto: español | inglés. Los números van como #, en el mismo orden en los dos.
+export const TEXTS = `
+Element Survival | Element Survival
+Sobreviví a las hordas dominando los elementos | Survive the hordes by mastering the elements
+Jugar | Play
+Cómo jugar | How to play
+Compendio | Compendium
+Opciones | Options
+Mejoras permanentes | Permanent upgrades
+Logros y estadísticas | Achievements & stats
+Flechas o | Arrow keys or
+para moverte · | to move ·
+habilidad · | skill ·
+pausa · los ataques son automáticos | pause · attacks are automatic
+Controles | Controls
+o flechas para moverte. Los ataques son automáticos. | or arrow keys to move. Attacks are automatic.
+usa la habilidad de tu clase. | uses your class skill.
+pausa. | pauses.
+Al subir de nivel: | On level up:
+elegís carta, | pick a card,
+cambia las cartas, | rerolls the cards,
+salta y te da oro, | skips and gives you gold,
+destierra una carta para que no vuelva a salir en la partida. | banishes a card so it won't show up again this run.
+Poderes y elementos | Powers and elements
+Cada nivel te ofrece poderes nuevos, mejoras de poderes o estadísticas. Hay # elementos base y # subelementos. | Each level offers new powers, power upgrades or stats. There are # base elements and # sub-elements.
+Con dos o tres poderes a nivel # o más que combinen, se desbloquea una | Two or three matching powers at level # or higher unlock a
+sinergia | synergy
+: un poder evolucionado que no ocupa espacio. | : an evolved power that takes no slot.
+Cofres e ítems | Chests and items
+Los ítems solo salen de cofres (los sueltan élites y jefes). Hay # rarezas. | Items only come from chests (dropped by elites and bosses). There are # rarities.
+Un poder al máximo más el ítem correcto se transforma en su | A maxed power plus the right item turns into its
+definitivo | ultimate form
+. Algunos ítems combinados dan sinergias extra. | . Some item combinations grant extra synergies.
+Hordas y jefes | Hordes and bosses
+Prestá atención a los de apoyo: el | Watch out for support enemies: the
+chamán | shaman
+cura a los demás, el | heals the others, the
+guardián | guardian
+los protege, el | shields them, the
+limo madre | mother slime
+se divide y la | splits and the
+calabomba | pumpkin bomb
+explota a tu lado (y también lastima a los enemigos). Cada # minutos llega una horda. Cada # minutos aparece un jefe, y si tardás más de # segundos en vencerlo, | blows up next to you (and hurts enemies too). A horde arrives every # minutes. A boss appears every # minutes, and if you take more than # seconds to beat it, it
+entra en furia | goes berserk
+: más rápido, más daño y disparos en anillo. | : faster, more damage and ring shots.
+Cada jefe tiene sus propios ataques: las zonas | Each boss has its own attacks: the
+rojas | red
+del suelo avisan dónde van a pegar. | areas on the ground show where they will hit.
+A los # minutos llega el jefe final. En la partida de # minutos todo eso pasa al doble de velocidad. Después de ganar podés seguir sin fin. | The final boss arrives at # minutes. In the #-minute run everything happens twice as fast. After winning you can keep going endlessly.
+Altares y misiones | Altars and missions
+Seguí las flechas hasta un | Follow the arrows to an
+altar | altar
+y quedate en su círculo # segundos: ganás una bendición para esa rama (+#% de daño y +#% de área) o un elemento nuevo. Mientras lo cargás vienen más enemigos. | and stay in its circle for # seconds: you get a blessing for that branch (+#% damage and +#% area) or a new element. More enemies come while you charge it.
+El altar de la | The altar with the
+calavera | skull
+llama a enemigos marcados: si los vencés a todos a tiempo, ganás un cofre. Cada tanto aparecen misiones cortas que dan oro. | summons marked enemies: beat them all in time to win a chest. Short missions that give gold show up from time to time.
+Cada mapa tiene dos | Each map has two
+lugares únicos | unique places
+; descubrirlos da premio. Una vez por partida aparece el | ; finding them gives a reward. Once per run you will find the
+pozo de los recuerdos | well of memories
+: ahí podés guardar un ítem y empezar otras partidas con él, pagando oro. | : store an item there and start other runs with it for some gold.
+Límites | Limits
+Para que ninguna combinación sea invencible: la recarga se reduce como mucho un #%, los niveles extra de ítems llegan a +#, la armadura siempre deja pasar el #% del golpe y el robo de vida cura hasta #% de tu vida por segundo. | So that no build is invincible: cooldown is reduced by #% at most, extra levels from items go up to +#, armor always lets #% of the hit through and lifesteal heals up to #% of your health per second.
+Aturdir seguido a un mismo enemigo rinde cada vez menos (y a los jefes casi nada). | Stunning the same enemy repeatedly works less and less (and barely at all on bosses).
+Progreso | Progress
+El oro que juntás se gasta en mejoras permanentes. Hay # mapas: la Pradera es la más tranquila y el Abismo el más difícil. Cada | The gold you collect is spent on permanent upgrades. There are # maps: the Meadow is the calmest and the Abyss the hardest. Each
+logro | achievement
+abre algo: una clase, un mapa o una mejora fija. Ganar en una dificultad abre la siguiente. | unlocks something: a class, a map or a permanent bonus. Winning on one difficulty unlocks the next.
+Volver | Back
+Logros | Achievements
+Logro | Achievement
+Estadísticas | Stats
+Elegí tu clase | Choose your class
+Cada clase empieza con su elemento desbloqueado y potencia toda su rama | Each class starts with its element unlocked and boosts its whole branch
+Comenzar | Start
+Pantalla | Display
+Sonido | Sound
+Partida | Game
+Idioma | Language
+Opacidad de tus poderes | Opacity of your powers
+Tamaño del texto | Text size
+Pausa de impacto al vencer élites y jefes | Impact pause when beating elites and bosses
+Animación al abrir cofres | Chest opening animation
+Números de daño | Damage numbers
+Vibración de pantalla | Screen shake
+Iluminación dinámica | Dynamic lighting
+Resplandor (bloom) | Glow (bloom)
+Modo píxel (retro) | Pixel mode (retro)
+Mostrar FPS | Show FPS
+Volumen general | Master volume
+Música | Music
+Efectos | Effects
+Probar sonido | Test sound
+Tocá una tecla para cambiarla. Las flechas y ESC funcionan siempre. Con mando: stick para moverte, A habilidad, Start pausa. | Tap a key to change it. Arrow keys and ESC always work. With a gamepad: stick to move, A for skill, Start to pause.
+Volver a las teclas originales | Reset keys
+Vida de los enemigos | Enemy health
+Daño de los enemigos | Enemy damage
+Velocidad de los enemigos | Enemy speed
+La vida nueva se aplica a los enemigos que aparezcan desde ahora. | The new health applies to enemies that appear from now on.
+Exportar partida | Export save
+Importar partida | Import save
+Empezar de cero | Start over
+Exportar guarda un archivo con tu oro, mejoras, logros y opciones para llevarlo a otro navegador. | Export saves a file with your gold, upgrades, achievements and options so you can take it to another browser.
+Partida exportada: guardá ese archivo para importarlo después. | Save exported: keep that file to import it later.
+El navegador no deja guardar datos. | The browser doesn't allow saving data.
+Sí, borrar todo mi progreso | Yes, delete all my progress
+Se pierden el oro, las mejoras, los logros y lo desbloqueado. No se puede deshacer: exportá antes si dudás. | You will lose your gold, upgrades, achievements and unlocks. This can't be undone: export first if in doubt.
+Ese archivo no es una partida de Element Survival. | That file is not an Element Survival save.
+Sí, reemplazar mi progreso | Yes, replace my progress
+Partida con # de oro y # partidas jugadas. Reemplaza todo tu progreso actual. | Save with # gold and # runs played. It replaces all your current progress.
+Elementos | Elements
+Magias | Spells
+Sinergias | Synergies
+Evoluciones | Evolutions
+Ítems | Items
+¡Nivel #! | Level #!
+Elegí una mejora | Choose an upgrade
+Reroll | Reroll
+Desterrar | Banish
+Saltar | Skip
+(+# oro) | (+# gold)
+Elegí la carta a desterrar | Pick the card to banish
+Cofre | Chest
+# a # para elegir con el teclado | # to # to pick with the keyboard
+Pozo de los recuerdos | Well of Memories
+Elegí un ítem para guardar. Lo perdés en esta partida, pero vas a poder empezar las próximas con él (en nivel #) pagando oro. | Choose an item to store. You lose it in this run, but you'll be able to start future runs with it (at level #) for some gold.
+El pozo está lleno (#): si guardás uno nuevo, se pierde el más viejo. | The well is full (#): storing a new item discards the oldest one.
+No guardar nada | Store nothing
+Pausa | Pause
+Abandonar partida | Quit run
+Continuar | Resume
+Has caído | You have fallen
+Volver al menú | Back to menu
+Seguir sin fin | Keep going (endless)
+Reintentar | Retry
+Espacio | Space
+Borrar | Backspace
+Bloq Mayús | Caps Lock
+Shift der. | Right Shift
+Ctrl der. | Right Ctrl
+Alt der. | Right Alt
+Presioná una tecla | Press a key
+Arriba | Up
+Abajo | Down
+Izquierda | Left
+Derecha | Right
+Habilidad | Skill
+Cambiar cartas | Reroll cards
+Desterrar carta | Banish card
+Saltar nivel | Skip level
+oro | gold
+oro disponible | gold available
+mejor tiempo | best time
+mejor nivel | best level
+partidas | runs
+bajas | kills
+jefes | bosses
+Poder inicial | Starting power
+Al azar | Random
+Un poder de tu elemento, distinto en cada partida. | A power of your element, different every run.
+Dificultad | Difficulty
+Duración | Duration
+Mapa | Map
+Clase | Class
+Ítem del pozo · tenés # de oro | Item from the well · you have # gold
+Ninguno | None
+Empezás sin ítems. | You start with no items.
+te faltan # de oro | you need # more gold
+# de # logros desbloqueados | # of # achievements unlocked
+Da: | Gives:
+Da | Gives
+Abre | Unlocks
+Abre: | Unlocks:
+Todo lo que jugaste hasta ahora | Everything you have played so far
+Todavía nada | Nothing yet
+Ninguno todavía | None yet
+General | General
+Partidas | Runs
+Victorias | Wins
+Tiempo total jugado | Total time played
+Mejor tiempo | Best time
+Mejor nivel | Best level
+Bajas totales | Total kills
+Jefes derrotados | Bosses defeated
+Oro actual | Current gold
+Sinergias descubiertas | Synergies discovered
+Evoluciones descubiertas | Evolutions discovered
+Jefes | Bosses
+Mejor tiempo por clase | Best time per class
+Bajas por enemigo | Kills per enemy
+Sin comprar | Not bought
+Máximo | Maxed
+Desbloqueado | Unlocked
+Disponible | Available
+Bloqueado | Locked
+Control base | Base element
+Sinergia de ítems | Item synergy
+Nuevo poder | New power
+Nuevo elemento | New element
+Nuevo ítem | New item
+Aumento de stats | Stat boost
+elegido #× | picked #×
+Permanente durante la partida | Permanent for this run
+no ocupa slot | takes no slot
+Modificador de poderes | Power modifier
+Ítem de personaje | Character item
+máx. nivel # | max level #
+nivel máx. | max level
+evoluciona con | evolves with
+Oro | Gold
+Bonificación | Bonus
++# de oro. | +# gold.
++# de oro y vida completa. | +# gold and full health.
+Curación | Healing
+Recuperás el #% de tu vida máxima. | You recover #% of your max health.
+Mejora general. | General improvement.
+Elegí un ítem | Choose an item
+Además: +# de oro | Plus: +# gold
+Además: vida completa y +# de oro | Plus: full health and +# gold
+Poderes | Powers
+Sinergias activas | Active synergies
+Sinergias de ítems | Item synergies
+Bendiciones de altares | Altar blessings
+Aumentos de stats | Stat boosts
+Tiempo | Time
+Nivel | Level
+Bajas | Kills
+Desbloqueaste | You unlocked
+Daño por poder | Damage by power
+Quemaduras | Burns
+Habilidad de clase | Class skill
+Meteoros | Meteors
+¡Victoria! | Victory!
+¡VICTORIA! | VICTORY!
+Nuevo récord de tiempo | New time record
+Nuevo récord de nivel | New level record
+FURIA | BERSERK
+fase # | phase #
+(+# jefe) | (+# boss)
+(+# jefes) | (+# bosses)
+¡Desafío! | Challenge!
+Desafío | Challenge
+Desafío perdido | Challenge failed
+Misión fallida | Mission failed
+Misión | Mission
+¡Desafío superado! | Challenge complete!
+Misión cumplida: +# de oro | Mission complete: +# gold
+Derrotá a los marcados | Defeat the marked ones
+Cacería | Hunt
+Enemigos derrotados | Enemies defeated
+Recolección | Gathering
+Gemas recogidas | Gems collected
+Segundos sin recibir daño | Seconds without taking damage
+Presa | Quarry
+Derrotá al élite marcado | Defeat the marked elite
+Terminá la misión en curso | Finish the current mission first
+Desafío: derrotá a los marcados y ganá un cofre | Challenge: defeat the marked ones and win a chest
+Pozo de los recuerdos: guardá un ítem para otra partida | Well of Memories: store an item for another run
+¡Horda! | Horde!
+¡Jefe derrotado! | Boss defeated!
+Sin fin | Endless
+¡Reviviste! | You are back!
+Todavía no tenés ítems para guardar | You have no items to store yet
+Elemento desbloqueado | Element unlocked
+Primer paso | First steps
+Sobreviví # minutos | Survive # minutes
+Resistente | Resilient
+Veterano | Veteran
++# destierro por partida | +# banish per run
+Victoria | Victory
+Derrotá al jefe final | Defeat the final boss
++#% de daño | +#% damage
+Cazador | Hunter
+Matá # enemigos en una partida | Kill # enemies in one run
+Exterminador | Exterminator
+Matajefes | Boss slayer
+Derrotá un jefe | Defeat a boss
+Triple corona | Triple crown
+Derrotá # jefes en una partida | Defeat # bosses in one run
++#% de oro | +#% gold
+Alquimista | Alchemist
+Desbloqueá una sinergia | Unlock a synergy
+Trinidad | Trinity
+Desbloqueá una sinergia de tres elementos | Unlock a three-element synergy
++#% de área | +#% area
+Forma definitiva | Ultimate form
+Evolucioná un poder al máximo | Evolve a power to its ultimate form
++# reroll por partida | +# reroll per run
+Coleccionista | Collector
+Conseguí # ítems en una partida | Get # items in one run
++#% de suerte | +#% luck
+Nivel # | Level #
+Llegá a nivel # | Reach level #
++#% de experiencia | +#% experience
+Elementalista | Elementalist
+Desbloqueá # elementos en una partida | Unlock # elements in one run
++#% de duración de efectos | +#% effect duration
+Intocable | Untouchable
+Pasá # minutos seguidos sin recibir daño | Go # minutes in a row without taking damage
++#% de velocidad | +#% speed
+Explorador | Explorer
+Sobreviví # minutos en la Cripta | Survive # minutes in the Crypt
+Piel de ceniza | Ashen skin
+Sobreviví # minutos en el Volcán | Survive # minutes in the Volcano
++# de vida máxima | +# max health
+Sangre fría | Cold blood
+Sobreviví # minutos en el Glaciar | Survive # minutes in the Glacier
+Mirada al vacío | Gaze into the void
+Sobreviví # minutos en el Abismo | Survive # minutes in the Abyss
+-#% de recarga | -#% cooldown
+Conquistador | Conqueror
+Derrotá al jefe final en el Abismo | Defeat the final boss in the Abyss
++# vida extra por partida | +# extra life per run
+Rico | Rich
+Acumulá # de oro en total | Collect # gold in total
++#% de radio de recogida | +#% pickup radius
+Habitué | Regular
+Jugá # partidas | Play # runs
+Maestro de todo | Master of all
+Sobreviví # minutos con cada clase | Survive # minutes with every class
++# de armadura | +# armor
+Bien equipado | Well equipped
+Comprá # mejoras permanentes | Buy # permanent upgrades
++#% de curación de corazones | +#% healing from hearts
+Devoto | Devotee
+Cargá # altares en una partida | Charge # altars in one run
+Mercenario | Mercenary
+Cumplí # misiones en una partida | Complete # missions in one run
+Retador | Challenger
+Superá un desafío de la calavera | Beat a skull challenge
+Más allá | Beyond
+Sobreviví # minutos más después de ganar | Survive # more minutes after winning
+Sin red | No safety net
+Ganá en dificultad Experto | Win on Expert difficulty
+Pesadilla cumplida | Nightmare fulfilled
+Ganá en dificultad Pesadilla | Win on Nightmare difficulty
++# reroll y +#% de daño | +# reroll and +#% damage
+Fuerza | Strength
+Vitalidad | Vitality
++#% de vida máxima | +#% max health
+Agilidad | Agility
++#% de velocidad de movimiento | +#% movement speed
+Recuperación | Recovery
++# de vida por segundo | +# health per second
+Corazón cálido | Warm heart
+Los corazones curan +#% más | Hearts heal +#% more
+Amplitud | Breadth
++#% de área de efecto | +#% area of effect
+Celeridad | Haste
+-#% de tiempo de recarga | -#% cooldown time
+Coraza | Breastplate
+Fortuna | Fortune
+Atracción | Attraction
+Sabiduría | Wisdom
+Puntería | Marksmanship
++#% de velocidad de proyectiles | +#% projectile speed
+Persistencia | Persistence
+Codicia | Greed
+Maestro del Fuego | Fire Master
+Agresivo. Sus llamas y rayos hacen más daño. | Aggressive. Flames and lightning deal more damage.
+Estallido ígneo | Fiery burst
+Explosión de fuego alrededor que quema. | A burning explosion of fire all around.
+Maestra del Agua | Water Master
+Resistente. Más vida, armadura y control del campo. | Resilient. More health, armor and field control.
+Marea curativa | Healing tide
+Curás #% de vida y una ola empuja a los enemigos. | Heal #% health and a wave pushes enemies away.
+Nómada del Viento | Wind Nomad
+Rápido. Se mueve y recoge orbes desde más lejos. | Fast. Moves quickly and picks up orbs from farther away.
+Ráfaga | Gust
+Un dash rápido e invulnerable hacia donde mirás. | A quick, invulnerable dash in the direction you face.
+Maestro de la Tierra | Earth Master
+Tanque. Más vida y armadura, golpes que aturden. | Tank. More health and armor, stunning blows.
+Muralla de piedra | Stone wall
+# segundos invulnerable y aturdís a los enemigos cercanos. | # seconds of invulnerability and stuns nearby enemies.
+Acólita de la Luz | Light Acolyte
+Afortunada. Mejores rarezas y más experiencia. | Lucky. Better rarities and more experience.
+Destello cegador | Blinding flash
+Aturde a todos los enemigos en pantalla durante # segundos. | Stuns every enemy on screen for # seconds.
+Acólito de la Oscuridad | Dark Acolyte
+Vampírico. Roba vida y atrae a los enemigos. | Vampiric. Steals life and draws enemies in.
+Paso sombrío | Shadow step
+Te teletransportás hacia adelante y maldecís a los enemigos que dejás atrás. | Teleport forward and curse the enemies you leave behind.
++#% daño y -#% recarga en su rama | +#% damage and -#% cooldown in its branch
+Normal | Normal
+La experiencia base. | The base experience.
+Difícil | Hard
+Enemigos con +#% de vida y +#% de daño. +#% de oro. | Enemies with +#% health and +#% damage. +#% gold.
+Experto | Expert
++#% de vida, +#% de daño y élites con un modificador más. +#% de oro. | +#% health, +#% damage and elites with one more modifier. +#% gold.
+Maestro | Master
++#% de vida, +#% de daño, élites más seguido. +#% de oro. | +#% health, +#% damage, more frequent elites. +#% gold.
+Pesadilla | Nightmare
+Todo al límite: +#% de vida, +#% de daño, élites con dos modificadores más. +#% de oro. | Everything to the limit: +#% health, +#% damage, elites with two more modifiers. +#% gold.
+Fuego | Fire
+Daño alto y quemaduras. | High damage and burns.
+Agua | Water
+Control, empuje y enemigos mojados. | Control, knockback and wet enemies.
+Tierra | Earth
+Golpes pesados y aturdimiento. | Heavy blows and stuns.
+Viento | Wind
+Cobertura en todas direcciones. | Coverage in every direction.
+Luz | Light
+Haces y orbes que persiguen. | Beams and homing orbs.
+Oscuridad | Darkness
+Atracción, dagas y maldiciones. | Pulls, daggers and curses.
+Naturaleza | Nature
+Trampas, raíces y esporas. | Traps, roots and spores.
+Rayo | Lightning
+Cadenas y descargas. Más daño a mojados. | Chains and shocks. More damage to wet enemies.
+Hielo | Ice
+Ralentiza y congela a los mojados. | Slows, and freezes wet enemies.
+Sangre | Blood
+Roba vida con cada golpe. | Steals life with every hit.
+Metal | Metal
+Cuchillas perforantes y escudos. | Piercing blades and shields.
+Arena | Sand
+Tormentas que ralentizan. | Slowing storms.
+Lava | Lava
+Charcos ardientes y erupciones. | Burning pools and eruptions.
+Espíritu | Spirit
+Ataques etéreos que atraviesan todo. | Ethereal attacks that pass through everything.
+Energía | Energy
+Pulsos y núcleos de energía pura. | Pulses and cores of pure energy.
+Vacío | Void
+Agujeros negros y grietas. | Black holes and rifts.
+Veneno | Poison
+Daño en el tiempo que se acumula. | Stacking damage over time.
+Titán de Roca | Rock Titan
+Reina Murciélago | Bat Queen
+Ojo Ancestral | Ancient Eye
+Coloso Espectral | Spectral Colossus
+Esfera Primordial | Primordial Orb
+Dragón Ígneo | Fire Dragon
+Gigante de Escarcha | Frost Giant
+Heraldo del Vacío | Void Herald
+Avatar de la Ruina | Avatar of Ruin
+Esfera azul | Blue orb
+Esfera verde | Green orb
+Esfera roja | Red orb
+Esfera violeta | Violet orb
+Esfera dorada | Golden orb
+Esfera negra | Black orb
+Esfera gemela | Twin orb
+Limo | Slime
+Larva | Larva
+Murciélago | Bat
+Araña | Spider
+Hongo | Mushroom
+Lobo | Wolf
+Serpiente | Snake
+Espectro | Wraith
+Ojo errante | Wandering eye
+Calavera | Skull
+Medusa | Jellyfish
+Estrella | Star
+Gólem | Golem
+Escarabajo | Beetle
+Cristal | Crystal
+Sombra | Shadow
+Gárgola | Gargoyle
+Salamandra | Salamander
+Magmoide | Magmoid
+Diablillo | Imp
+Pingüino de escarcha | Frost penguin
+Espíritu helado | Frozen spirit
+Yeti | Yeti
+Devorador | Devourer
+Vacuo | Vacuum
+Demonio | Demon
+Chamán | Shaman
+Guardián | Guardian
+Limo madre | Mother slime
+Calabomba | Pumpkin bomb
+Veloz | Swift
+Blindado | Armored
+Explosivo | Explosive
+Invocador | Summoner
+Regenerador | Regenerating
+Lluvia de meteoros | Meteor shower
+Caen meteoros que dañan a enemigos y a vos: mirá los círculos. | Meteors fall and hurt both enemies and you: watch the circles.
+Niebla espesa | Thick fog
+La visión se reduce. | Vision is reduced.
+Hora dorada | Golden hour
+Doble oro y más monedas. | Double gold and more coins.
+Oleada | Wave
+Una marea de un solo tipo de enemigo. | A tide of a single kind of enemy.
+Lluvia de gemas | Gem rain
+Aparecen muchas más gemas de experiencia. | Many more experience gems appear.
+Frenesí | Frenzy
+Los enemigos son más rápidos pero dan +#% de XP. | Enemies are faster but give +#% XP.
+Metralla | Shrapnel
+Los fragmentos de los proyectiles también explotan. | Projectile fragments explode too.
+Ricochet | Ricochet
+Los proyectiles rebotan dos veces más. | Projectiles bounce two more times.
+Incendio | Wildfire
+Las quemaduras se contagian a los enemigos cercanos. | Burns spread to nearby enemies.
+Toxina paralizante | Paralyzing toxin
+El veneno también ralentiza. | Poison also slows.
+Hemofagia | Hemophagy
+El robo de vida se duplica. | Lifesteal is doubled.
+Destino | Destiny
++#% de suerte y +#% de experiencia. | +#% luck and +#% experience.
+Zancada | Stride
++#% de velocidad y +#% de área. | +#% speed and +#% area.
+Andanada | Barrage
++# proyectil y +#% de velocidad de proyectiles. | +# projectile and +#% projectile speed.
+Eternidad | Eternity
+Los estados duran +#% más. | Status effects last +#% longer.
+Renacer | Rebirth
+Al revivir volvés con toda la vida y # segundos de invulnerabilidad. | When revived you return with full health and # seconds of invulnerability.
+Pacto oscuro | Dark pact
++#% de daño adicional. | +#% additional damage.
+Resonancia | Resonance
++#% de área y las auras golpean más seguido. | +#% area and auras hit more often.
+Fortaleza | Fortress
++# de armadura y +#% de vida máxima. | +# armor and +#% max health.
+Avaricia | Avarice
++#% de oro. | +#% gold.
+Espinaca | Spinach
+Armadura | Armor
++# de armadura (reduce el daño recibido) | +# armor (reduces damage taken)
+Corazón hueco | Hollow heart
+Alas | Wings
+Tomate | Tomato
+Tomo vacío | Empty tome
+Candelabro | Candelabrum
+Brazalete | Bracer
+Orbe atractor | Attractor orb
+Máscara de piedra | Stone mask
++#% de oro obtenido | +#% gold earned
+Encuadernador | Spellbinder
+Trébol | Clover
++#% de suerte (mejores rarezas) | +#% luck (better rarities)
+Corona | Crown
+Duplicador | Duplicator
++# proyectil a todos los poderes de proyectiles | +# projectile to every projectile power
++# proyectiles a todos los poderes de proyectiles | +# projectiles to every projectile power
+Calavera maníaca | Manic skull
++#% de maldición (más enemigos, más fuertes) y +#% de experiencia | +#% curse (more and stronger enemies) and +#% experience
+Tiragisú | Tiramisu
+Revivís # vez con la mitad de la vida | Revive # time with half health
+Revivís # veces con la mitad de la vida | Revive # times with half health
+Botas grandes | Big boots
++#% de velocidad y +#% de área | +#% speed and +#% area
+Brújula | Compass
++#% de radio de recogida y los orbes valen +#% | +#% pickup radius and orbs are worth +#%
+Cuerno de guerra | War horn
++#% de empuje | +#% knockback
+Bola de cristal | Crystal ball
++# reroll de cartas por partida | +# card reroll per run
++# rerolls de cartas por partida | +# card rerolls per run
+Gafas del sabio | Sage's glasses
+Estatua del guardián | Guardian statue
++# de armadura y +#% de vida máxima | +# armor and +#% max health
+Reloj de bolsillo | Pocket watch
+Los enemigos cercanos se mueven un #% más lento | Nearby enemies move #% slower
+Piedra de sangre | Bloodstone
+#% de robo de vida con todo el daño (el robo de vida cura hasta #% de la vida por segundo) | #% lifesteal on all damage (lifesteal heals up to #% of health per second)
+Talismán de la suerte | Lucky talisman
++#% de suerte y +#% de oro | +#% luck and +#% gold
+Sello maldito | Cursed seal
++#% de maldición y +#% de daño | +#% curse and +#% damage
+Pluma de fénix | Phoenix feather
+Revivís una vez con vida completa y +# de vida por segundo | Revive once with full health and +# health per second
+Corazón del Avatar | Avatar's heart
++#% daño, +#% área, -#% recarga y +# proyectil | +#% damage, +#% area, -#% cooldown and +# projectile
+Lágrima del cosmos | Tear of the cosmos
+Todos los poderes cuentan como # niveles más y revivís una vez | All powers count as # levels higher and you revive once
+Núcleo ígneo | Igneous core
+Poderes de Fuego, Rayo y Lava: +#% de daño | Fire, Lightning and Lava powers: +#% damage
+Perla marina | Sea pearl
+Poderes de Agua, Hielo y Sangre: +#% de daño | Water, Ice and Blood powers: +#% damage
+Corazón de roca | Heart of rock
+Poderes de Tierra, Metal, Arena y Lava: +#% de daño | Earth, Metal, Sand and Lava powers: +#% damage
+Pluma de águila | Eagle feather
+Poderes de Viento y Espíritu: +#% de daño | Wind and Spirit powers: +#% damage
+Piedra lunar | Moonstone
+Poderes de Luz y Energía: +#% de daño | Light and Energy powers: +#% damage
+Obsidiana | Obsidian
+Poderes de Oscuridad y Vacío: +#% de daño | Darkness and Void powers: +#% damage
+Amuleto de raíz | Root amulet
+Poderes de Naturaleza y Veneno: +#% de daño | Nature and Poison powers: +#% damage
+Ojo de halcón | Hawk eye
+Proyectiles: +#% de alcance | Projectiles: +#% range
+Lente de enfoque | Focus lens
+Haces: +#% de ancho y +#% de duración | Beams: +#% width and +#% duration
+Catalizador | Catalyst
+Auras: +#% de radio | Auras: +#% radius
+Imán orbital | Orbital magnet
+Órbitas: +#% de radio y +# objeto | Orbits: +#% radius and +# object
+Semilla explosiva | Explosive seed
+Zonas y trampas: +#% de radio y +#% de daño | Zones and traps: +#% radius and +#% damage
+Cadena de espejos | Mirror chain
+Cadenas: +# saltos y +#% de alcance de salto | Chains: +# jumps and +#% jump range
+Runa de tormenta | Storm rune
+Impactos: +# objetivo y -#% de retraso | Strikes: +# target and -#% delay
+Guante de hierro | Iron gauntlet
+Cuerpo a cuerpo y ondas: +#% de daño y +#% de empuje | Melee and waves: +#% damage and +#% knockback
+Veleta | Weather vane
+Errantes: +#% de duración y +#% de radio | Wanderers: +#% duration and +#% radius
+Prisma | Prism
+Los proyectiles se dividen en dos al impactar | Projectiles split in two on impact
+Espejo de rebote | Bounce mirror
+Los proyectiles rebotan hacia otro enemigo (+# perforación) | Projectiles bounce to another enemy (+# pierce)
+Pólvora | Gunpowder
+Los proyectiles explotan al impactar (#% del daño en área) | Projectiles explode on impact (#% of the damage in an area)
+Reloj congelado | Frozen clock
+Los estados (quemado, veneno, lento, etc.) duran +#% | Status effects (burn, poison, slow, etc.) last +#%
+Brasa eterna | Eternal ember
+Las quemaduras hacen +#% de daño | Burns deal +#% damage
+Veneno concentrado | Concentrated venom
+Los venenos hacen +#% de daño | Poisons deal +#% damage
+Cristal de eco | Echo crystal
+Todos los poderes disparan un #% más rápido pero hacen -#% de daño (la recarga total tiene un tope de -#%) | All powers fire #% faster but deal -#% damage (total cooldown is capped at -#%)
+Bastón del Avatar | Avatar's staff
+Todos los poderes cuentan como # nivel más (tope +# entre todos los ítems) | All powers count as # level higher (cap of +# across all items)
+Todos los poderes cuentan como # niveles más (tope +# entre todos los ítems) | All powers count as # levels higher (cap of +# across all items)
+Esfera infinita | Infinite sphere
+-#% de recarga global y +#% de área | -#% global cooldown and +#% area
+Pradera Olvidada | Forgotten Meadow
+Campo abierto. Limos, orbes y bestias del bosque. | Open field. Slimes, orbs and forest beasts.
+Cripta Sombría | Gloomy Crypt
+Piedra fría y niebla. Espectros, calaveras y demonios. | Cold stone and fog. Wraiths, skulls and demons.
+Volcán de Ceniza | Ash Volcano
+Roca negra y ríos de lava. Salamandras, magmoides y un dragón. Dificultad ★★ | Black rock and rivers of lava. Salamanders, magmoids and a dragon. Difficulty ★★
+Glaciar Eterno | Eternal Glacier
+Hielo azul oscuro bajo una nevada. Espíritus helados y yetis. Dificultad ★★ | Dark blue ice under falling snow. Frozen spirits and yetis. Difficulty ★★
+Abismo del Vacío | Void Abyss
+Casi sin luz, entre runas y estrellas muertas. El mapa más difícil. Dificultad ★★★ | Almost no light, among runes and dead stars. The hardest map. Difficulty ★★★
+# minutos | # minutes
+La partida completa: cuatro jefes y el jefe final. Al ganar podés seguir sin fin. | The full run: four bosses and the final boss. After winning you can keep going endlessly.
+Todo pasa al doble de velocidad y con +#% de experiencia. Un jefe cada # minutos. | Everything happens twice as fast and with +#% experience. A boss every # minutes.
+Bola de fuego | Fireball
+Lanza una bola de fuego al enemigo más cercano que lo deja ardiendo. | Hurls a fireball at the nearest enemy and sets it ablaze.
+Anillo de fuego | Ring of fire
+Un anillo de llamas te rodea y quema a todo lo que se acerca. | A ring of flames surrounds you and burns anything that gets close.
+Meteoro | Meteor
+Un meteoro cae sobre un enemigo con gran área de impacto. | A meteor falls on an enemy with a large impact area.
+Cadena de rayos | Chain lightning
+Un rayo salta entre enemigos cercanos. Hace más daño a enemigos mojados. | A bolt jumps between nearby enemies. Deals more damage to wet enemies.
+Rayo celeste | Sky bolt
+Rayos caen del cielo sobre enemigos aleatorios. | Lightning strikes random enemies from the sky.
+Látigo de agua | Water whip
+Un latigazo de agua en arco hacia donde mirás. Moja a los enemigos. | An arcing lash of water in the direction you face. Wets enemies.
+Ola | Wave
+Una ola se expande desde tu posición empujando y mojando a los enemigos. | A wave spreads out from you, pushing and wetting enemies.
+Burbujas | Bubbles
+Burbujas lentas que persiguen enemigos y los mojan. | Slow bubbles that chase enemies and wet them.
+Fragmento de hielo | Ice shard
+Esquirlas de hielo que ralentizan. Congelan a los enemigos mojados. | Ice splinters that slow. They freeze wet enemies.
+Nova helada | Frost nova
+Una explosión de escarcha congela a todos los enemigos cercanos. | A burst of frost freezes every nearby enemy.
+Drenaje | Drain
+Un campo carmesí que desgasta a los enemigos y te cura con el daño. | A crimson field that wears enemies down and heals you with the damage.
+Espinas de sangre | Blood thorns
+Espinas en todas direcciones que roban vida. | Thorns in every direction that steal life.
+Rocas orbitales | Orbiting rocks
+Rocas que giran a tu alrededor golpeando a quien se acerque. | Rocks that circle you and hit anyone who gets close.
+Estalagmita | Stalagmite
+Pinchos de roca emergen bajo enemigos aleatorios y los aturden. | Rock spikes burst from under random enemies and stun them.
+Terremoto | Earthquake
+Sacudís el suelo: gran radio, aturde a todo lo que alcanza. | You shake the ground: large radius, stuns everything it reaches.
+Cuchillas de metal | Metal blades
+Hojas de metal que atraviesan filas enteras de enemigos. | Metal blades that cut through whole rows of enemies.
+Escudo de metal | Metal shield
+Placas pesadas que orbitan lento y empujan con fuerza. | Heavy plates that orbit slowly and push hard.
+Tormenta de arena | Sandstorm
+Una tormenta errante que ralentiza y erosiona. | A wandering storm that slows and erodes.
+Arenas movedizas | Quicksand
+Zonas de arena que atrapan y ralentizan a quien pise. | Patches of sand that trap and slow whoever steps in.
+Charco de lava | Lava pool
+Dejás charcos de lava a tu paso que queman a quien los pise. | You leave pools of lava behind that burn whoever steps in.
+Erupción | Eruption
+Erupciones de lava en el suelo cerca tuyo. | Lava eruptions on the ground near you.
+Cuchillas de viento | Wind blades
+Cuchillas de aire salen en todas direcciones atravesando enemigos. | Blades of air fly in every direction, piercing enemies.
+Tornado | Tornado
+Un tornado vaga por el campo arrastrando y golpeando a los enemigos. | A tornado roams the field, dragging and hitting enemies.
+Un vendaval que empuja lejos a todos los enemigos cercanos. | A gale that pushes all nearby enemies far away.
+Proyección espiritual | Spirit projection
+Un espíritu que atraviesa a todos los enemigos en línea recta. | A spirit that passes through every enemy in a straight line.
+Lamento | Lament
+Un aura enorme y tenue que ralentiza y debilita. | A huge, faint aura that slows and weakens.
+Rayo sagrado | Holy beam
+Un haz de luz continuo que sigue al enemigo más cercano. | A continuous beam of light that tracks the nearest enemy.
+Orbe de luz | Light orb
+Orbes que persiguen a los enemigos. | Orbs that chase enemies.
+Destello | Flash
+Un fogonazo que ciega y aturde brevemente a todo lo cercano. | A burst of light that blinds and briefly stuns everything nearby.
+Pulso de energía | Energy pulse
+Descargas de energía que saltan entre muchos enemigos. | Discharges of energy that jump between many enemies.
+Núcleo | Core
+Un gran núcleo de energía que orbita rápido. | A large energy core that orbits quickly.
+Dagas de sombra | Shadow daggers
+Dagas que salen hacia atrás para cubrir tu retirada. | Daggers thrown backwards to cover your retreat.
+Abismo | Abyss
+Un campo oscuro que atrae a los enemigos hacia vos y los desgasta. | A dark field that pulls enemies towards you and wears them down.
+Maldición | Curse
+Marca enemigos: reciben más daño de todo. | Marks enemies: they take more damage from everything.
+Agujero negro | Black hole
+Un vórtice que succiona y tritura a los enemigos. | A vortex that sucks in and grinds enemies.
+Grieta | Rift
+Una grieta en la realidad que maldice lo que toca. | A rift in reality that curses whatever it touches.
+Enredadera | Vine
+Lianas que azotan en un arco amplio delante tuyo. | Vines that lash in a wide arc in front of you.
+Raíces | Roots
+Trampas de raíces que atrapan y aturden al primero que las pise. | Root traps that snare and stun the first one to step on them.
+Esporas | Spores
+Esporas flotantes que buscan enemigos y los envenenan. | Floating spores that seek enemies and poison them.
+Nube tóxica | Toxic cloud
+Nubes de veneno sobre grupos de enemigos. | Poison clouds over groups of enemies.
+Dardos venenosos | Poison darts
+Dardos rápidos que envenenan con veneno concentrado. | Fast darts tipped with concentrated venom.
+Tormenta ígnea | Firestorm
+Un vendaval de llamas te rodea quemando todo. | A gale of flames surrounds you, burning everything.
+Electrocución | Electrocution
+Rayos que saltan entre muchos enemigos y los aturden. | Bolts that jump between many enemies and stun them.
+Avalancha | Avalanche
+Bloques de hielo y roca caen con gran radio y congelan. | Blocks of ice and rock fall over a large radius and freeze.
+Eclipse | Eclipse
+Una onda de luz y sombra arrasa todo alrededor. | A wave of light and shadow razes everything around.
+Magma | Magma
+Rocas incandescentes orbitan y prenden fuego a los enemigos. | Glowing rocks orbit you and set enemies on fire.
+Ventisca | Blizzard
+Tormentas de nieve que vagan congelando el campo. | Roaming snowstorms that freeze the field.
+Lanza glacial | Glacial lance
+Lanzas de hielo que atraviesan filas enteras y congelan. | Ice lances that pierce whole rows and freeze.
+Juicio | Judgment
+Un haz enorme de luz eléctrica que paraliza. | A huge beam of electric light that paralyzes.
+Incendio forestal | Forest fire
+Zonas de bosque en llamas que consumen a los enemigos. | Patches of burning forest that consume enemies.
+Nube letal | Lethal cloud
+Una nube de veneno concentrado que recorre el campo. | A cloud of concentrated poison that roams the field.
+Pacto de sangre | Blood pact
+Un aura vampírica que desgarra y te cura. | A vampiric aura that tears enemies and heals you.
+Tormenta magnética | Magnetic storm
+Cuchillas electrificadas que orbitan a toda velocidad. | Electrified blades orbiting at full speed.
+Lodo | Mud
+Pantanos que atrapan a los enemigos casi por completo. | Swamps that almost completely trap enemies.
+Choque térmico | Thermal shock
+Una onda que quema y congela a la vez. | A wave that burns and freezes at once.
+Ascensión | Ascension
+Un haz espiritual que cruza toda la pantalla. | A spirit beam that crosses the whole screen.
+Singularidad | Singularity
+Un agujero negro colosal que devora todo. | A colossal black hole that devours everything.
+Relámpago globular | Ball lightning
+Una esfera de electricidad que vaga aturdiendo a todo lo que toca. | A roaming sphere of electricity that stuns everything it touches.
+Carámbanos | Icicles
+Estacas de hielo caen sobre los enemigos y los ralentizan. | Ice stakes fall on enemies and slow them.
+Sanguijuelas | Leeches
+Enjambres de sanguijuelas que roban vida por vos. | Swarms of leeches that steal life for you.
+Clavos | Spikes
+Trampas de púas metálicas que estallan al pisarlas. | Metal spike traps that burst when stepped on.
+Dunas | Dunes
+Una onda de arena que frena y lastima a todo lo cercano. | A wave of sand that slows and hurts everything nearby.
+Río de lava | River of lava
+Un chorro de lava que quema todo a su paso. | A jet of lava that burns everything in its path.
+Coro de almas | Choir of souls
+Almas que saltan entre enemigos y los debilitan. | Souls that jump between enemies and weaken them.
+Rayo de energía | Energy beam
+Un haz de energía pura de gran alcance. | A long-range beam of pure energy.
+Dagas del vacío | Void daggers
+Dagas en todas direcciones que maldicen a quien tocan. | Daggers in every direction that curse whoever they touch.
+Espinas venenosas | Venomous thorns
+Un barrido de espinas que envenena en un arco amplio. | A sweep of thorns that poisons in a wide arc.
+Apocalipsis | Apocalypse
+Meteoros eléctricos caen sin parar alrededor tuyo. | Electric meteors fall nonstop around you.
+Pacto helado | Frozen pact
+Un aura de sangre congelada que cura y paraliza. | An aura of frozen blood that heals and paralyzes.
+Núcleo planetario | Planetary core
+Placas de magma y metal orbitan lentamente aplastando todo. | Plates of magma and metal orbit slowly, crushing everything.
+Ascensión total | Total ascension
+Un haz de luz, energía y espíritu que cruza la pantalla entera. | A beam of light, energy and spirit that crosses the whole screen.
+Fin de los tiempos | End of times
+Un abismo venenoso que atrae, maldice y disuelve. | A venomous abyss that pulls, curses and dissolves.
+Jardín venenoso | Poison garden
+Flores carnívoras que estallan en veneno y agua. | Carnivorous flowers that burst into poison and water.
+Sol naciente | Rising sun
+Soles que atraviesan todo, explotan y queman. | Suns that pierce everything, explode and burn.
+Infierno | Inferno
+Un anillo de fuego enorme y devastador. | A huge, devastating ring of fire.
+Maremoto | Seaquake
+Latigazos de agua en todas direcciones. | Lashes of water in every direction.
+Tsunami | Tsunami
+Una ola gigante que arrasa con todo. | A giant wave that sweeps everything away.
+Cinturón de asteroides | Asteroid belt
+Un anillo de asteroides gigantes. | A ring of giant asteroids.
+Falla tectónica | Tectonic fault
+La tierra se abre bajo docenas de enemigos. | The earth splits open under dozens of enemies.
+Huracán de cuchillas | Blade hurricane
+Una tormenta de cuchillas en todas direcciones. | A storm of blades in every direction.
+Ciclón | Cyclone
+Tornados enormes que devoran el campo. | Huge tornadoes that devour the field.
+Luz divina | Divine light
+Un haz colosal que no deja nada en pie. | A colossal beam that leaves nothing standing.
+Constelación | Constellation
+Docenas de estrellas que persiguen a los enemigos. | Dozens of stars that chase enemies.
+Tormenta de dagas | Dagger storm
+Dagas de sombra que llueven en todas direcciones. | Shadow daggers raining in every direction.
+Agujero del olvido | Hole of oblivion
+Un abismo que atrae a todo el mapa y lo tritura. | An abyss that pulls in the whole map and grinds it.
+Tormenta eléctrica | Thunderstorm
+Rayos que saltan entre decenas de enemigos. | Bolts that jump between dozens of enemies.
+Cero absoluto | Absolute zero
+Lanzas de hielo que congelan filas enteras. | Ice lances that freeze whole rows.
+Bosque viviente | Living forest
+Lianas gigantes que azotan en círculo completo. | Giant vines that lash in a full circle.
+Plaga | Plague
+Nubes de esporas letales que buscan carne. | Clouds of lethal spores in search of flesh.
+Daño | Damage
+Recarga | Cooldown
+Cantidad | Count
+Perforación | Pierce
+Radio | Radius
+Tamaño | Size
+Velocidad | Speed
+Alcance | Range
+Empuje | Knockback
+Rotación | Rotation
+Ancho | Width
+Salto | Jump
+Intervalo | Interval
+Dispersión | Spread
+Retraso | Delay
+Recarga por golpe | Cooldown per hit
+Arco | Arc
+Explosión | Blast
+Robo de vida | Lifesteal
+Área | Area
+Proyectil | Projectile
+Aura | Aura
+Órbita | Orbit
+Impacto | Strike
+Cadena | Chain
+Onda | Nova
+Haz | Beam
+Errante | Wanderer
+Cuerpo a cuerpo | Melee
+Zona | Zone
+Trampa | Trap
+Muy común | Very common
+Común | Common
+Raro | Rare
+Épico | Epic
+Legendario | Legendary
+Mítico | Mythic
+Divino | Divine
+Regeneración | Regeneration
+Corazones | Hearts
+Suerte | Luck
+Imán | Magnet
+Segunda opinión | Second opinion
+Destierro | Banishment
++# carta para desterrar por partida | +# card to banish per run
++# cartas para desterrar por partida | +# cards to banish per run
+Segunda vida | Second life
+Revivís una vez por partida | Revive once per run
+Árbol Antiguo | Ancient Tree
+Templo en Ruinas | Ruined Temple
+Mausoleo Olvidado | Forgotten Mausoleum
+Ángel que Llora | Weeping Angel
+Gran Cráter | Great Crater
+Tumba del Dragón | Dragon's Grave
+Barco Atrapado | Trapped Ship
+Trono de Hielo | Ice Throne
+Portal Roto | Broken Portal
+Círculo de Monolitos | Monolith Circle
+Fisuras | Fissures
+Derrumbe | Cave-in
+Picada | Dive
+Chillido | Screech
+Mirada fulminante | Withering glare
+Pupila | Pupil
+Manos del más allá | Hands from beyond
+Paso espectral | Spectral step
+Cruz solar | Solar cross
+Colapso | Collapse
+Aliento de fuego | Fire breath
+Bombardeo | Bombardment
+Onda glacial | Glacial wave
+Estalactitas | Stalactites
+Grietas del vacío | Void rifts
+Horizonte de sucesos | Event horizon
+Juicio de la ruina | Judgment of ruin
+Tierra quemada | Scorched earth
+Sello final | Final seal
++# XP | +# XP
++# oro | +# gold
+Nivel # · # / # XP | Level # · # / # XP
+#s | #s
+#/s | #/s
+# fps | # fps
+Nv.# | Lv.#
+(# daño) | (# damage)
+#% daño | #% damage
+II | II
+XP | XP
+Regen | Regen
+Revives | Revives
+Rerolls | Rerolls
+Destierros | Banishes
+chest | chest
+FPS | FPS
+Shift | Shift
+Ctrl | Ctrl
+Alt | Alt
+ESC | ESC
+Español | Español
+English | English
+`;
+
+// Frases con un nombre adentro: [expresión, función con las partes ya traducidas].
+export const PATTERNS = [
+  [/^¡JEFE FINAL: (.+)!$/, (n) => `FINAL BOSS: ${n}!`],
+  [/^¡JEFE: (.+)!$/, (n) => `BOSS: ${n}!`],
+  [/^¡(.+) pierde la paciencia!$/, (n) => `${n} loses patience!`],
+  [/^¡(.+) se enfurece!$/, (n) => `${n} is enraged!`],
+  [/^Nuevos enemigos: (.+) y (.+)$/, (a, b) => `New enemies: ${a} and ${b}`],
+  [/^¡Sinergia: (.+)!$/, (n) => `Synergy: ${n}!`],
+  [/^¡Evolución: (.+)!$/, (n) => `Evolution: ${n}!`],
+  [/^Oleada de (.+)$/, (n) => `${n} wave`],
+  [/^(.+) te espera en el pozo$/, (n) => `${n} awaits you in the well`],
+  [/^Altar de (.+): quedate adentro para cargarlo$/, (n) => `${n} altar: stay inside to charge it`],
+  [/^Bendición de (.+) \(#\/#\)$/, (n) => `${n} blessing (#/#)`],
+  [/^Subcontrol de (.+)$/, (n) => `Sub-element of ${n}`],
+  [/^Mejor tiempo con (.+)$/, (n) => `Best time with ${n}`],
+  [/^Requiere (.+)$/, (n) => `Requires ${n}`],
+  [/^Otorga: (.+) \((.+)\)$/, (n, k) => `Grants: ${n} (${k})`],
+  [/^Desbloquea: (.+)\.$/, (n) => `Unlocks: ${n}.`],
+  [/^Clase (.+)$/, (n) => `Class: ${n}`],
+  [/^Mapa (.+)$/, (n) => `Map: ${n}`],
+  [/^Dificultad (.+)$/, (n) => `Difficulty: ${n}`],
+  [/^Ganá en (.+) para abrirla$/, (n) => `Win on ${n} to unlock it`],
+  [/^Empezás con (.+?) \((.+)\)\. Cuesta # de oro cada vez\.$/, (n, d) => `You start with ${n} (${d}). Costs # gold each time.`],
+  [/^Nivel # · recuperarlo cuesta #$/, () => 'Level # · costs # to bring back'],
+  [/^Venciste al jefe final · \+# de oro( · .+)?$/, (r) => `You beat the final boss · +# gold${r}`],
+  [/^(.+) nivel máx\.( \(#\/#\))?$/, (n, r) => `${n} max level${r}`],
+  [/^(.+) Nv\.#$/, (n) => `${n} Lv.#`],
+  [/^(.+)\s\s?(\(\+# jefes?\))$/, (n, o) => `${n}  ${o}`],
+  [/^(.+) ([+-]?#%?(?:\/#|\/s)?)$/, (n, v) => `${n} ${v}`],
+  [/^\((.+), #s\)$/, (k) => `(${k}, #s)`],
+  [/^([^()]+) \((.+)\)$/, (a, b) => `${a} (${b})`],
+  [/^→ ?(.*)$/, (r) => `→ ${r}`],
+  [/^· (.+)$/, (r) => `· ${r}`],
+  [/^(.+) →$/, (r) => `${r} →`],
+  [/^(.+) ·$/, (r) => `${r} ·`],
+  [/^(.+):$/, (r) => `${r}:`],
+];

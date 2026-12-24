@@ -36,6 +36,11 @@ const SFX = {
   heal:       [{ f: 660, f2: 990, t: 'sine', d: 0.15, g: 0.14 }, { f: 880, f2: 1320, t: 'sine', d: 0.25, g: 0.12, delay: 0.1 }],
   heartbeat:  [{ f: 60, f2: 40, t: 'sine', d: 0.18, g: 0.35 }, { f: 55, f2: 38, t: 'sine', d: 0.16, g: 0.28, delay: 0.25 }],
   buy:        [{ f: 660, f2: 990, t: 'triangle', d: 0.1, g: 0.14 }, { f: 1320, t: 'sine', d: 0.15, g: 0.1, delay: 0.08 }],
+  banish:     [{ noise: true, d: 0.22, g: 0.14, filter: { type: 'bandpass', f: 1600, f2: 300, q: 0.8 } }, { f: 300, f2: 70, t: 'sawtooth', d: 0.25, g: 0.07, filter: { type: 'lowpass', f: 700 } }],
+  altar:      [{ f: 392, t: 'sine', d: 0.5, g: 0.12 }, { f: 587, t: 'sine', d: 0.5, g: 0.12, delay: 0.09 }, { f: 784, t: 'sine', d: 0.6, g: 0.12, delay: 0.18 }, { f: 1175, t: 'triangle', d: 0.8, g: 0.08, delay: 0.27 }],
+  mission:    [{ f: 523, t: 'triangle', d: 0.14, g: 0.14 }, { f: 659, t: 'triangle', d: 0.14, g: 0.14, delay: 0.1 }, { f: 1047, t: 'triangle', d: 0.35, g: 0.14, delay: 0.2 }],
+  bossCast:   [{ f: 90, f2: 180, t: 'sawtooth', d: 0.45, g: 0.13, filter: { type: 'lowpass', f: 500, f2: 1400 } }, { f: 45, t: 'sine', d: 0.5, g: 0.2 }],
+  fuse:       [{ noise: true, d: 0.7, g: 0.08, filter: { type: 'highpass', f: 3000 } }, { f: 700, f2: 1500, t: 'square', d: 0.7, g: 0.03 }],
   denied:     [{ f: 220, f2: 160, t: 'square', d: 0.15, g: 0.08 }],
   death:      [{ f: 200, f2: 30, t: 'sawtooth', d: 1.2, g: 0.3, filter: { type: 'lowpass', f: 900, f2: 100 } }, { noise: true, d: 0.6, g: 0.2, filter: { type: 'lowpass', f: 600 } }],
   record:     [523, 659, 784, 1047, 1319, 1568].map((f, i) => ({ f, t: 'triangle', d: 0.3, g: 0.14, delay: i * 0.07 })),
@@ -46,6 +51,13 @@ const SFX = {
   event:      [{ f: 440, f2: 660, t: 'triangle', d: 0.25, g: 0.14 }, { f: 660, f2: 880, t: 'triangle', d: 0.3, g: 0.12, delay: 0.2 }],
   phase:      [{ f: 70, f2: 140, t: 'sawtooth', d: 0.8, g: 0.3, filter: { type: 'lowpass', f: 600 } }, { noise: true, d: 0.5, g: 0.15, filter: { type: 'lowpass', f: 400 } }],
 };
+// Cofres: una nota más aguda por cada rareza que sube y un acorde más largo y brillante al abrir.
+const CHEST_NOTES = [392, 440, 523, 587, 698, 784, 1047];
+CHEST_NOTES.forEach((f, n) => {
+  SFX[`chestStep${n}`] = [{ f, t: 'triangle', d: 0.16, g: 0.13 }, { f: f * 2, t: 'sine', d: 0.12, g: 0.05 }, { noise: true, d: 0.05, g: 0.05, filter: { type: 'bandpass', f: 900 } }];
+  const chord = [1, 1.26, 1.5, 2, 2.52, 3, 4].slice(0, 3 + Math.min(4, n));
+  SFX[`chestOpen${n}`] = [{ f: 110, f2: 55, t: 'sawtooth', d: 0.22, g: 0.16, filter: { type: 'lowpass', f: 700 } }, ...chord.map((k, i) => ({ f: 392 * k, t: n >= 4 ? 'triangle' : 'sine', d: 0.4 + n * 0.12, g: 0.11, delay: 0.05 + i * 0.07 }))];
+});
 
 // Sonidos cortos de golpe por familia de elemento.
 const HIT = {

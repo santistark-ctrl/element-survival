@@ -47,7 +47,7 @@ export const ASSETS = {
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(white ? this.white(entry) : entry.img, frame * fw, row * fh, fw, fh, -ax * k, -ay * k, dw || fw * k, fh * k);
     ctx.imageSmoothingEnabled = smooth;
-    if (entry.glow && this.glowQueue && !white && glow > 0) this.glowQueue.push([entry, frame, row, k, dw, ctx.globalAlpha * glow, ctx.getTransform()]);
+    if (entry.glow && this.glowQueue && !white && glow > 0) this.glowQueue.push([entry, frame, row, k, dw, ctx.globalAlpha * (ctx.fadeK || 1) * glow, ctx.getTransform()]);
   },
 
   // Repite la capa de brillo de todo lo dibujado con put(). El contexto ya debe estar en modo aditivo.

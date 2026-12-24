@@ -8,7 +8,10 @@ import { Pool, Mine } from './powers.js';
 import { ASSETS } from './assets.js';
 import { drawIcon, iconId } from './icons.js';
 import { auraTexture } from './fxtex.js';
-import { drawHazards } from './events.js';
+import { drawHazards, drawHazardRims, DANGER } from './events.js';
+import { tr } from './i18n.js';
+import { drawPlaces } from './places.js';
+import { drawAltarZones, drawAltars, drawMarks, altarLabel, altarSprite } from './altars.js';
 import { powerSprite, putAimed, ringSprites } from './fxsprites.js';
 
 export { drawSilhouette };
@@ -25,6 +28,28 @@ const MAP_LOOK = {
   glaciar: { ambient: 'rgb(128,152,192)', bloom: 0.55, grade: { top: 'rgb(200,228,255)', bottom: 'rgb(10,26,64)', alpha: 0.32, vignette: 0.55 } },
   abismo: { ambient: 'rgb(84,66,124)', bloom: 0.7, grade: { top: 'rgb(200,130,255)', bottom: 'rgb(6,2,16)', alpha: 0.38, vignette: 0.66 } },
 };
+// Atenúa todo lo que se dibuje mientras está puesta, aunque cada poder fije su propia opacidad:
+// reemplaza `globalAlpha` en este contexto por una versión multiplicada por k.
+const ALPHA = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'globalAlpha');
+function fade(ctx, k) {
+  if (k >= 0.99) return;
+  ctx.fadeK = k;
+  Object.defineProperty(ctx, 'globalAlpha', { configurable: true, get() { return ALPHA.get.call(this) / k; }, set(v) { ALPHA.set.call(this, v * k); } });
+  ctx.globalAlpha = 1;
+}
+function unfade(ctx) {
+  if (!ctx.fadeK) return;
+  delete ctx.globalAlpha; ctx.fadeK = 0;
+  ctx.globalAlpha = 1;
+}
+// Cuántos efectos propios hay en pantalla: con muchos, los poderes se vuelven más transparentes.
+function powerOpacity(game) {
+  const n = game.projectiles.length + game.zones.length * 2 + game.effects.length;
+  const auto = 1 - 0.5 * Math.min(1, Math.max(0, (n - 40) / 120));
+  game.fxFade = (game.fxFade ?? 1) + (auto - (game.fxFade ?? 1)) * 0.06;
+  return game.fxFade * (game.settings.fxOpacity ?? 1);
+}
+
 const lighting = new Lighting();
 const bloom = new Bloom();
 const lightSink = (x, y, r, color, a) => lighting.add(x, y, Math.min(r * 1.7, 420), color, Math.min(1, a * 1.15));
@@ -37,6 +62,8 @@ function addStaticLights(game, vis) {
   lighting.add(p.x, p.y, 150, p.cls.look.accent, 0.45);
   for (const pw of p.allPowers()) if (pw.def.kind === 'aura') lighting.add(p.x, p.y, pw.stats.radius * 1.4, pw.color, 0.4);
   if (game.map.lights) game.map.lights(game.cam, game.time, lighting);
+  for (const a of game.altars) if (vis(a.x, a.y, 200)) lighting.add(a.x, a.y - 10, 200, a.color, 0.7);
+  for (const l of game.placesVisible || []) if (vis(l.x, l.y, 400)) lighting.add(l.x, l.y - 60, 420, l.color, 0.6);
   for (const b of game.aliveBosses) lighting.add(b.x, b.y, b.size * 5, b.color, 0.5);
 }
 
@@ -54,20 +81,42 @@ export function render(game) {
   ctx.translate(-cam.x, -cam.y);
   ASSETS.glowQueue = [];
   game.map.draw(ctx, cam, game.time);
+  drawPlaces(ctx, game, vis, false);
 
   // capa de suelo: zonas, trampas, sombras
+  const fx = powerOpacity(game);
+  fade(ctx, fx);
   for (const z of game.zones) if (isGround(z)) z.draw(ctx, game);
+  unfade(ctx);
+  drawAltarZones(ctx, game);
+  // alcance de los enemigos de apoyo
+  for (const e of game.enemies) {
+    const a = e.def.guard || e.def.heal;
+    if (!a || e.dead || e.boss || !vis(e.x, e.y, a.r)) continue;
+    ctx.strokeStyle = e.color; ctx.fillStyle = e.color; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(e.x, e.y, a.r, 0, Math.PI * 2);
+    ctx.globalAlpha = 0.07; ctx.fill(); ctx.globalAlpha = 0.4; ctx.setLineDash([4, 8]); ctx.stroke(); ctx.setLineDash([]);
+  }
+  ctx.globalAlpha = 1;
   drawHazards(ctx, game);
   drawShadows(ctx, game, vis);
+  drawAltars(ctx, game, vis);
   drawPickups(ctx, game, vis);
+  fade(ctx, fx);
   drawFields(ctx, game);
   for (const z of game.zones) if (!isGround(z)) z.draw(ctx, game);
+  unfade(ctx);
   drawEnemies(ctx, game, vis);
-  drawEnemyShots(ctx, game, vis);
+  fade(ctx, fx);
   game.particles.draw(ctx, cam, false);
   for (const pr of game.projectiles) if (vis(pr.x, pr.y)) pr.draw(ctx);
+  unfade(ctx);
   drawPlayer(ctx, game);
+  drawPlaces(ctx, game, vis, true);
+  fade(ctx, fx);
   for (const ef of game.effects) if (!ef.additive) ef.draw(ctx, Math.min(1, ef.t / ef.dur));
+  unfade(ctx);
+  drawEnemyShots(ctx, game, vis); // al final: ningún poder propio los tapa
 
   ctx.restore();
 
@@ -88,9 +137,13 @@ export function render(game) {
   ctx.translate(-cam.x, -cam.y);
   ctx.globalCompositeOperation = 'lighter';
   if (lit) setLightSink(lightSink);
+  fade(ctx, fx);
   for (const pr of game.projectiles) if (vis(pr.x, pr.y)) pr.drawGlow(ctx);
+  unfade(ctx);
   drawGlows(ctx, game, vis);
+  fade(ctx, fx);
   for (const ef of game.effects) if (ef.additive) ef.draw(ctx, Math.min(1, ef.t / ef.dur));
+  unfade(ctx);
   setLightSink(null);
   game.particles.draw(ctx, cam, true);
   drawEmissive(ctx, game, vis);
@@ -103,6 +156,9 @@ export function render(game) {
 
   ctx.save();
   ctx.translate(-cam.x, -cam.y);
+  drawHazardRims(ctx, game);
+  drawShotRims(ctx, game, vis);
+  drawMarks(ctx, game, vis);
   drawTexts(ctx, game);
   ctx.restore();
 
@@ -161,6 +217,9 @@ function drawIndicators(ctx, game, w, h) {
   const targets = game.chests.map((c) => ({ x: c.x, y: c.y, color: RARITIES[c.rarity].color, icon: '🎁', spr: ASSETS.get('chests', c.rarity) }));
   if (p.hp / p.stats.maxHp < 0.5) for (const h of game.hearts) targets.push({ x: h.x, y: h.y, color: '#ff4d6d', icon: '❤️', spr: ASSETS.get('ui', 'heart') });
   for (const b of game.aliveBosses) targets.push({ x: b.x, y: b.y, color: '#ff1744', icon: '👑' });
+  for (const a of game.altars) targets.push({ x: a.x, y: a.y, color: a.color, spr: altarSprite(a), icon: '✨' });
+  for (const l of game.placesVisible || []) if (!game.placesFound.has(l.key)) targets.push({ x: l.x, y: l.y - 40, color: l.color, icon: '🗺️' });
+  if (game.mission && game.mission.kind === 'presa') for (const e of game.mission.targets) targets.push({ x: e.x, y: e.y, color: game.mission.color, icon: '🎯' });
   const m = 34;
   for (const t of targets) {
     const sx = t.x - cam.x, sy = t.y - cam.y;
@@ -422,7 +481,7 @@ function drawPickups(ctx, game, vis) {
       ASSETS.put(ctx, cha, ASSETS.frame(cha, t, ch.bob), { k: cha.scale });
       ctx.restore();
       ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = r.color;
-      ctx.fillText(r.name, ch.x, ch.y - cha.ay * cha.scale - 6 + bob);
+      ctx.fillText(tr(r.name), ch.x, ch.y - cha.ay * cha.scale - 6 + bob);
       continue;
     }
     ctx.fillStyle = '#4e342e';
@@ -440,7 +499,7 @@ function drawPickups(ctx, game, vis) {
     ctx.restore();
     ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
     ctx.fillStyle = r.color;
-    ctx.fillText(r.name, ch.x, ch.y - 22 + bob);
+    ctx.fillText(tr(r.name), ch.x, ch.y - 22 + bob);
   }
 }
 
@@ -617,6 +676,11 @@ function drawEnemies(ctx, game, vis) {
     const s = e.size;
     // alto real del sprite, para que barras y nombres no lo tapen
     const top = asset ? Math.max(s, asset.fh * 0.5 * ((s * 2.4 * asset.scale) / asset.fh) - 4) : s;
+    if (e.guardT > 0) { // cubierto por un guardián
+      ctx.strokeStyle = '#7fb8ff'; ctx.lineWidth = e.guardHit > 0 ? 3 : 1.5; ctx.globalAlpha = e.guardHit > 0 ? 0.95 : 0.5;
+      ctx.beginPath(); ctx.arc(e.x, e.y, s + 5, -2.4, -0.7); ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    if (e.fuseT > 0) { ctx.globalAlpha = 0.35 + 0.35 * Math.sin(t * 40); ctx.fillStyle = '#ff5a3a'; ctx.beginPath(); ctx.arc(e.x, e.y, s + 3, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
     if (st.stun) {
       ctx.fillStyle = 'rgba(179,229,252,0.45)'; ctx.beginPath(); ctx.arc(e.x, e.y, s + 2, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#e1f5fe'; ctx.lineWidth = 1.5;
@@ -637,8 +701,8 @@ function drawEnemies(ctx, game, vis) {
       ctx.fillStyle = mc; ctx.fillRect(e.x - s, e.y - top - 12, s * 2 * (e.hp / e.maxHp), 4);
       if (e.mods.length) {
         ctx.font = 'bold 11px "Nunito", sans-serif'; ctx.textAlign = 'center';
-        ctx.fillStyle = '#000'; ctx.fillText(e.modLabel, e.x + 1, e.y - top - 16);
-        ctx.fillStyle = mc; ctx.fillText(e.modLabel, e.x, e.y - top - 17);
+        ctx.fillStyle = '#000'; ctx.fillText(tr(e.modLabel), e.x + 1, e.y - top - 16);
+        ctx.fillStyle = mc; ctx.fillText(tr(e.modLabel), e.x, e.y - top - 17);
       }
     }
     if (e.boss) {
@@ -702,6 +766,17 @@ function drawEnemyShots(ctx, game, vis) {
     ctx.fillStyle = shade(s.color, 0.65);
     ctx.beginPath(); ctx.arc(s.x - s.size * 0.25, s.y - s.size * 0.25, s.size * 0.35, 0, Math.PI * 2); ctx.fill();
   }
+}
+
+// Borde rojo igual para todos los disparos enemigos. Va después de la luz y el resplandor,
+// así se ve igual de claro en un mapa oscuro o debajo de una explosión.
+function drawShotRims(ctx, game, vis) {
+  if (!game.enemyShots.length) return;
+  const pulse = 2.5 + Math.sin(game.time * 12) * 0.8;
+  ctx.beginPath();
+  for (const s of game.enemyShots) if (vis(s.x, s.y, 20)) { const r = s.size + pulse; ctx.moveTo(s.x + r, s.y); ctx.arc(s.x, s.y, r, 0, Math.PI * 2); }
+  ctx.strokeStyle = 'rgba(20,0,6,0.85)'; ctx.lineWidth = 4.5; ctx.stroke();
+  ctx.strokeStyle = DANGER; ctx.lineWidth = 2.2; ctx.stroke();
 }
 
 // Mago con sprites: `name` es la animación y `time` su tiempo.
@@ -777,17 +852,31 @@ function drawPlayer(ctx, game) {
   }
 }
 
+function drawAltarLabels(ctx, game) {
+  const p = game.player;
+  ctx.textAlign = 'center';
+  ctx.font = `bold ${Math.round(12 * game.settings.textScale)}px "Nunito", sans-serif`;
+  for (const a of game.altars) {
+    if (Math.hypot(p.x - a.x, p.y - a.y) > 420) continue;
+    const s = tr(altarLabel(a));
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.75)'; ctx.strokeText(s, a.x, a.y - 58);
+    ctx.fillStyle = a.color; ctx.fillText(s, a.x, a.y - 58);
+  }
+}
+
 function drawTexts(ctx, game) {
+  drawAltarLabels(ctx, game);
   ctx.textAlign = 'center';
   for (const t of game.texts) {
+    const s = tr(t.text);
     const k = t.t / t.life;
     const scale = k < 0.15 ? 1 + (0.15 - k) * 3 : 1;
     ctx.globalAlpha = 1 - k;
     ctx.font = `bold ${Math.round(t.size * scale)}px "Nunito", sans-serif`;
     ctx.fillStyle = '#000';
-    ctx.fillText(t.text, t.x + 1, t.y + 1);
+    ctx.fillText(s, t.x + 1, t.y + 1);
     ctx.fillStyle = t.color;
-    ctx.fillText(t.text, t.x, t.y);
+    ctx.fillText(s, t.x, t.y);
   }
   ctx.globalAlpha = 1;
 }

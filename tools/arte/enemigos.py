@@ -1,4 +1,4 @@
-"""Los 33 enemigos. Cada función dibuja un cuadro: s = radio del enemigo en el juego, t = fase 0..1."""
+"""Los 37 enemigos. Cada función dibuja un cuadro: s = radio del enemigo en el juego, t = fase 0..1."""
 from motor import *
 
 INK = [(20, 10, 30)] * 5
@@ -416,6 +416,57 @@ def demonio(c, s, t):
     c.p(R, B((-9, y - 23), (2, y - 33), (13, y - 24), (14, y - 15), (8, y - 9), (2, y - 7.6), (-6, y - 11)), R=9, luz=.08)
     for x, l in ((-2, 1), (8, -1)): c.p(AMBAR, P((x - 4, y - 24 - l * 1.4), (x + 4, y - 24 + l * 1.4), (x + l, y - 18)), tono=4, brilla=True)
     boca(c, 3.6, y - 12.6, 7, 2.9, 6)
+
+
+# ─── De apoyo (cualquier mapa) ───
+@enemigo(68, 76, n=8, fps=8)
+def curandero(c, s, t):  # chamán con máscara de hueso y bastón de savia
+    b = onda(t); R, H, M = rampa('3f8f5a'), rampa('7a4a2a'), R5('0f5a2a 2ea84a 6cf07a c8ffb8 ffffff'); y = b
+    c.p(rampa('2c5a48'), B((-9, -4 + y), (-15, 12 + y), (-14, 22), (-6, 19), (0, 23), (7, 19), (14, 22), (13, 10 + y), (8, -4 + y)), R=9)
+    c.p(R, B((-11, -3 + y), (-13, 6 + y), (-4, 11 + y), (0, 7 + y), (5, 11 + y), (13, 6 + y), (10, -3 + y)), R=6, tex=.2)
+    for i in range(4): c.d(-7 + i * 4.6, 4 + y + (i % 2) * 2, DIENTE[3], 2, 3)
+    m = V(18, 3 + y); c.p(H, T([m + V(-2, 18), m, m + V(1, -20)], 1.7, 1.5), R=1.8)
+    c.p(H, T(curva(m + V(1, -19), m + V(10, -26), m + V(3, -31)), 1.8, 1), R=1.8); c.p(M, E(*(m + V(1.5, -25)), 3.8 + .6 * b), R=4, brilla=True, luz=.15)
+    c.p(R, [C((8, 1 + y), m, 3, 2.4)], R=2.6)
+    for i, a in enumerate((-2.3, -1.95, -1.57, -1.2, -.85)): c.p(rampa(('e0503a', 'f0b030')[i % 2]), T([pol(8, a, (0, -10 + y)), pol(17 + 2 * (i % 2) + b, a, (0, -10 + y))], 2.6, .8), R=2)
+    c.p(HUESO, B((-9, -16 + y), (0, -20 + y), (10, -16 + y), (9, -6 + y), (3, 1 + y), (-1, 1 + y), (-7, -6 + y)), R=9)
+    for x in (-2.4, 5.4): c.p(INK, E(x, -10 + y, 2.8, 3.4)); c.p(M, E(x + .5, -10 + y, 1.4), tono=3, brilla=True, linea=False)
+    c.l(ROJO, [(-6, -15 + y), (-3, -14 + y)], 1.6, 2); c.l(ROJO, [(5, -14 + y), (8, -15 + y)], 1.6, 2); colmillos(c, 1.4, -3.4 + y, 3.4, 3, 3)
+    for i in range(3): u = (t + i / 3) % 1; q = pol(20 + 3 * i, TAU * u, (0, 4)); c.l(M, [q + V(-2, 0), q + V(2, 0)], 1.2, 3, brilla=True); c.l(M, [q + V(0, -2), q + V(0, 2)], 1.2, 3, brilla=True)
+@enemigo(80, 76, n=8, fps=8)
+def guardian(c, s, t):  # armadura vacía detrás de un escudo enorme
+    k = onda(t); A, O, Z = rampa('6f86a8'), rampa('d8a02a'), R5('0f3f8a 2a78dc 62b4ff b8e2ff ffffff'); y = -abs(k) * 1.4
+    c.p(rampa('8a2440'), B((-8, -10 + y), (-20 - k, 6), (-22 - k * 2, 24), (-12, 21), (-4, 24), (2, 8 + y)), R=7)
+    for l, u in ((-1, k), (1, -k)): c.p(A, [C((l * 6 - 1, 12 + y), (l * 7 + u * 3, 25 - max(0, u) * 4), 5, 4.6)], R=4); c.p(A, C((l * 7 + u * 3, 27 - max(0, u) * 4), (l * 7 + 4 + u * 3, 27.4 - max(0, u) * 4), 3.4, 3), R=3, luz=-.1)
+    c.p(A, B((-13, -8 + y), (0, -11 + y), (12, -8 + y), (10, 8 + y), (6, 15 + y), (-8, 15 + y), (-12, 6 + y)), R=9, tex=.06); c.p(O, E(-13, -7 + y, 7, 6), R=5)
+    c.p(A, B((-7, -22 + y), (1, -28 + y), (10, -22 + y), (11, -12 + y), (4, -8 + y), (-6, -10 + y)), R=8); c.p(INK, P((0, -19 + y), (11, -19 + y), (11, -16 + y), (0, -16 + y)))
+    for x in (3.4, 8.6): c.d(x, -18 + y, Z[3], 2, 2, True)
+    c.p(rampa('d03a4a'), B((-1, -27 + y), (-8 - k, -35 + y), (-16 - k * 2, -28 + y), (-9, -25 + y)), R=4)
+    X = 17; g = lambda a, b_: (X + a, b_ + y * .5)
+    c.p(O, B(g(-11, -15), g(0, -19), g(12, -15), g(12, 6), g(6, 19), g(0, 25), g(-6, 19), g(-11, 6)), R=6)
+    c.p(rampa('3a5fa8'), B(g(-8, -12), g(0, -15.4), g(9, -12), g(9, 5), g(4.4, 16), g(0, 20.6), g(-4.4, 16), g(-8, 5)), R=8)
+    f = 1 + .14 * k; c.p(Z, P(g(0, -9 * f), g(5.4 * f, 1), g(0, 11 * f), g(-5.4 * f, 1)), R=4, luz=.15, brilla=True)
+@enemigo(92, 84, n=8, fps=7)
+def limo_gigante(c, s, t):  # lleva a los limos chicos adentro
+    k = onda(t); w, h, y = s * (1.05 + .1 * k), s * (1.5 - .18 * k), s * .75; R = rampa('4fb08a'); gelatina(c, w, h, y, R)
+    N, L_ = R5('1a5a44 2a8a62 4ab07a 90dca0 d8ffe0'), rampa('9ade4a')
+    for i, (x, yy, r) in enumerate(((-17, -.3, 8), (-3, -.62, 7), (-7, -.17, 6.4))):
+        q = V(x + 2 * onda(t, i * .3), y + h * yy + 1.4 * onda(t, i * .3 + .2)); c.p(L_, E(*q, r, r * .84), R=r, linea=False, dentro=R)
+        for d in (0, 5): c.d(q[0] + d - 1, q[1] - 2, (24, 50, 30), 2, 3)
+    c.p(R, B((-w * .62, y - h * .64), (-w * .3, y - h * .9), (0, y - h * .93), (-w * .36, y - h * .76)), tono=4, linea=False)
+    for x in (9, 21): c.d(x, y - h * .6, (14, 40, 34), 5, 8); c.d(x, y - h * .6, (240, 255, 248), 2, 3)
+    enojo(c, 10, y - h * .68, 4); enojo(c, 23, y - h * .68, 4, d=-1); boca(c, 17, y - h * .2, 7, 3 + k, 4)
+    c.p(R, T([(-w * .8, y - h * .1), (-w * .84, y + 3 + 3 * max(0, k))], 2.6, 2), R=2.4)
+@enemigo(56, 60, n=8, fps=12)
+def bomba(c, s, t):  # calabaza explosiva que corre hacia vos
+    k = onda(t); R, M = rampa('e06a1e'), rampa('4f7a2a'); y = -abs(k) * 2.4; f = 1 + .05 * k
+    for l, u in ((-1, k), (1, -k)): c.p(rampa('4a3040'), [C((l * 5, 10 + y), (l * 6 + u * 5, 19 - max(0, u) * 4), 2.2, 2), C((l * 6 + u * 5, 20 - max(0, u) * 4), (l * 6 + 4 + u * 5, 20 - max(0, u) * 4), 2.2)], R=2)
+    for x, w, z in ((-9, 8, -.12), (10, 8, -.08), (-4, 9, 0), (6, 9, .02), (1, 9, .08)): c.p(R, E(x * f, y, w * f, s * .92 * f), R=8, luz=z)
+    c.p(M, T(curva((1, -s * .85 + y), (0, -s * 1.3 + y), (6, -s * 1.4 + y)), 2.8, 1.8), R=2.4); c.l(HUESO, curva((6, -s * 1.4 + y), (12, -s * 1.7 + y), (13, -s * 1.35 + y)), 1.4, 1)
+    q = V(13, -s * 1.3 + y); c.p(LAVA, E(*q, 2.8 + 1.2 * onda(t * 3)), tono=4, brilla=True)
+    for i in range(3): d = pol(4 + 3 * ((t * 2 + i / 3) % 1), TAU * (i / 3 + t), q); c.d(d[0], d[1], LAVA[3], 2, 2, True)
+    for x, l in ((-2, 1), (9, -1)): c.p(LAVA, P((x - 4.4, y - 3 - l * 2), (x + 4.4, y - 3 + l * 2), (x + l, y + 3)), tono=3 + (k > 0), brilla=True)
+    c.p(LAVA, P((-5, 6 + y), (-1, 8 + y), (1, 6 + y), (4, 8 + y), (7, 6 + y), (12, 6 + y), (8, 12 + y), (3, 13 + y), (-2, 11 + y)), tono=3, brilla=True)
 
 
 def generar(id, SIZES):

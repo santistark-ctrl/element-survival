@@ -1,6 +1,6 @@
 import { CONFIG } from './config.js';
 import { Input } from './input.js';
-import { UI } from './ui.js';
+import { UI, rewardText } from './ui.js';
 import { Save } from './save.js';
 import { GameAudio } from './audio.js';
 import { Grid } from './spatial.js';
@@ -11,12 +11,17 @@ import { MAPS } from './data/maps.js';
 import { CLASSES } from './data/classes.js';
 import { starterPowersOfElement } from './data/powers.js';
 import { UPGRADES, upgradeCost } from './data/upgrades.js';
+import { ITEMS } from './data/items.js';
+import { MODES } from './data/modes.js';
+import { DIFFICULTIES } from './data/difficulties.js';
 import { ACHIEVEMENTS } from './data/achievements.js';
 import { updateSpawner, updateEnemies } from './enemies.js';
 import { updatePickups, updateOrbSpawner } from './pickups.js';
-import { generateOptions, applyOption, generateChestOptions, chestBonus } from './levelup.js';
+import { generateOptions, applyOption, generateChestOptions, chestBonus, optionKey } from './levelup.js';
 import { checkEvolutions } from './synergies.js';
 import { updateEvents, updateHazards, eventMods } from './events.js';
+import { resetPlaces, updatePlaces } from './places.js';
+import { resetAltars, updateAltars } from './altars.js';
 import { render } from './render.js';
 import { loadAssets } from './assets.js';
 import { installIcons } from './icons.js';
@@ -28,8 +33,8 @@ class Game {
   constructor() {
     this.canvas = document.getElementById('canvas');
     this.ctx = this.canvas.getContext('2d');
-    this.input = new Input();
     this.save = new Save();
+    this.input = new Input(this.save.data.keys);
     this.settings = this.save.data.settings;
     this.audio = new GameAudio(this.settings);
     this.particles = new Particles(CONFIG.limits.maxParticles);
@@ -60,6 +65,7 @@ class Game {
   }
 
   resize() {
+    document.documentElement.style.setProperty('--fs', this.settings.textScale);
     const s = this.settings.pixel ? 0.5 : 1;
     this.canvas.width = Math.round(window.innerWidth * s);
     this.canvas.height = Math.round(window.innerHeight * s);
@@ -76,11 +82,17 @@ class Game {
   }
 
   // ─── Ciclo de vida de la partida ───
-  startRun(classId, mapId) {
+  // opts: { starter: poder inicial (null = al azar), difficulty: 0 a 4, mode: 'normal' | 'rapida', stash: ítem guardado que se paga }
+  startRun(classId, mapId, opts = {}) {
+    this.runCfg = { classId, mapId, opts };
     const cls = CLASSES[classId] || CLASSES.fuego;
     const def = MAPS.find((m) => m.id === mapId) || MAPS[0];
     this.save.data.lastClass = cls.id; this.save.data.lastMap = def.id; this.save.write();
     this.map = new GameMap(def);
+    this.diff = DIFFICULTIES[opts.difficulty] || DIFFICULTIES[0];
+    this.mode = MODES[opts.mode] || MODES.normal;
+    this.endless = false; this.banked = null; // banked: lo ya guardado al ganar, si se sigue sin fin
+    this.newRewards = []; // logros conseguidos en esta partida, para el resumen final
     this.time = 0;
     this.enemies = []; this.enemyShots = []; this.projectiles = []; this.zones = []; this.effects = []; this.texts = [];
     this.orbs = []; this.coins = []; this.chests = []; this.hearts = []; this.hazards = []; this.heartTimer = 30;
@@ -91,13 +103,23 @@ class Game {
     this.spawnAcc = 0; this.orbTimer = 0; this.hordesSpawned = 0; this.currentSegment = 0; this.eliteTimer = 40; this.chestDelay = 0;
     this.bosses = []; this.bossesSpawned = 0; this.bossesKilled = 0; this.finalBoss = null; this.won = false;
     this.event = null; this.nextEventAt = 75; this.lastEventId = null;
+    resetAltars(this); resetPlaces(this);
+    this.freezeT = 0; this.slowMoT = 0;
+    this.newborn = []; this.specialTimer = CONFIG.specials.everySec;
     this.achievementTimer = 1;
     this.shake = 0; this.flashT = 0;
     this.introT = 0.7; // fundido de entrada
     this.canvas.classList.remove('dying');
+    this.banished = new Set(); // cartas desterradas en esta partida ('tipo:id')
     this.player = new Player(this, cls);
     const starters = starterPowersOfElement(cls.element);
-    this.player.addPower(starters[Math.floor(Math.random() * starters.length)].id);
+    this.player.addPower((starters.find((s) => s.id === opts.starter) || starters[Math.floor(Math.random() * starters.length)]).id);
+    // ítem guardado en el pozo: se paga cada vez que se lleva
+    const st = opts.stash, cost = this.stashCost(st);
+    if (st && this.save.data.stash[st] && this.save.data.gold >= cost) {
+      this.save.data.gold -= cost; this.save.write();
+      this.player.addItem(st);
+    }
     this.state = 'playing';
     this.ui.showHud();
     this.ui.announce(`${cls.name}`, cls.look.accent, 2);
@@ -113,17 +135,23 @@ class Game {
   }
   get aliveBosses() { return this.bosses ? this.bosses.filter((b) => !b.dead) : []; }
 
+  // Reloj de la partida: avanza más rápido que el tiempo real en el modo corto.
+  get prog() { return this.time * this.mode.clock; }
+
   difficulty() {
-    const m = this.time / 60;
+    const m = this.prog / 60;
+    // sin fin: después del minuto 30 crece cada vez más rápido
+    const over = this.endless ? Math.max(0, m - 30) : 0;
+    const eh = Math.pow(1.07, over), ed = Math.pow(1.045, over);
     const curse = this.player ? this.player.stats.curse : 0;
     const md = this.map ? this.map.def : {};
-    const cm = 1 + curse * 0.5;
+    const cm = (1 + curse * 0.5) * this.settings.enemyHp * this.diff.hp * eh;
     // Los jefes escalan en línea recta: con la curva de los enemigos comunes el jefe final
     // llegaba con más de 120.000 de vida y era casi imposible de matar.
     return {
       hp: (1 + m * 0.18 + (m / 10) * (m / 10) * 0.25) * cm * (md.hpMult || 1),
       bossHp: (1 + m * 0.15) * cm * (md.hpMult || 1),
-      dmg: (1 + m * 0.05) * (md.dmgMult || 1),
+      dmg: (1 + m * 0.05) * (md.dmgMult || 1) * this.diff.dmg * ed,
     };
   }
 
@@ -148,10 +176,10 @@ class Game {
     this.audio.stopMusic();
   }
 
-  // Victoria: se derrotó al jefe final de los 30 minutos.
+  // Victoria: se derrotó al jefe final.
   victory() {
     if (this.state !== 'playing') return;
-    this.won = true;
+    this.won = true; this.wonAt = this.time;
     this.state = 'dying';
     this.dyingT = -1.4; // celebración más larga
     this.ui.hideOverlays();
@@ -167,19 +195,37 @@ class Game {
     this.state = 'gameover';
     const d = this.save.data;
     const won = this.won;
-    const bonus = won ? 1000 + this.player.level * 10 : 0;
+    const bonus = won ? Math.round((1000 + this.player.level * 10) * this.mode.bonus * this.diff.gold) : 0;
     this.player.gold += bonus;
-    const stats = { time: this.time, level: this.player.level, kills: this.player.kills, bosses: this.bossesKilled, gold: this.player.gold, cls: this.player.cls.id, won, bonus };
+    const stats = { time: this.time, level: this.player.level, kills: this.player.kills, bosses: this.bossesKilled, gold: this.player.gold, cls: this.player.cls.id, won, bonus, difficulty: DIFFICULTIES.indexOf(this.diff) };
+    const before = d.maxDifficulty;
     const records = [];
     if (stats.time > d.bestTime && d.runs > 0) records.push('Nuevo récord de tiempo');
     if (stats.level > d.bestLevel && d.runs > 0) records.push('Nuevo récord de nivel');
     if (stats.time > (d.bestTimeByClass[stats.cls] || 0) && d.runs > 0 && !records.length) records.push(`Mejor tiempo con ${this.player.cls.name}`);
-    this.save.endRun(stats);
+    const b = this.banked;
+    this.save.endRun(b ? { ...stats, total: stats.time, time: stats.time - b.time, gold: stats.gold - b.gold, kills: stats.kills - b.kills, bosses: stats.bosses - b.bosses, continued: true } : stats);
+    this.banked = { time: stats.time, gold: stats.gold, kills: stats.kills, bosses: stats.bosses };
     this.checkAchievements(true);
-    this.ui.showGameOver(stats, this.damageByPower, records, won);
+    this.ui.showGameOver(stats, this.damageByPower, records, won, this.newRewards.map(rewardText).concat(d.maxDifficulty > before ? [`Dificultad ${DIFFICULTIES[d.maxDifficulty].name}`] : []));
     this.audio.play(won ? 'victory' : records.length ? 'record' : 'select');
     this.audio.setIntensity(0);
     this.audio.startMusic('menu');
+  }
+
+  // Después de ganar: la misma partida sigue sin fin, cada vez más difícil. Lo ganado ya quedó guardado.
+  continueEndless() {
+    if (this.state !== 'gameover' || !this.won) return;
+    this.won = false; this.endless = true;
+    this.newRewards = [];
+    const p = this.player;
+    p.hp = p.stats.maxHp; p.invuln = 3;
+    this.enemyShots = []; this.hazards = [];
+    this.canvas.classList.remove('dying');
+    this.state = 'playing';
+    this.ui.showHud();
+    this.ui.announce('Sin fin', '#ce93d8', 3, '🌌');
+    this.audio.startMusic('game');
   }
 
   buyUpgrade(id) {
@@ -222,14 +268,15 @@ class Game {
     const p = this.player;
     return {
       time: this.time, kills: p.kills, bosses: this.bossesKilled, level: p.level, items: p.items.length, elements: p.elements.size,
-      synergies: p.evolved.length, tripleSynergies: this.tripleSynergies, evolutions: p.evolutionsDone, won: this.won,
+      synergies: p.evolved.length, tripleSynergies: this.tripleSynergies, evolutions: p.evolutionsDone, won: this.won, endless: this.endless ? this.time - this.wonAt : 0, difficulty: DIFFICULTIES.indexOf(this.diff),
+      altars: this.altarsDone, missions: this.missionsDone, challenges: this.challengesDone,
       map: this.map ? this.map.def.id : null, noDamageTime: p.noDamageTime,
     };
   }
 
   checkAchievements(silentSave = false) {
     const d = this.save.data;
-    const run = this.player && this.map ? this.runSnapshot() : { time: 0, kills: 0, bosses: 0, level: 0, items: 0, elements: 0, synergies: 0, tripleSynergies: 0, evolutions: 0, won: false, map: null, noDamageTime: 0 };
+    const run = this.player && this.map ? this.runSnapshot() : { time: 0, kills: 0, bosses: 0, level: 0, items: 0, elements: 0, synergies: 0, tripleSynergies: 0, evolutions: 0, endless: 0, altars: 0, missions: 0, challenges: 0, won: false, map: null, noDamageTime: 0 };
     let any = false;
     for (const a of ACHIEVEMENTS) {
       if (d.achievements[a.id]) continue;
@@ -238,6 +285,7 @@ class Game {
       if (!ok) continue;
       d.achievements[a.id] = Date.now();
       any = true;
+      if (this.newRewards) this.newRewards.push(a);
       this.ui.announce(`Logro: ${a.name}`, '#ffd54f', 3, '🏆');
       this.audio.play('achievement');
     }
@@ -256,9 +304,26 @@ class Game {
     this.offerLevelUp();
   }
 
+  retry() { const r = this.runCfg; this.startRun(r.classId, r.mapId, r.opts); }
+
   offerLevelUp() {
-    const options = generateOptions(this, 3);
-    this.ui.showLevelUp(this.player.level, options, (opt) => this.pickLevelUp(opt));
+    this.options = generateOptions(this, 3);
+    this.ui.showLevelUp(this.player.level, this.options, (opt) => this.pickLevelUp(opt));
+  }
+
+  // Destierra una carta de la oferta actual: no vuelve a salir en la partida y otra ocupa su lugar.
+  // Devuelve la carta nueva (o null si no quedan) o false si no se pudo.
+  banish(i) {
+    const p = this.player, opt = this.options && this.options[i];
+    if ((this.state !== 'levelup' && this.state !== 'chest') || !opt || opt.id == null || p.banishesLeft <= 0) { this.audio.play('denied'); return false; }
+    p.banishesLeft--;
+    this.banished.add(optionKey(opt));
+    const keep = this.options.filter((_, j) => j !== i);
+    const next = (this.state === 'levelup' ? generateOptions(this, keep.length + 1, keep) : generateChestOptions(this, this.chestRarity, keep))[0]
+      || (keep.length ? null : { type: 'gold', amount: 50 });
+    if (next) this.options[i] = next; else this.options.splice(i, 1);
+    this.audio.play('banish');
+    return next;
   }
 
   // Aplica una elección (nivel o cofre) y anuncia sinergias, evoluciones y sinergias de ítems.
@@ -304,11 +369,45 @@ class Game {
     this.ui.hideOverlays();
   }
 
+  // ─── Pozo de los recuerdos ───
+  stashCost(id) { return ITEMS[id] ? CONFIG.stash.cost[ITEMS[id].rarity] : 0; }
+
+  openWell(altar) {
+    if (!this.player.items.length) { this.ui.announce('Todavía no tenés ítems para guardar', '#8fc8ff', 2.5, '🎒'); return; }
+    this.state = 'well'; this.overlayT = 0; this.well = altar;
+    this.audio.play('event');
+    this.ui.showWell(this.player.items, (i) => this.depositItem(i));
+  }
+
+  depositItem(i) {
+    const p = this.player, it = p.items[i], stash = this.save.data.stash;
+    if (this.state !== 'well' || !it) return;
+    if (!stash[it.id] && Object.keys(stash).length >= CONFIG.stash.max) { // lleno: sale el más viejo
+      delete stash[Object.keys(stash).sort((a, b) => stash[a] - stash[b])[0]];
+    }
+    stash[it.id] = Date.now();
+    this.save.data.lastStash = '';
+    this.save.write();
+    p.items.splice(i, 1);
+    p.recomputeStats();
+    p.hp = Math.min(p.hp, p.stats.maxHp);
+    this.wellUsed = true;
+    this.well.dead = true; this.altars = this.altars.filter((a) => a !== this.well);
+    this.audio.play('altar');
+    this.addRing(this.well.x, this.well.y, 10, 200, '#8fc8ff', 0.7);
+    this.ui.announce(`${ITEMS[it.id].name} te espera en el pozo`, '#8fc8ff', 3, '🎒');
+    this.closeWell();
+  }
+
+  closeWell() { this.state = 'playing'; this.ui.hideOverlays(); }
+
   startChest() {
+    this.freezeT = this.slowMoT = 0;
     this.state = 'chest';
     this.overlayT = 0;
     const rarity = this.pendingChests.shift();
-    const options = generateChestOptions(this, rarity);
+    const options = this.options = generateChestOptions(this, rarity);
+    this.chestRarity = rarity;
     const bonus = chestBonus(rarity);
     this.ui.showChest(rarity, options, bonus, (opt) => {
       this.afterPick(opt);
@@ -333,7 +432,7 @@ class Game {
 
   addText(x, y, text, color = '#fff', size = 13) {
     if (this.texts.length >= CONFIG.limits.maxTexts) this.texts.shift();
-    this.texts.push({ x, y, text, color, size, t: 0, life: 0.75 });
+    this.texts.push({ x, y, text, color, size: size * this.settings.textScale, t: 0, life: 0.75 });
   }
 
   addEffect(ef) {
@@ -410,12 +509,13 @@ class Game {
       }
     }
     this.input.pollGamepad();
-    if (this.input.wasPressed('Escape')) {
+    if (this.input.wasPressed('Escape') || this.input.did('pause')) {
       if (this.state === 'playing') this.pause();
       else if (this.state === 'paused') this.resume();
+      else if (this.state === 'well') this.closeWell();
     }
     this.handleShortcuts();
-    if (this.state === 'playing') this.update(dt);
+    if (this.state === 'playing') this.update(this.impactTime(dt));
     else if (this.state === 'dying') this.updateDying(dt);
     render(this);
     if (this.map && this.player && this.state !== 'menu') this.ui.updateHud(this);
@@ -424,20 +524,39 @@ class Game {
     requestAnimationFrame((t) => this.loop(t));
   }
 
+  // Peso de los golpes grandes: el tiempo se frena un instante (élites) o pasa en cámara lenta (jefes).
+  impact(freeze, slowMo = 0) {
+    if (!this.settings.hitStop) return;
+    this.freezeT = Math.max(this.freezeT, freeze);
+    this.slowMoT = Math.max(this.slowMoT, slowMo);
+  }
+  impactTime(dt) {
+    if (this.freezeT > 0) { this.freezeT -= dt; return dt * 0.04; }
+    if (this.slowMoT > 0) { this.slowMoT -= dt; return dt * 0.35; }
+    return dt;
+  }
+
   // Atajos: 1/2/3/4 elige carta, R reroll, X saltar, Espacio habilidad (solo en juego), Enter reintenta.
   // Espacio ya no salta la subida de nivel: se usaba para la habilidad y se perdían niveles sin querer.
   // Además, las cartas ignoran el teclado durante un instante después de aparecer.
   handleShortcuts() {
     const inp = this.input;
-    if ((this.state === 'levelup' || this.state === 'chest') && this.overlayT < 0.35) return;
+    if ((this.state === 'levelup' || this.state === 'chest' || this.state === 'well') && this.overlayT < 0.35) return;
     if (this.state === 'playing') {
-      if (inp.wasPressed('Space') || inp.wasPressed('GamepadA')) this.player.useSkill();
+      if (inp.did('skill') || inp.wasPressed('Skill') || inp.wasPressed('GamepadA')) this.player.useSkill();
     } else if (this.state === 'levelup') {
       const cards = document.querySelectorAll('#levelup-cards .card');
       for (let i = 0; i < 3; i++) if (inp.wasPressed(`Digit${i + 1}`) && cards[i]) cards[i].click();
-      if (inp.wasPressed('KeyR')) this.rerollLevelUp();
-      if (inp.wasPressed('KeyX')) this.skipLevelUp();
+      if (inp.did('reroll')) this.rerollLevelUp();
+      if (inp.did('skip')) this.skipLevelUp();
+      if (inp.did('banish')) this.ui.toggleBanish();
+    } else if (this.state === 'well') {
+      const cards = document.querySelectorAll('#well-items .card');
+      for (let i = 0; i < 9; i++) if (inp.wasPressed(`Digit${i + 1}`) && cards[i]) cards[i].click();
+    } else if (this.state === 'chest' && this.ui.chestOpening) {
+      if (inp.did('skill') || inp.wasPressed('Enter') || inp.wasPressed('GamepadA') || [1, 2, 3, 4].some((n) => inp.wasPressed(`Digit${n}`))) this.ui.skipChestAnim();
     } else if (this.state === 'chest') {
+      if (inp.did('banish')) this.ui.toggleBanish();
       const cards = document.querySelectorAll('#chest-rewards .card');
       for (let i = 0; i < 4; i++) if (inp.wasPressed(`Digit${i + 1}`) && cards[i]) cards[i].click();
     } else if (this.state === 'gameover') {
@@ -473,6 +592,9 @@ class Game {
     updateSpawner(this, dt);
     updateOrbSpawner(this, dt);
     updateEvents(this, dt);
+    updatePlaces(this);
+    updateAltars(this, dt);
+    if (this.state !== 'playing') return; // se abrió el pozo
     updateEnemies(this, dt);
     if (this.state !== 'playing') return;
     updateHazards(this, dt);

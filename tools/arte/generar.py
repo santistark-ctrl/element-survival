@@ -6,7 +6,7 @@
 """
 import json, os, re, sys
 from multiprocessing import Pool
-import personajes, enemigos, jefes, poderes as po, objetos, suelos, iconos
+import personajes, enemigos, jefes, poderes as po, objetos, suelos, lugares, iconos
 from motor import guardar
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); SAL = os.path.join(RAIZ, 'assets')
@@ -24,7 +24,7 @@ DISPAROS = {
 
 def tareas():
     out = [('player', i) for i in personajes.CLASES] + [('enemies', i) for i in enemigos.E_] + [('bosses', i) for i in jefes.J_]
-    return out + [('powers', i) for i in po.G_] + [('shots', i) for i in DISPAROS] + list(objetos.O_) + [('tiles', i) for i in suelos.T_] + [('decor', i) for i in suelos.D_] + [('icons', 'iconos')]
+    return out + [('powers', i) for i in po.G_] + [('shots', i) for i in DISPAROS] + list(objetos.O_) + [('tiles', i) for i in suelos.T_] + [('decor', i) for i in suelos.D_] + [('places', i) for i in lugares.L_] + [('icons', 'iconos')]
 
 
 def uno(t):
@@ -36,7 +36,8 @@ def uno(t):
     elif cat == 'enemies': filas, m = enemigos.generar(id, TAM)
     elif cat == 'bosses': filas, m = jefes.generar(id, TAM)
     elif cat == 'shots': filas, m = po.generar_disparo(DISPAROS[id], id)
-    elif cat in ('orbs', 'ui', 'chests'): filas, m = objetos.generar(cat, id)
+    elif cat in ('orbs', 'ui', 'chests', 'altars'): filas, m = objetos.generar(cat, id)
+    elif cat == 'places': filas, m = lugares.generar(id)
     elif cat in ('tiles', 'decor'): filas, m = suelos.generar(cat, id)
     else: filas, m = po.generar(id)
     os.makedirs(os.path.join(SAL, cat), exist_ok=True); f = f'{cat}/{id}.png'
@@ -49,7 +50,7 @@ if __name__ == '__main__':
     ruta = os.path.join(SAL, 'manifest.json'); man = json.load(open(ruta)); ids = sys.argv[1:]
     ts = [t for t in tareas() if not ids or t[1] in ids or t[0] in ids]
     if not ids:
-        for c in ('player', 'enemies', 'bosses', 'powers', 'shots', 'orbs', 'ui', 'chests', 'tiles', 'decor', 'icons'): man[c] = {}
+        for c in ('player', 'enemies', 'bosses', 'powers', 'shots', 'orbs', 'ui', 'chests', 'altars', 'tiles', 'decor', 'places', 'icons'): man[c] = {}
     with Pool(max(1, min(3, os.cpu_count() or 1))) as p:
         for cat, id, m in p.imap(uno, ts): man.setdefault(cat, {})[id] = m
     num = lambda o: int(o) if hasattr(o, 'item') else str(o)

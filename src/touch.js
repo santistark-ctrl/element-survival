@@ -7,11 +7,12 @@ export function setupTouch(game) {
   const knob = document.getElementById('joy-knob');
   const pauseBtn = document.getElementById('touch-pause');
   layer.classList.remove('hidden');
+  document.body.classList.add('touch'); // el HUD se acomoda para no quedar debajo de los botones
   pauseBtn.classList.remove('hidden');
   pauseBtn.addEventListener('touchstart', (e) => { e.preventDefault(); if (game.state === 'playing') game.pause(); else if (game.state === 'paused') game.resume(); }, { passive: false });
   const skillBtn = document.getElementById('touch-skill');
   skillBtn.classList.remove('hidden');
-  skillBtn.addEventListener('touchstart', (e) => { e.preventDefault(); input.pressed.add('Space'); }, { passive: false });
+  skillBtn.addEventListener('touchstart', (e) => { e.preventDefault(); input.pressed.add('Skill'); }, { passive: false });
 
   const R = 55;
   let id = null, ox = 0, oy = 0;

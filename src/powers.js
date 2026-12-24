@@ -1,4 +1,5 @@
 import { ELEMENTS, ELEMENT_INTERACTIONS, familyOf } from './data/elements.js';
+import { CONFIG } from './config.js';
 import { ITEMS } from './data/items.js';
 import { rand, dist2, shuffle } from './utils.js';
 import { damageEnemy, applyStatus } from './enemies.js';
@@ -105,6 +106,11 @@ export class PowerInstance {
     if (familyOf(this.def.element) === p.cls.element) {
       s.damage *= 1 + p.cls.bonus.damage;
       if (s.cooldown != null) s.cooldown *= p.cls.bonus.cooldown;
+    }
+    const bl = p.blessings[familyOf(this.def.element)];
+    if (bl) {
+      s.damage *= 1 + CONFIG.altars.blessDamage * bl;
+      for (const k of ['radius', 'size', 'width', 'blast']) if (s[k]) s[k] *= 1 + CONFIG.altars.blessArea * bl;
     }
     for (const it of p.items) { const d = ITEMS[it.id]; if (d.powerMod) d.powerMod(s, this.def, it.level); }
     for (const sy of p.itemSynergies || []) if (sy.powerMod) sy.powerMod(s, this.def);
