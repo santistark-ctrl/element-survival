@@ -40,7 +40,7 @@
       </div>
       <div id="announce"></div>
       <div id="event-badge" class="hidden"></div>
-      <div id="skill-hud" class="hidden"><div class="sk-ring"><span class="sk-icon"></span></div><span class="sk-name"></span><span class="sk-key">Espacio</span></div>
+      <div id="skill-hud" class="hidden"><div class="sk-ring"><span class="sk-icon"></span></div><span class="sk-name"></span><span class="sk-key" data-key="skill">Espacio</span></div>
     </div>
     <button id="touch-skill" class="hidden"><i class="ico" data-i="luz">✨</i></button>
 
@@ -60,7 +60,7 @@
           <button id="btn-upgrades" class="btn"><i class="ico" data-i="estrella">⭐</i> Mejoras permanentes</button>
           <button id="btn-achievements" class="btn"><i class="ico" data-i="trofeo">🏆</i> Logros y estadísticas</button>
         </div>
-        <p class="hint">WASD / flechas para moverte · Espacio habilidad · 1-3 elegir carta · R reroll · B desterrar · X saltar · ESC pausa · los ataques son automáticos</p>
+        <p class="hint">Flechas o <kbd data-key="up">W</kbd><kbd data-key="left">A</kbd><kbd data-key="down">S</kbd><kbd data-key="right">D</kbd> para moverte · <kbd data-key="skill">Espacio</kbd> habilidad · <kbd>ESC</kbd> pausa · los ataques son automáticos</p>
       </div>
     </div>
 
@@ -69,7 +69,7 @@
       <div class="panel wide howto-panel">
         <h2 class="glow-title">Cómo jugar</h2>
         <div class="howto-grid">
-          <section><h3><i class="ico" data-i="mando">🎮</i> Controles</h3><p><kbd>WASD</kbd> / flechas para moverte. Los ataques son automáticos.</p><p><kbd>Espacio</kbd> usa la habilidad de tu clase. <kbd>ESC</kbd> pausa.</p><p>Al subir de nivel: <kbd>1</kbd>-<kbd>3</kbd> elegís carta, <kbd>R</kbd> cambia las cartas, <kbd>X</kbd> salta y te da oro, <kbd>B</kbd> destierra una carta para que no vuelva a salir en la partida.</p></section>
+          <section><h3><i class="ico" data-i="mando">🎮</i> Controles</h3><p><kbd data-key="up">W</kbd><kbd data-key="left">A</kbd><kbd data-key="down">S</kbd><kbd data-key="right">D</kbd> o flechas para moverte. Los ataques son automáticos.</p><p><kbd data-key="skill">Espacio</kbd> usa la habilidad de tu clase. <kbd>ESC</kbd> pausa.</p><p>Al subir de nivel: <kbd>1</kbd>-<kbd>3</kbd> elegís carta, <kbd data-key="reroll">R</kbd> cambia las cartas, <kbd data-key="skip">X</kbd> salta y te da oro, <kbd data-key="banish">B</kbd> destierra una carta para que no vuelva a salir en la partida.</p></section>
           <section><h3><i class="ico" data-i="luz">✨</i> Poderes y elementos</h3><p>Cada nivel te ofrece poderes nuevos, mejoras de poderes o estadísticas. Hay 7 elementos base y 10 subelementos.</p><p>Con dos o tres poderes a nivel 3 o más que combinen, se desbloquea una <b>sinergia</b>: un poder evolucionado que no ocupa espacio.</p></section>
           <section><h3><i class="ico" data-i="cofre">🎁</i> Cofres e ítems</h3><p>Los ítems solo salen de cofres (los sueltan élites y jefes). Hay 7 rarezas.</p><p>Un poder al máximo más el ítem correcto se transforma en su <b>definitivo</b>. Algunos ítems combinados dan sinergias extra.</p></section>
           <section><h3><i class="ico" data-i="jefe">👹</i> Hordas y jefes</h3><p>Cada 5 minutos llega una horda. Cada 6 minutos aparece un jefe, y si tardás más de 75 segundos en vencerlo, <b>entra en furia</b>: más rápido, más daño y disparos en anillo.</p><p>A los 30 minutos llega el jefe final.</p></section>
@@ -120,22 +120,44 @@
 
     <!-- Opciones -->
     <div id="options" class="overlay hidden">
-      <div class="panel">
+      <div class="panel options-panel">
         <h2>Opciones</h2>
-        <div class="opt-row"><label for="opt-master">Volumen general</label><input id="opt-master" type="range" min="0" max="1" step="0.05" /><span id="opt-master-val"></span></div>
-        <div class="opt-row"><label for="opt-music">Música</label><input id="opt-music" type="range" min="0" max="1" step="0.05" /><span id="opt-music-val"></span></div>
-        <div class="opt-row"><label for="opt-sfx">Efectos</label><input id="opt-sfx" type="range" min="0" max="1" step="0.05" /><span id="opt-sfx-val"></span></div>
-        <div class="opt-row"><label for="opt-fx">Opacidad de tus poderes</label><input id="opt-fx" type="range" min="0.2" max="1" step="0.05" /><span id="opt-fx-val"></span></div>
-        <div class="opt-row"><label for="opt-dmg">Números de daño</label><input id="opt-dmg" type="checkbox" /><span></span></div>
-        <div class="opt-row"><label for="opt-shake">Vibración de pantalla</label><input id="opt-shake" type="checkbox" /><span></span></div>
-        <div class="opt-row"><label for="opt-fps">Mostrar FPS</label><input id="opt-fps" type="checkbox" /><span></span></div>
-        <div class="opt-row"><label for="opt-pixel">Modo píxel (retro)</label><input id="opt-pixel" type="checkbox" /><span></span></div>
-        <div class="opt-row"><label for="opt-light">Iluminación dinámica</label><input id="opt-light" type="checkbox" /><span></span></div>
-        <div class="opt-row"><label for="opt-bloom">Resplandor (bloom)</label><input id="opt-bloom" type="checkbox" /><span></span></div>
-        <div class="row">
-          <button id="btn-test-sound" class="btn">Probar sonido</button>
-          <button id="btn-options-back" class="btn primary">Volver</button>
+        <div id="opt-tabs" class="tabs">
+          <button class="tab active" data-tab="pantalla">Pantalla</button>
+          <button class="tab" data-tab="sonido">Sonido</button>
+          <button class="tab" data-tab="controles">Controles</button>
+          <button class="tab" data-tab="partida">Partida</button>
         </div>
+        <div class="opt-page" data-page="pantalla">
+          <div class="opt-row"><label for="opt-fx">Opacidad de tus poderes</label><input id="opt-fx" type="range" min="0.2" max="1" step="0.05" /><span id="opt-fx-val"></span></div>
+          <div class="opt-row"><label for="opt-text">Tamaño del texto</label><input id="opt-text" type="range" min="0.8" max="1.5" step="0.05" /><span id="opt-text-val"></span></div>
+          <div class="opt-row"><label for="opt-dmg">Números de daño</label><input id="opt-dmg" type="checkbox" /><span></span></div>
+          <div class="opt-row"><label for="opt-shake">Vibración de pantalla</label><input id="opt-shake" type="checkbox" /><span></span></div>
+          <div class="opt-row"><label for="opt-light">Iluminación dinámica</label><input id="opt-light" type="checkbox" /><span></span></div>
+          <div class="opt-row"><label for="opt-bloom">Resplandor (bloom)</label><input id="opt-bloom" type="checkbox" /><span></span></div>
+          <div class="opt-row"><label for="opt-pixel">Modo píxel (retro)</label><input id="opt-pixel" type="checkbox" /><span></span></div>
+          <div class="opt-row"><label for="opt-fps">Mostrar FPS</label><input id="opt-fps" type="checkbox" /><span></span></div>
+        </div>
+        <div class="opt-page hidden" data-page="sonido">
+          <div class="opt-row"><label for="opt-master">Volumen general</label><input id="opt-master" type="range" min="0" max="1" step="0.05" /><span id="opt-master-val"></span></div>
+          <div class="opt-row"><label for="opt-music">Música</label><input id="opt-music" type="range" min="0" max="1" step="0.05" /><span id="opt-music-val"></span></div>
+          <div class="opt-row"><label for="opt-sfx">Efectos</label><input id="opt-sfx" type="range" min="0" max="1" step="0.05" /><span id="opt-sfx-val"></span></div>
+          <div class="row"><button id="btn-test-sound" class="btn">Probar sonido</button></div>
+        </div>
+        <div class="opt-page hidden" data-page="controles">
+          <p class="hint">Tocá una tecla para cambiarla. Las flechas y ESC funcionan siempre. Con mando: stick para moverte, A habilidad, Start pausa.</p>
+          <div id="key-list" class="key-list"></div>
+          <div class="row"><button id="btn-keys-reset" class="btn">Volver a las teclas originales</button></div>
+        </div>
+        <div class="opt-page hidden" data-page="partida">
+          <div class="opt-row"><label for="opt-ehp">Vida de los enemigos</label><input id="opt-ehp" type="range" min="0.5" max="2" step="0.05" /><span id="opt-ehp-val"></span></div>
+          <div class="opt-row"><label for="opt-edmg">Daño de los enemigos</label><input id="opt-edmg" type="range" min="0.5" max="2" step="0.05" /><span id="opt-edmg-val"></span></div>
+          <div class="opt-row"><label for="opt-espd">Velocidad de los enemigos</label><input id="opt-espd" type="range" min="0.5" max="1.5" step="0.05" /><span id="opt-espd-val"></span></div>
+          <p class="hint">La vida nueva se aplica a los enemigos que aparezcan desde ahora.</p>
+          <div class="row"><button id="btn-export" class="btn">Exportar partida</button><button id="btn-import" class="btn">Importar partida</button><input id="import-file" type="file" accept=".json,application/json" class="hidden" /></div>
+          <p id="save-msg" class="hint">Exportar guarda un archivo con tu oro, mejoras, logros y opciones para llevarlo a otro navegador.</p>
+        </div>
+        <div class="row"><button id="btn-options-back" class="btn primary">Volver</button></div>
       </div>
     </div>
 

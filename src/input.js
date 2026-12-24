@@ -1,6 +1,7 @@
 // Entrada: teclado, gamepad (stick izquierdo) y joystick táctil.
 export class Input {
-  constructor() {
+  constructor(map) {
+    this.map = map; // acción -> tecla (ver keys.js)
     this.keys = new Set();
     this.pressed = new Set();
     this.touch = { x: 0, y: 0, active: false };
@@ -8,7 +9,7 @@ export class Input {
     window.addEventListener('keydown', (e) => {
       if (!this.keys.has(e.code)) this.pressed.add(e.code);
       this.keys.add(e.code);
-      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+      if ((['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code) || e.code === this.map.skill) && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) e.preventDefault();
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
     window.addEventListener('blur', () => this.keys.clear());
@@ -38,10 +39,11 @@ export class Input {
 
   axis() {
     let x = 0, y = 0;
-    if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) x -= 1;
-    if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) x += 1;
-    if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) y -= 1;
-    if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) y += 1;
+    const k = this.map;
+    if (this.keys.has(k.left) || this.keys.has('ArrowLeft')) x -= 1;
+    if (this.keys.has(k.right) || this.keys.has('ArrowRight')) x += 1;
+    if (this.keys.has(k.up) || this.keys.has('ArrowUp')) y -= 1;
+    if (this.keys.has(k.down) || this.keys.has('ArrowDown')) y += 1;
     if (!x && !y && this.pad && (this.pad.x || this.pad.y)) { x = this.pad.x; y = this.pad.y; }
     if (!x && !y && this.touch.active) { x = this.touch.x; y = this.touch.y; }
     const l = Math.hypot(x, y);
@@ -49,6 +51,7 @@ export class Input {
     return l > 0.05 ? { x, y } : { x: 0, y: 0 };
   }
 
+  did(action) { return this.pressed.has(this.map[action]); }
   wasPressed(code) { return this.pressed.has(code); }
   endFrame() { this.pressed.clear(); }
 }

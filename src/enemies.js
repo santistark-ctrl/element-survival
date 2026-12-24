@@ -351,7 +351,7 @@ export function updateEnemies(game, dt) {
       game.addRing(e.x, e.y, e.size, e.size * 4, '#ff1744', 0.7);
     }
 
-    let sp = e.speed * ev.enemySpeed;
+    let sp = e.speed * ev.enemySpeed * game.settings.enemySpeed;
     if (st.slow) sp *= st.slow.factor;
     if (slowAura && d < 260) sp *= 1 - slowAura;
     if (st.stun) sp = 0;

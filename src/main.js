@@ -28,8 +28,8 @@ class Game {
   constructor() {
     this.canvas = document.getElementById('canvas');
     this.ctx = this.canvas.getContext('2d');
-    this.input = new Input();
     this.save = new Save();
+    this.input = new Input(this.save.data.keys);
     this.settings = this.save.data.settings;
     this.audio = new GameAudio(this.settings);
     this.particles = new Particles(CONFIG.limits.maxParticles);
@@ -60,6 +60,7 @@ class Game {
   }
 
   resize() {
+    document.documentElement.style.setProperty('--fs', this.settings.textScale);
     const s = this.settings.pixel ? 0.5 : 1;
     this.canvas.width = Math.round(window.innerWidth * s);
     this.canvas.height = Math.round(window.innerHeight * s);
@@ -120,7 +121,7 @@ class Game {
     const m = this.time / 60;
     const curse = this.player ? this.player.stats.curse : 0;
     const md = this.map ? this.map.def : {};
-    const cm = 1 + curse * 0.5;
+    const cm = (1 + curse * 0.5) * this.settings.enemyHp;
     // Los jefes escalan en línea recta: con la curva de los enemigos comunes el jefe final
     // llegaba con más de 120.000 de vida y era casi imposible de matar.
     return {
@@ -354,7 +355,7 @@ class Game {
 
   addText(x, y, text, color = '#fff', size = 13) {
     if (this.texts.length >= CONFIG.limits.maxTexts) this.texts.shift();
-    this.texts.push({ x, y, text, color, size, t: 0, life: 0.75 });
+    this.texts.push({ x, y, text, color, size: size * this.settings.textScale, t: 0, life: 0.75 });
   }
 
   addEffect(ef) {
@@ -431,7 +432,7 @@ class Game {
       }
     }
     this.input.pollGamepad();
-    if (this.input.wasPressed('Escape')) {
+    if (this.input.wasPressed('Escape') || this.input.did('pause')) {
       if (this.state === 'playing') this.pause();
       else if (this.state === 'paused') this.resume();
     }
@@ -452,15 +453,15 @@ class Game {
     const inp = this.input;
     if ((this.state === 'levelup' || this.state === 'chest') && this.overlayT < 0.35) return;
     if (this.state === 'playing') {
-      if (inp.wasPressed('Space') || inp.wasPressed('GamepadA')) this.player.useSkill();
+      if (inp.did('skill') || inp.wasPressed('Skill') || inp.wasPressed('GamepadA')) this.player.useSkill();
     } else if (this.state === 'levelup') {
       const cards = document.querySelectorAll('#levelup-cards .card');
       for (let i = 0; i < 3; i++) if (inp.wasPressed(`Digit${i + 1}`) && cards[i]) cards[i].click();
-      if (inp.wasPressed('KeyR')) this.rerollLevelUp();
-      if (inp.wasPressed('KeyX')) this.skipLevelUp();
-      if (inp.wasPressed('KeyB')) this.ui.toggleBanish();
+      if (inp.did('reroll')) this.rerollLevelUp();
+      if (inp.did('skip')) this.skipLevelUp();
+      if (inp.did('banish')) this.ui.toggleBanish();
     } else if (this.state === 'chest') {
-      if (inp.wasPressed('KeyB')) this.ui.toggleBanish();
+      if (inp.did('banish')) this.ui.toggleBanish();
       const cards = document.querySelectorAll('#chest-rewards .card');
       for (let i = 0; i < 4; i++) if (inp.wasPressed(`Digit${i + 1}`) && cards[i]) cards[i].click();
     } else if (this.state === 'gameover') {

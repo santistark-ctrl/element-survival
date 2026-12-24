@@ -141,6 +141,7 @@ export class Player {
     if (this.invuln > 0 || this.dashT > 0 || this.hp <= 0) return;
     // La armadura resta daño plano, pero siempre pasa al menos el 30% del golpe
     // (antes, apilando armadura, casi todo hacía 1 de daño).
+    d *= this.game.settings.enemyDmg;
     const dmg = Math.max(1, d * ARMOR_MIN_TAKEN, d - this.stats.armor);
     this.hp -= dmg;
     this.invuln = CONFIG.player.invulnAfterHit;

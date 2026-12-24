@@ -18,6 +18,7 @@ import { fmtTime, fmtNum } from './utils.js';
 import { drawSilhouette } from './character.js';
 import { ASSETS } from './assets.js';
 import { icon, itemIcon } from './icons.js';
+import { DEFAULT_KEYS, KEY_ACTIONS, RESERVED_KEYS, keyName } from './keys.js';
 
 const OVERLAYS = ['menu', 'howto', 'classselect', 'options', 'levelup', 'chest', 'pause', 'gameover', 'compendium', 'upgrades', 'achievements'];
 
@@ -96,9 +97,13 @@ export class UI {
       else { el.value = st[key]; el.oninput = () => { st[key] = parseFloat(el.value); game.onSettingsChanged(); this.$(id + '-val').textContent = `${Math.round(st[key] * 100)}%`; }; this.$(id + '-val').textContent = `${Math.round(st[key] * 100)}%`; }
     };
     bind('opt-master', 'master'); bind('opt-music', 'music'); bind('opt-sfx', 'sfx');
-    bind('opt-fx', 'fxOpacity');
+    bind('opt-fx', 'fxOpacity'); bind('opt-text', 'textScale');
+    bind('opt-ehp', 'enemyHp'); bind('opt-edmg', 'enemyDmg'); bind('opt-espd', 'enemySpeed');
     bind('opt-dmg', 'damageNumbers', true); bind('opt-shake', 'screenShake', true); bind('opt-fps', 'showFps', true); bind('opt-pixel', 'pixel', true); bind('opt-light', 'lighting', true); bind('opt-bloom', 'bloom', true);
     this.$('btn-test-sound').onclick = () => game.audio.play('levelup');
+    for (const tab of this.$('opt-tabs').children) tab.onclick = () => { this.showOptTab(tab.dataset.tab); game.audio.play('select'); };
+    this.setupKeys();
+    this.setupSaveFile();
 
     this.$('game-title').textContent = CONFIG.gameName;
     document.title = CONFIG.gameName;
@@ -230,7 +235,70 @@ export class UI {
   }
 
   showOptions(back) { this.optionsBack = back; this.showOnly('options'); }
+  showOptTab(id) {
+    for (const t of this.$('opt-tabs').children) t.classList.toggle('active', t.dataset.tab === id);
+    for (const p of document.querySelectorAll('.opt-page')) p.classList.toggle('hidden', p.dataset.page !== id);
+  }
+
+  // ─── Teclas ───
+  setupKeys() {
+    const keys = this.game.save.data.keys;
+    this.capturing = null;
+    const box = this.$('key-list');
+    const draw = () => {
+      box.innerHTML = KEY_ACTIONS.map(([id, name]) => `<div class="key-row"><span>${name}</span><button class="chip ${this.capturing === id ? 'active' : ''}" data-id="${id}">${this.capturing === id ? 'Presioná una tecla' : keyName(keys[id])}</button></div>`).join('');
+      for (const b of box.querySelectorAll('button')) b.onclick = () => { this.capturing = this.capturing === b.dataset.id ? null : b.dataset.id; draw(); };
+      for (const k of document.querySelectorAll('[data-key]')) k.textContent = keyName(keys[k.dataset.key]);
+    };
+    // en captura: la tecla elegida no llega al juego
+    window.addEventListener('keydown', (e) => {
+      if (!this.capturing) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (e.code === 'Escape') { this.capturing = null; draw(); return; }
+      if (!e.code || RESERVED_KEYS.has(e.code)) { this.game.audio.play('denied'); return; }
+      const other = Object.keys(keys).find((k) => keys[k] === e.code && k !== this.capturing);
+      if (other) keys[other] = keys[this.capturing]; // si ya la usaba otra acción, se intercambian
+      keys[this.capturing] = e.code;
+      this.capturing = null;
+      this.game.save.write(); this.game.audio.play('select');
+      draw();
+    }, true);
+    this.$('btn-keys-reset').onclick = () => { Object.assign(keys, DEFAULT_KEYS); this.capturing = null; this.game.save.write(); this.game.audio.play('select'); draw(); };
+    this.stopCapture = () => { if (this.capturing) { this.capturing = null; draw(); } };
+    draw();
+  }
+
+  // ─── Exportar e importar la partida ───
+  setupSaveFile() {
+    const msg = (t) => { this.$('save-msg').textContent = t; };
+    const file = this.$('import-file'), btn = this.$('btn-import');
+    let pending = null;
+    const reset = () => { pending = null; btn.textContent = 'Importar partida'; btn.classList.remove('danger'); file.value = ''; };
+    this.$('btn-export').onclick = () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([this.game.save.export()], { type: 'application/json' }));
+      a.download = 'element-survival-partida.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      msg('Partida exportada: guardá ese archivo para importarlo después.');
+    };
+    btn.onclick = () => {
+      if (!pending) { file.click(); return; }
+      this.game.save.data = pending; // para que nada vuelva a escribir lo viejo antes de recargar
+      if (this.game.save.replace(pending)) location.reload(); else { msg('El navegador no deja guardar datos.'); reset(); }
+    };
+    file.onchange = async () => {
+      const f = file.files[0];
+      if (!f) return;
+      const data = this.game.save.parse(await f.text());
+      if (!data) { this.game.audio.play('denied'); msg('Ese archivo no es una partida de Element Survival.'); reset(); return; }
+      pending = data;
+      btn.textContent = 'Sí, reemplazar mi progreso'; btn.classList.add('danger');
+      msg(`Partida con ${data.gold} de oro y ${data.runs} partidas jugadas. Reemplaza todo tu progreso actual.`);
+    };
+  }
   closeOptions() {
+    this.stopCapture();
     this.game.save.write();
     if (this.optionsBack === 'pause') this.showOnly('pause');
     else this.showMenu();
@@ -408,7 +476,7 @@ export class UI {
     const a = this.$('announce');
     a.textContent = text; a.style.color = color;
     if (emoji) a.insertAdjacentHTML('afterbegin', `${icon(emoji)} `);
-    a.style.fontSize = text.length > 22 ? '26px' : text.length > 14 ? '34px' : '42px';
+    a.style.fontSize = `calc(${text.length > 22 ? 26 : text.length > 14 ? 34 : 42}px * var(--fs, 1))`;
     a.classList.remove('show');
     void a.offsetWidth; // reinicia la animación
     a.classList.add('show');
@@ -485,6 +553,8 @@ export class UI {
     this.refreshBanish();
   }
 
+  kbd(action) { return `<kbd>${keyName(this.game.save.data.keys[action])}</kbd>`; }
+
   toggleBanish() {
     if (this.game.player.banishesLeft <= 0) { this.game.audio.play('denied'); return; }
     this.banishing = !this.banishing;
@@ -495,7 +565,7 @@ export class UI {
     if (left <= 0) this.banishing = false;
     for (const id of ['btn-banish', 'btn-banish-chest']) {
       const b = this.$(id);
-      b.innerHTML = this.banishing ? 'Elegí la carta a desterrar' : `Desterrar <kbd>B</kbd> (${left})`;
+      b.innerHTML = this.banishing ? 'Elegí la carta a desterrar' : `Desterrar ${this.kbd('banish')} (${left})`;
       b.disabled = left <= 0;
       b.classList.toggle('danger', !!this.banishing);
     }
@@ -508,9 +578,9 @@ export class UI {
     this.$('levelup-title').textContent = `¡Nivel ${level}!`;
     this.dealCards('levelup-cards', options, onPick);
     const rr = this.$('btn-reroll');
-    rr.textContent = `Reroll (${p.rerollsLeft})`;
+    rr.innerHTML = `Reroll ${this.kbd('reroll')} (${p.rerollsLeft})`;
     rr.disabled = p.rerollsLeft <= 0;
-    this.$('btn-skip').innerHTML = `Saltar <kbd>X</kbd> (+${CONFIG.player.skipGold} oro)`;
+    this.$('btn-skip').innerHTML = `Saltar ${this.kbd('skip')} (+${CONFIG.player.skipGold} oro)`;
     this.showOnly('levelup');
   }
 
@@ -534,7 +604,7 @@ export class UI {
     const elements = [...p.elements].map((id) => `${icon(ELEMENTS[id].icon)} ${ELEMENTS[id].name}`).join(', ');
     const evolved = p.evolved.map((pw) => `${icon(pw.element.icon)} ${pw.def.name}`).join(', ') || '—';
     const itemSyn = p.itemSynergies.map((s) => `${icon('🧩')} ${s.name}`).join(', ') || '—';
-    const skill = p.skill ? `${icon(p.skill.icon, p.skill.id)} ${p.skill.name} <span class="muted">(Espacio, ${p.skill.cd}s)</span>` : '—';
+    const skill = p.skill ? `${icon(p.skill.icon, p.skill.id)} ${p.skill.name} <span class="muted">(${keyName(this.game.save.data.keys.skill)}, ${p.skill.cd}s)</span>` : '—';
     const stats = `Daño ${pct(s.damageMult)} · Área ${pct(s.areaMult)} · Recarga ${pct(s.cooldownMult)} · Velocidad ${pct(s.speedMult)}<br>` +
       `Armadura ${s.armor} · Regen ${s.regen.toFixed(1)}/s · Suerte ${pct(s.luck, true)} · XP ${pct(s.xpMult)} · Maldición ${pct(s.curse, true)}<br>` +
       `Robo de vida ${pct(s.lifesteal, true)} · Revives ${s.revives - p.revivesUsed} · Rerolls ${p.rerollsLeft} · Destierros ${p.banishesLeft}`;
