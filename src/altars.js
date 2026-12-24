@@ -12,6 +12,7 @@ const C = CONFIG.altars;
 export function resetAltars(game) {
   game.altars = [];
   game.nextAltarAt = C.firstAt; game.nextShrineAt = C.challengeFirstAt; game.nextMissionAt = CONFIG.missions.firstAt;
+  game.wellAt = CONFIG.stash.wellAt; game.wellUsed = false;
   game.mission = null; game.missionsDone = 0; game.altarsDone = 0; game.challengesDone = 0; game.orbsPicked = 0; game.elitesKilled = 0;
 }
 
@@ -41,12 +42,19 @@ export function updateAltars(game, dt) {
     if (!game.finalBoss && !game.altars.some((a) => a.kind === 'desafio')) place(game, { kind: 'desafio', element: null, r: C.challengeRadius, need: C.challengeChargeSec, color: '#ff5a6a' });
   }
 
+  // el pozo aparece una vez por partida y espera a que lo uses
+  if (!game.wellUsed && t >= game.wellAt && !game.altars.some((a) => a.kind === 'pozo')) {
+    game.wellAt = t + 60;
+    place(game, { kind: 'pozo', element: null, r: 70, need: 1.2, color: '#8fc8ff' });
+  }
+
   for (const a of game.altars) {
     a.t += dt;
     const d = dist(p.x, p.y, a.x, a.y);
     if (d > C.despawnDist) { a.dead = true; continue; }
     // un desafío no se puede empezar mientras haya otra misión en curso
-    a.blocked = a.kind === 'desafio' && !!game.mission;
+    a.blocked = (a.kind === 'desafio' && !!game.mission) || (a.kind === 'pozo' && a.wait);
+    if (a.wait && d > a.r) a.wait = false;
     a.inside = d < a.r && !a.blocked;
     if (!a.inside) { a.charge = Math.max(0, a.charge - dt * 0.5); continue; }
     a.charge += dt;
@@ -59,6 +67,7 @@ export function updateAltars(game, dt) {
       const an = rand(0, Math.PI * 2);
       game.particles.emit(a.x + Math.cos(an) * a.r, a.y + Math.sin(an) * a.r, 1, { colors: [a.color], speed: 20, life: [0.4, 0.8], size: [2, 3.5], grav: -90, add: true });
     }
+    if (a.kind === 'pozo') { if (a.charge >= a.need) { a.charge = 0; a.wait = true; game.openWell(a); return; } continue; }
     if (a.charge >= a.need) { a.dead = true; if (a.kind === 'elemental') bless(game, a); else startChallenge(game, a); }
   }
   game.altars = game.altars.filter((a) => !a.dead);
@@ -182,7 +191,7 @@ export function drawAltarZones(ctx, game) {
   ctx.globalAlpha = 1;
 }
 
-export const altarSprite = (a) => ASSETS.get('altars', a.kind === 'desafio' ? 'desafio' : a.element);
+export const altarSprite = (a) => ASSETS.get('altars', a.element || a.kind);
 
 export function drawAltars(ctx, game, vis) {
   for (const a of game.altars) {
@@ -199,6 +208,7 @@ export function drawAltars(ctx, game, vis) {
 }
 
 export function altarLabel(a) {
+  if (a.kind === 'pozo') return 'Pozo de los recuerdos: guardá un ítem para otra partida';
   if (a.kind === 'desafio') return a.blocked ? 'Terminá la misión en curso' : 'Desafío: derrotá a los marcados y ganá un cofre';
   return `Altar de ${ELEMENTS[a.element].name}: quedate adentro para cargarlo`;
 }

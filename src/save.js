@@ -16,6 +16,7 @@ const defaults = () => ({
   settings: { ...DEFAULT_SETTINGS },
   keys: { ...DEFAULT_KEYS },
   lastClass: 'fuego', lastMap: 'pradera', lastStarter: {},
+  stash: {}, lastStash: '',  // ítems guardados en el pozo { id: fecha } y el elegido para empezar
   unlockAll: false,          // partidas guardadas antes de los desbloqueos: se quedan con todo abierto
   maxDifficulty: 0, lastDifficulty: 0, lastMode: 'normal', winsByDifficulty: {},
 });

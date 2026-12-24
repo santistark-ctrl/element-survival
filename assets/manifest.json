@@ -260,6 +260,7 @@
     "luz": {"file": "altars/luz.png", "fw": 50, "fh": 53, "ax": 25, "ay": 25, "frames": 8, "fps": 9, "glow": true},
     "oscuridad": {"file": "altars/oscuridad.png", "fw": 50, "fh": 53, "ax": 25, "ay": 25, "frames": 8, "fps": 9, "glow": true},
     "naturaleza": {"file": "altars/naturaleza.png", "fw": 50, "fh": 53, "ax": 25, "ay": 25, "frames": 8, "fps": 9, "glow": true},
-    "desafio": {"file": "altars/desafio.png", "fw": 50, "fh": 58, "ax": 25, "ay": 30, "frames": 8, "fps": 9, "glow": true}
+    "desafio": {"file": "altars/desafio.png", "fw": 50, "fh": 58, "ax": 25, "ay": 30, "frames": 8, "fps": 9, "glow": true},
+    "pozo": {"file": "altars/pozo.png", "fw": 58, "fh": 62, "ax": 29, "ay": 37, "frames": 8, "fps": 9, "glow": true}
   }
 }

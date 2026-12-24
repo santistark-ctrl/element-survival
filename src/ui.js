@@ -24,7 +24,7 @@ import { DIFFICULTIES } from './data/difficulties.js';
 import { missionValue } from './altars.js';
 import { DEFAULT_KEYS, KEY_ACTIONS, RESERVED_KEYS, keyName } from './keys.js';
 
-const OVERLAYS = ['menu', 'howto', 'classselect', 'options', 'levelup', 'chest', 'pause', 'gameover', 'compendium', 'upgrades', 'achievements'];
+const OVERLAYS = ['menu', 'howto', 'classselect', 'options', 'levelup', 'chest', 'well', 'pause', 'gameover', 'compendium', 'upgrades', 'achievements'];
 
 export class UI {
   constructor(game) {
@@ -76,7 +76,7 @@ export class UI {
     for (const tab of this.$('ach-tabs').children) {
       tab.onclick = () => { this.achTab = tab.dataset.tab; this.renderAchievements(); game.audio.play('select'); };
     }
-    click('btn-start', () => game.startRun(this.selectedClass, this.selectedMap, { starter: this.selectedStarter, difficulty: this.selectedDifficulty, mode: game.save.data.lastMode }));
+    click('btn-start', () => game.startRun(this.selectedClass, this.selectedMap, { starter: this.selectedStarter, difficulty: this.selectedDifficulty, mode: game.save.data.lastMode, stash: this.selectedStash }));
     click('btn-class-back', () => this.showMenu());
     click('btn-options-back', () => this.closeOptions());
     click('btn-resume', () => game.resume());
@@ -91,6 +91,7 @@ export class UI {
     click('btn-reroll', () => game.rerollLevelUp());
     click('btn-skip', () => game.skipLevelUp());
     click('btn-banish', () => this.toggleBanish());
+    click('btn-well-leave', () => game.closeWell());
     click('btn-banish-chest', () => this.toggleBanish());
     for (const tab of this.$('compendium-tabs').children) {
       tab.onclick = () => { this.compendiumTab = tab.dataset.tab; this.renderCompendium(); game.audio.play('select'); };
@@ -152,8 +153,18 @@ export class UI {
       { key: 'mode', label: 'Duración', value: MODES[d.lastMode] ? d.lastMode : 'normal', options: MODE_LIST, pick: (id) => { d.lastMode = id; } },
       { key: 'map', label: 'Mapa', value: this.selectedMap, options: MAPS.map((m) => { const req = lockedBy(d, 'map', m.id); return req ? { ...m, lock: req.desc } : m; }), pick: (id) => { this.selectedMap = id; } },
     ];
+    // ítems del pozo (la fila aparece recién cuando hay alguno guardado)
+    const kept = Object.keys(d.stash).filter((id) => ITEMS[id]);
+    this.selectedStash = kept.includes(d.lastStash) && d.gold >= this.game.stashCost(d.lastStash) ? d.lastStash : '';
+    if (kept.length) {
+      rows.push({ key: 'stash', wide: true, label: `Ítem del pozo · tenés ${d.gold} de oro`, value: this.selectedStash, pick: (id) => { d.lastStash = id; },
+        options: [{ id: '', name: 'Ninguno', desc: 'Empezás sin ítems.' }, ...kept.map((id) => {
+          const it = ITEMS[id], cost = this.game.stashCost(id);
+          return { id, name: `${itemIcon(it)} ${it.name} · ${cost}`, desc: `Empezás con ${it.name} (${it.desc(1)}). Cuesta ${cost} de oro cada vez.`, lock: d.gold < cost ? `te faltan ${cost - d.gold} de oro` : null };
+        })] });
+    }
     const box = this.$('run-setup');
-    box.innerHTML = rows.map((r) => `<div class="setup-row" data-key="${r.key}"><div class="setup-label">${r.label}</div><div>
+    box.innerHTML = rows.map((r) => `<div class="setup-row ${r.wide ? 'wide' : ''}" data-key="${r.key}"><div class="setup-label">${r.label}</div><div>
       <div class="chips">${r.options.map((o) => `<button class="chip ${o.id === r.value ? 'active' : ''} ${o.lock ? 'locked' : ''}" data-id="${o.id}" title="${o.lock || ''}">${o.lock ? icon('🔒') + ' ' : ''}${o.name}</button>`).join('')}</div>
       <div class="setup-desc">${(r.options.find((o) => o.id === r.value) || {}).desc || ''}</div></div></div>`).join('');
     for (const r of rows) for (const b of box.querySelectorAll(`[data-key="${r.key}"] .chip`)) {
@@ -621,6 +632,19 @@ export class UI {
     rr.disabled = p.rerollsLeft <= 0;
     this.$('btn-skip').innerHTML = `Saltar ${this.kbd('skip')} (+${CONFIG.player.skipGold} oro)`;
     this.showOnly('levelup');
+  }
+
+  showWell(items, onPick) {
+    const box = this.$('well-items');
+    const full = Object.keys(this.game.save.data.stash).length >= CONFIG.stash.max;
+    this.$('well-note').textContent = full ? `El pozo está lleno (${CONFIG.stash.max}): si guardás uno nuevo, se pierde el más viejo.` : '';
+    box.innerHTML = items.map((it) => {
+      const d = ITEMS[it.id], r = RARITIES[d.rarity];
+      return `<div class="card mini rarity-${d.rarity}" style="--c:${r.color}"><div class="card-head"><div class="card-icon">${itemIcon(d)}</div><div><div class="card-title">${d.name}</div><div class="card-sub">Nivel ${it.level} · recuperarlo cuesta ${this.game.stashCost(it.id)}</div></div></div></div>`;
+    }).join('');
+    const openedAt = performance.now();
+    [...box.children].forEach((el, i) => { el.onclick = () => { if (performance.now() - openedAt > 300) onPick(i); }; el.onmouseenter = () => this.game.audio.play('hover'); });
+    this.showOnly('well');
   }
 
   showChest(rarity, options, bonus, onPick) {

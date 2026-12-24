@@ -11,6 +11,7 @@ import { MAPS } from './data/maps.js';
 import { CLASSES } from './data/classes.js';
 import { starterPowersOfElement } from './data/powers.js';
 import { UPGRADES, upgradeCost } from './data/upgrades.js';
+import { ITEMS } from './data/items.js';
 import { MODES } from './data/modes.js';
 import { DIFFICULTIES } from './data/difficulties.js';
 import { ACHIEVEMENTS } from './data/achievements.js';
@@ -80,7 +81,7 @@ class Game {
   }
 
   // ─── Ciclo de vida de la partida ───
-  // opts: { starter: poder inicial (null = al azar), difficulty: 0 a 4, mode: 'normal' | 'rapida' }
+  // opts: { starter: poder inicial (null = al azar), difficulty: 0 a 4, mode: 'normal' | 'rapida', stash: ítem guardado que se paga }
   startRun(classId, mapId, opts = {}) {
     this.runCfg = { classId, mapId, opts };
     const cls = CLASSES[classId] || CLASSES.fuego;
@@ -111,6 +112,12 @@ class Game {
     this.player = new Player(this, cls);
     const starters = starterPowersOfElement(cls.element);
     this.player.addPower((starters.find((s) => s.id === opts.starter) || starters[Math.floor(Math.random() * starters.length)]).id);
+    // ítem guardado en el pozo: se paga cada vez que se lleva
+    const st = opts.stash, cost = this.stashCost(st);
+    if (st && this.save.data.stash[st] && this.save.data.gold >= cost) {
+      this.save.data.gold -= cost; this.save.write();
+      this.player.addItem(st);
+    }
     this.state = 'playing';
     this.ui.showHud();
     this.ui.announce(`${cls.name}`, cls.look.accent, 2);
@@ -360,6 +367,38 @@ class Game {
     this.ui.hideOverlays();
   }
 
+  // ─── Pozo de los recuerdos ───
+  stashCost(id) { return ITEMS[id] ? CONFIG.stash.cost[ITEMS[id].rarity] : 0; }
+
+  openWell(altar) {
+    if (!this.player.items.length) { this.ui.announce('Todavía no tenés ítems para guardar', '#8fc8ff', 2.5, '🎒'); return; }
+    this.state = 'well'; this.overlayT = 0; this.well = altar;
+    this.audio.play('event');
+    this.ui.showWell(this.player.items, (i) => this.depositItem(i));
+  }
+
+  depositItem(i) {
+    const p = this.player, it = p.items[i], stash = this.save.data.stash;
+    if (this.state !== 'well' || !it) return;
+    if (!stash[it.id] && Object.keys(stash).length >= CONFIG.stash.max) { // lleno: sale el más viejo
+      delete stash[Object.keys(stash).sort((a, b) => stash[a] - stash[b])[0]];
+    }
+    stash[it.id] = Date.now();
+    this.save.data.lastStash = '';
+    this.save.write();
+    p.items.splice(i, 1);
+    p.recomputeStats();
+    p.hp = Math.min(p.hp, p.stats.maxHp);
+    this.wellUsed = true;
+    this.well.dead = true; this.altars = this.altars.filter((a) => a !== this.well);
+    this.audio.play('altar');
+    this.addRing(this.well.x, this.well.y, 10, 200, '#8fc8ff', 0.7);
+    this.ui.announce(`${ITEMS[it.id].name} te espera en el pozo`, '#8fc8ff', 3, '🎒');
+    this.closeWell();
+  }
+
+  closeWell() { this.state = 'playing'; this.ui.hideOverlays(); }
+
   startChest() {
     this.state = 'chest';
     this.overlayT = 0;
@@ -470,6 +509,7 @@ class Game {
     if (this.input.wasPressed('Escape') || this.input.did('pause')) {
       if (this.state === 'playing') this.pause();
       else if (this.state === 'paused') this.resume();
+      else if (this.state === 'well') this.closeWell();
     }
     this.handleShortcuts();
     if (this.state === 'playing') this.update(dt);
@@ -486,7 +526,7 @@ class Game {
   // Además, las cartas ignoran el teclado durante un instante después de aparecer.
   handleShortcuts() {
     const inp = this.input;
-    if ((this.state === 'levelup' || this.state === 'chest') && this.overlayT < 0.35) return;
+    if ((this.state === 'levelup' || this.state === 'chest' || this.state === 'well') && this.overlayT < 0.35) return;
     if (this.state === 'playing') {
       if (inp.did('skill') || inp.wasPressed('Skill') || inp.wasPressed('GamepadA')) this.player.useSkill();
     } else if (this.state === 'levelup') {
@@ -495,6 +535,9 @@ class Game {
       if (inp.did('reroll')) this.rerollLevelUp();
       if (inp.did('skip')) this.skipLevelUp();
       if (inp.did('banish')) this.ui.toggleBanish();
+    } else if (this.state === 'well') {
+      const cards = document.querySelectorAll('#well-items .card');
+      for (let i = 0; i < 9; i++) if (inp.wasPressed(`Digit${i + 1}`) && cards[i]) cards[i].click();
     } else if (this.state === 'chest') {
       if (inp.did('banish')) this.ui.toggleBanish();
       const cards = document.querySelectorAll('#chest-rewards .card');

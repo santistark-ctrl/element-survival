@@ -145,3 +145,13 @@ def _(c, t):
     base_altar(c, SAN, t); c.p(PIE_, P((-9, 9), (-7, -12), (7, -12), (9, 9)), R=4, tex=.14); c.l(SAN, [(-3, 5), (0, -1), (-2, -8)], 1.2, 3, brilla=True, dentro=PIE_)
     for l in (-1, 1): c.p(HIERRO, C((l * 17, 10), (l * 17, -8), 1.4), R=1.6, luz=-.2); c.p(HIERRO, P((l * 17 - 4, -9), (l * 17 + 4, -9), (l * 17 + 2.6, -5), (l * 17 - 2.6, -5)), R=2, luz=-.2); llama(c, l * 17, -9, 3.2, 10, (t + .5 * (l > 0)) % 1, R=SAN)
     craneo(c, 0, -20, 9.5, ab=.4 + .3 * onda(t))
+@objeto('altars', 'pozo', 84, 96, 8, 9)
+def _(c, t):  # pozo de los recuerdos: guarda un ítem para otra partida
+    b = onda(t); A = R5('0f3f8a 2a78dc 62b4ff b8e2ff ffffff'); T_ = rampa('8a3f3a')
+    c.p(PIE_, [E(0, 15, 24, 9), P((-24, 6), (24, 6), (24, 15), (-24, 15)), E(0, 6, 24, 9)], R=6, tex=.16)
+    c.p(INK, E(0, 5.6, 19.5, 6.4), tono=0); c.p(A, E(0, 7, 17, 4.6), linea=False, tono=1, brilla=True); c.p(A, E(-3 + b * 2, 6.6, 8, 1.8), linea=False, tono=3, brilla=True)
+    for l in (-1, 1): c.p(MAD, P((l * 21 - 2, 6), (l * 21 + 2, 6), (l * 20 + 2, -22), (l * 20 - 2, -22)), R=2)
+    c.p(MAD, T([(-20, -15), (20, -15)], 1.6, 1.6), R=1.6); c.l(rampa('c8b48a'), [(3, -14), (3, -5 + b)], 1.2, 3)
+    c.p(MAD, P((-1.5, -5 + b), (7.5, -5 + b), (6.4, 2 + b), (-.4, 2 + b)), R=2); c.p(HIERRO, P((-1.6, -4 + b), (7.6, -4 + b), (7.4, -2.6 + b), (-1.4, -2.6 + b)), R=1)
+    c.p(T_, P((-28, -20), (0, -36), (28, -20), (24, -17)), R=7, tex=.16); c.p(T_, P((-28, -20), (28, -20), (25, -16.5), (-25, -16.5)), R=2, luz=-.15)
+    for i in range(4): u = (t + i / 4) % 1; x = (-11, 8, -4, 13)[i]; c.d(x + 2 * onda(u), 4 - u * 22, A[3 + (u < .5)], 2, 2, True)

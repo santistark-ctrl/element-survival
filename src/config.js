@@ -37,6 +37,8 @@ export const CONFIG = {
     values: { azul: 4, morado: 14, dorado: 45, rojo: 250 },
   },
   specials: { everySec: 7, perMinute: 0.2, minSec: 2.5 }, // cada cuánto aparece un enemigo de apoyo (menos segundos por minuto jugado)
+  // Pozo de los recuerdos: guarda un ítem de la partida; después se puede empezar con él pagando oro
+  stash: { max: 8, wellAt: 210, cost: { gris: 80, verde: 120, azul: 200, morado: 400, dorado: 700, rojo: 1200, blanco: 2500 } },
   altars: {
     firstAt: 45, everySec: 80,         // segundos: primer altar y cada cuánto aparece otro
     maxAlive: 2,
