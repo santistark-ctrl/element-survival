@@ -102,6 +102,7 @@ class Game {
     this.bosses = []; this.bossesSpawned = 0; this.bossesKilled = 0; this.finalBoss = null; this.won = false;
     this.event = null; this.nextEventAt = 75; this.lastEventId = null;
     resetAltars(this);
+    this.newborn = []; this.specialTimer = CONFIG.specials.everySec;
     this.achievementTimer = 1;
     this.shake = 0; this.flashT = 0;
     this.introT = 0.7; // fundido de entrada

@@ -1,5 +1,5 @@
 import { CONFIG } from './config.js';
-import { ENEMY_TYPES, BOSSES } from './data/enemies.js';
+import { ENEMY_TYPES, BOSSES, SPECIALS } from './data/enemies.js';
 import { ELEMENTS } from './data/elements.js';
 import { ELITE_CHEST_WEIGHTS } from './data/rarities.js';
 import { ELITE_MODS, ELITE_MOD_LIST } from './data/events.js';
@@ -50,6 +50,8 @@ export class Enemy {
     this.dashT = 0; this.dashDx = 0; this.dashDy = 0;
     this.shootCd = def.shoot ? rand(0.5, def.shoot.cd) : 0;
     this.phase2 = false; this.ringCd = 0;
+    this.healCd = def.heal ? rand(0.5, def.heal.every) : 0;
+    this.guardT = 0; this.guardK = 0; this.side = this.id % 2 ? 1 : -1;
     // modificadores de élite
     this.mods = opts.mods || [];
     for (const id of this.mods) {
@@ -92,6 +94,7 @@ export function applyStatus(enemy, kind, data) {
 // Daño directo. `source` es el id del poder (para las estadísticas de partida).
 export function damageEnemy(game, e, dmg, element, source = null, silent = false, crit = false) {
   if (e.dead) return 0;
+  if (e.guardT > 0) { dmg *= 1 - e.guardK; e.guardHit = 0.15; }
   if (e.armor) dmg = Math.max(dmg * 0.2, dmg - e.armor);
   e.hp -= dmg;
   e.flash = 0.08;
@@ -134,6 +137,14 @@ export function killEnemy(game, e) {
     spawnCoin(game, e.x, e.y, 1 + Math.floor(Math.random() * 3));
   } else if (Math.random() < CONFIG.hearts.dropChance) {
     spawnHeart(game, e.x, e.y);
+  }
+  if (e.def.split && !e.boss) {
+    const s = e.def.split, n = s.count * (e.elite ? 2 : 1);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + rand(-0.3, 0.3), o = new Enemy(game, s.type, e.x + Math.cos(a) * e.size * 0.6, e.y + Math.sin(a) * e.size * 0.6);
+      o.kx = Math.cos(a) * 260; o.ky = Math.sin(a) * 260; o.spawnT = 1;
+      game.newborn.push(o); // se suman al final del cuadro: acá se puede estar recorriendo la lista
+    }
   }
   // animación de muerte: el sprite se infla y desvanece + partículas
   const spr = ASSETS.get(e.boss ? 'bosses' : 'enemies', e.type);
@@ -178,6 +189,15 @@ export function updateSpawner(game, dt) {
     // durante la pelea final hay como mucho la mitad de enemigos, para poder concentrarse en el jefe
     const cap = bossNow && bossNow.final ? CONFIG.enemies.maxAlive * 0.5 : CONFIG.enemies.maxAlive;
     if (game.enemies.length < cap) spawnAround(game, ev.forcedType || pair[Math.floor(Math.random() * pair.length)]);
+  }
+
+  // enemigos de apoyo: curanderos, guardianes, bombas y limos madre
+  const S = CONFIG.specials;
+  game.specialTimer -= dt * game.mode.clock * (1 + game.player.stats.curse);
+  if (game.specialTimer <= 0) {
+    game.specialTimer = Math.max(S.minSec, S.everySec - minutes * S.perMinute);
+    const list = SPECIALS.filter((s) => minutes >= s.from && game.enemies.filter((e) => e.type === s.type).length < s.max);
+    if (list.length && !(bossNow && bossNow.final)) { makeRoom(game, 1); spawnAround(game, weightedChoice(list, (s) => s.weight).type); }
   }
 
   // aviso cuando cambia el par de enemigos
@@ -408,7 +428,52 @@ export function updateEnemies(game, dt) {
       }
     }
 
-    if (sp > 0) { e.x += (dx / d) * sp * dt; e.y += (dy / d) * sp * dt; }
+    if (e.guardT > 0) e.guardT -= dt;
+    if (e.guardHit > 0) e.guardHit -= dt;
+    // guardián: cubre a los que tiene cerca (no a otros guardianes)
+    if (e.def.guard && !st.stun) {
+      const g = e.def.guard, r2 = g.r * g.r;
+      if ((e.id + game.frame) % 6 === 0) game.grid.query(e.x, e.y, g.r, (o) => { if (!o.def.guard && !o.boss && dist2(o.x, o.y, e.x, e.y) < r2) { o.guardT = 0.35; o.guardK = g.reduce; } });
+    }
+    // chamán: cura a los heridos de alrededor
+    if (e.def.heal && !st.stun) {
+      e.healCd -= dt;
+      if (e.healCd <= 0) {
+        const h = e.def.heal, r2 = h.r * h.r;
+        let n = 0;
+        game.grid.query(e.x, e.y, h.r, (o) => {
+          if (o === e || o.boss || o.dead || o.hp >= o.maxHp || dist2(o.x, o.y, e.x, e.y) > r2) return;
+          o.hp = Math.min(o.maxHp, o.hp + o.maxHp * h.pct * (o.elite ? 0.25 : 1));
+          if (n++ < 10) game.particles.emit(o.x, o.y - o.size, 2, { colors: ['#69f07a', '#c8ffb8'], speed: 20, life: [0.4, 0.7], size: [2, 4], grav: -80, add: true });
+        });
+        e.healCd = n ? h.every : 0.5;
+        if (n) game.addRing(e.x, e.y, 20, h.r, '#69f07a', 0.45);
+      }
+    }
+    // bomba: se enciende cuando te alcanza y explota donde está
+    if (e.def.fuse && !st.stun) {
+      const f = e.def.fuse;
+      if (e.fuseT > 0) {
+        e.fuseT -= dt; sp = 0;
+        if (e.fuseT <= 0) { e.dead = true; continue; } // la explosión la hace la zona; no da experiencia
+      } else if (d < e.size + p.size + 34) {
+        e.fuseT = f.delay;
+        game.hazards.push({ x: e.x, y: e.y, t: 0, delay: f.delay, r: f.r, dmgEnemy: f.dmg * diff.hp, dmgPlayer: f.dmg * diff.dmg, color: e.color, element: 'fuego', source: null, kind: 'fuse', owner: e });
+        game.audio.play('fuse');
+      }
+    }
+
+    if (sp > 0) {
+      let ux = dx / d, uy = dy / d;
+      if (e.def.flank && d > 110 && d < 620) { // rodea: se abre hacia su lado y cierra cuando está cerca
+        const k = 1.05 * Math.min(1, (d - 110) / 160) * e.side, c = Math.cos(k), s = Math.sin(k), x = ux;
+        ux = x * c - uy * s; uy = x * s + uy * c;
+      } else if (e.def.keep && d < e.def.keep + 30) { // mantiene distancia y camina de costado
+        const back = d < e.def.keep - 30 ? -1 : 0, x = ux;
+        ux = x * back - uy * 0.5 * e.side; uy = uy * back + x * 0.5 * e.side;
+      }
+      e.x += ux * sp * dt; e.y += uy * sp * dt;
+    }
 
     if (e.kx || e.ky) {
       e.x += e.kx * dt; e.y += e.ky * dt;
@@ -457,6 +522,7 @@ export function updateEnemies(game, dt) {
       }
     }
   }
+  toAdd.push(...game.newborn); game.newborn.length = 0;
   for (const e of toAdd) if (game.enemies.length < CONFIG.enemies.maxAlive + 50) game.enemies.push(e);
 
   // proyectiles enemigos

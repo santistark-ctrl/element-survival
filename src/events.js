@@ -107,7 +107,7 @@ export function hazardHits(h, x, y, size) {
 export function updateHazards(game, dt) {
   const p = game.player;
   for (const h of game.hazards) {
-    if (h.owner && h.owner.dead) { h.dead = true; continue; } // al morir el jefe se apagan sus ataques
+    if (h.owner && h.owner.dead && !(h.kind === 'fuse' && h.owner.fuseT <= 0)) { h.dead = true; continue; } // al morir el jefe se apagan sus ataques
     const was = h.t;
     h.t += dt;
     if (h.t < 0) continue;
@@ -176,7 +176,7 @@ export function drawHazards(ctx, game) {
     ctx.setLineDash([6, 6]); ctx.lineDashOffset = -game.time * 80;
     shapePath(ctx, h); ctx.stroke();
     ctx.setLineDash([]);
-    if (h.owner) { ctx.globalAlpha = 0.2; ctx.fillStyle = DANGER; shapePath(ctx, h); ctx.fill('evenodd'); }
+    if (h.kind === 'boss') { ctx.globalAlpha = 0.2; ctx.fillStyle = DANGER; shapePath(ctx, h); ctx.fill('evenodd'); }
     ctx.globalAlpha = 0.35 * k; ctx.fillStyle = h.color;
     shapePath(ctx, h, k); ctx.fill('evenodd');
     ctx.globalAlpha = 1;
@@ -205,7 +205,7 @@ export function drawHazards(ctx, game) {
 export function drawHazardRims(ctx, game) {
   ctx.strokeStyle = DANGER; ctx.lineWidth = 2;
   for (const h of game.hazards) {
-    if (!h.owner || h.t < 0 || h.burning) continue;
+    if (h.kind !== 'boss' || h.t < 0 || h.burning) continue;
     ctx.save(); ctx.translate(h.x, h.y); ctx.globalAlpha = 0.35 + 0.5 * Math.min(1, h.t / h.delay); shapePath(ctx, h); ctx.stroke(); ctx.restore();
   }
   ctx.globalAlpha = 1;

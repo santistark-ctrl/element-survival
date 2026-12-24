@@ -85,6 +85,15 @@ export function render(game) {
   for (const z of game.zones) if (isGround(z)) z.draw(ctx, game);
   unfade(ctx);
   drawAltarZones(ctx, game);
+  // alcance de los enemigos de apoyo
+  for (const e of game.enemies) {
+    const a = e.def.guard || e.def.heal;
+    if (!a || e.dead || e.boss || !vis(e.x, e.y, a.r)) continue;
+    ctx.strokeStyle = e.color; ctx.fillStyle = e.color; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(e.x, e.y, a.r, 0, Math.PI * 2);
+    ctx.globalAlpha = 0.07; ctx.fill(); ctx.globalAlpha = 0.4; ctx.setLineDash([4, 8]); ctx.stroke(); ctx.setLineDash([]);
+  }
+  ctx.globalAlpha = 1;
   drawHazards(ctx, game);
   drawShadows(ctx, game, vis);
   drawAltars(ctx, game, vis);
@@ -661,6 +670,11 @@ function drawEnemies(ctx, game, vis) {
     const s = e.size;
     // alto real del sprite, para que barras y nombres no lo tapen
     const top = asset ? Math.max(s, asset.fh * 0.5 * ((s * 2.4 * asset.scale) / asset.fh) - 4) : s;
+    if (e.guardT > 0) { // cubierto por un guardián
+      ctx.strokeStyle = '#7fb8ff'; ctx.lineWidth = e.guardHit > 0 ? 3 : 1.5; ctx.globalAlpha = e.guardHit > 0 ? 0.95 : 0.5;
+      ctx.beginPath(); ctx.arc(e.x, e.y, s + 5, -2.4, -0.7); ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    if (e.fuseT > 0) { ctx.globalAlpha = 0.35 + 0.35 * Math.sin(t * 40); ctx.fillStyle = '#ff5a3a'; ctx.beginPath(); ctx.arc(e.x, e.y, s + 3, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
     if (st.stun) {
       ctx.fillStyle = 'rgba(179,229,252,0.45)'; ctx.beginPath(); ctx.arc(e.x, e.y, s + 2, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#e1f5fe'; ctx.lineWidth = 1.5;

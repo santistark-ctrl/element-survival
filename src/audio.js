@@ -40,6 +40,7 @@ const SFX = {
   altar:      [{ f: 392, t: 'sine', d: 0.5, g: 0.12 }, { f: 587, t: 'sine', d: 0.5, g: 0.12, delay: 0.09 }, { f: 784, t: 'sine', d: 0.6, g: 0.12, delay: 0.18 }, { f: 1175, t: 'triangle', d: 0.8, g: 0.08, delay: 0.27 }],
   mission:    [{ f: 523, t: 'triangle', d: 0.14, g: 0.14 }, { f: 659, t: 'triangle', d: 0.14, g: 0.14, delay: 0.1 }, { f: 1047, t: 'triangle', d: 0.35, g: 0.14, delay: 0.2 }],
   bossCast:   [{ f: 90, f2: 180, t: 'sawtooth', d: 0.45, g: 0.13, filter: { type: 'lowpass', f: 500, f2: 1400 } }, { f: 45, t: 'sine', d: 0.5, g: 0.2 }],
+  fuse:       [{ noise: true, d: 0.7, g: 0.08, filter: { type: 'highpass', f: 3000 } }, { f: 700, f2: 1500, t: 'square', d: 0.7, g: 0.03 }],
   denied:     [{ f: 220, f2: 160, t: 'square', d: 0.15, g: 0.08 }],
   death:      [{ f: 200, f2: 30, t: 'sawtooth', d: 1.2, g: 0.3, filter: { type: 'lowpass', f: 900, f2: 100 } }, { noise: true, d: 0.6, g: 0.2, filter: { type: 'lowpass', f: 600 } }],
   record:     [523, 659, 784, 1047, 1319, 1568].map((f, i) => ({ f, t: 'triangle', d: 0.3, g: 0.14, delay: i * 0.07 })),

@@ -36,6 +36,7 @@ export const CONFIG = {
     weights: { azul: 70, morado: 22, dorado: 8 }, // rojo: solo jefes
     values: { azul: 4, morado: 14, dorado: 45, rojo: 250 },
   },
+  specials: { everySec: 7, perMinute: 0.2, minSec: 2.5 }, // cada cuánto aparece un enemigo de apoyo (menos segundos por minuto jugado)
   altars: {
     firstAt: 45, everySec: 80,         // segundos: primer altar y cada cuánto aparece otro
     maxAlive: 2,

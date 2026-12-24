@@ -40,7 +40,11 @@
     "yeti": {"file": "enemies/yeti.png", "fw": 96, "fh": 82, "frames": 8, "fps": 8, "scale": 1.1782, "glow": true},
     "devorador": {"file": "enemies/devorador.png", "fw": 70, "fh": 66, "frames": 8, "fps": 10, "scale": 1.375, "glow": true},
     "vacuo": {"file": "enemies/vacuo.png", "fw": 76, "fh": 68, "frames": 8, "fps": 8, "scale": 1.2879, "glow": true},
-    "demonio": {"file": "enemies/demonio.png", "fw": 146, "fh": 136, "frames": 8, "fps": 9, "scale": 2.0988, "glow": true}
+    "demonio": {"file": "enemies/demonio.png", "fw": 146, "fh": 136, "frames": 8, "fps": 9, "scale": 2.0988, "glow": true},
+    "curandero": {"file": "enemies/curandero.png", "fw": 60, "fh": 68, "frames": 8, "fps": 8, "scale": 1.4167, "glow": true},
+    "guardian": {"file": "enemies/guardian.png", "fw": 64, "fh": 76, "frames": 8, "fps": 8, "scale": 1.2179, "glow": true},
+    "limo_gigante": {"file": "enemies/limo_gigante.png", "fw": 80, "fh": 68, "frames": 8, "fps": 7, "scale": 0.8854},
+    "bomba": {"file": "enemies/bomba.png", "fw": 46, "fh": 64, "frames": 8, "fps": 12, "scale": 1.5686, "glow": true}
   },
   "bosses": {
     "titan_roca": {"file": "bosses/titan_roca.png", "fw": 212, "fh": 158, "scale": 0.9975, "anims": {"mover": {"row": 0, "frames": 8, "fps": 8, "loop": true}, "ataque": {"row": 1, "frames": 4, "fps": 9, "loop": false}}, "glow": true, "rows": 2},
