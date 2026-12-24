@@ -36,6 +36,19 @@ export const CONFIG = {
     weights: { azul: 70, morado: 22, dorado: 8 }, // rojo: solo jefes
     values: { azul: 4, morado: 14, dorado: 45, rojo: 250 },
   },
+  altars: {
+    firstAt: 45, everySec: 80,         // segundos: primer altar y cada cuánto aparece otro
+    maxAlive: 2,
+    minDist: 620, maxDist: 950,        // a qué distancia del jugador aparecen
+    despawnDist: 3200,
+    radius: 120, chargeSec: 10,        // zona y segundos adentro para cargarlo (afuera se descarga a la mitad de velocidad)
+    extraRate: 3,                      // enemigos extra por segundo mientras se carga
+    maxBlessings: 5,                   // bendiciones por rama
+    blessDamage: 0.12, blessArea: 0.05,
+    challengeFirstAt: 150, challengeEverySec: 210,
+    challengeRadius: 80, challengeChargeSec: 2.5, challengeEnemies: 12, challengeSec: 50,
+  },
+  missions: { firstAt: 100, everySec: [80, 130], gold: 25, goldPerMinute: 4 },
   hearts: {
     dropChance: 0.005,    // probabilidad por enemigo común muerto
     spawnEvery: 45,       // segundos entre corazones que aparecen solos por el mapa

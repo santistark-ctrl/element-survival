@@ -18,6 +18,7 @@ import { fmtTime, fmtNum } from './utils.js';
 import { drawSilhouette } from './character.js';
 import { ASSETS } from './assets.js';
 import { icon, itemIcon } from './icons.js';
+import { missionValue } from './altars.js';
 import { DEFAULT_KEYS, KEY_ACTIONS, RESERVED_KEYS, keyName } from './keys.js';
 
 const OVERLAYS = ['menu', 'howto', 'classselect', 'options', 'levelup', 'chest', 'pause', 'gameover', 'compendium', 'upgrades', 'achievements'];
@@ -445,6 +446,15 @@ export class UI {
         eb.innerHTML = v;
       });
     } else set('ev', '', () => eb.classList.add('hidden'));
+    // misión en curso
+    const mb = this.$('mission');
+    set('msOn', !!game.mission, (v) => mb.classList.toggle('hidden', !v));
+    if (game.mission) {
+      const m = game.mission, v = missionValue(game, m);
+      set('ms', m.kind, () => { mb.style.setProperty('--c', m.color); mb.querySelector('.ms-name').textContent = m.name; });
+      set('msV', `${m.desc}: ${Math.floor(v)}/${m.goal}`, (t) => { mb.querySelector('.ms-desc').textContent = t; mb.querySelector('.ms-bar i').style.width = `${(v / m.goal) * 100}%`; });
+      set('msT', `${Math.max(0, Math.ceil(m.dur - m.t))}s`, (t) => { mb.querySelector('.ms-time').textContent = t; });
+    }
     // habilidad activa
     const sk = this.$('skill-hud');
     if (p.skill) {
@@ -603,6 +613,7 @@ export class UI {
     const boosts = Object.entries(p.boosts).map(([id, n]) => `${icon(BOOSTS[id].icon)} ${BOOSTS[id].name} <b>×${n}</b>`).join(', ') || '—';
     const elements = [...p.elements].map((id) => `${icon(ELEMENTS[id].icon)} ${ELEMENTS[id].name}`).join(', ');
     const evolved = p.evolved.map((pw) => `${icon(pw.element.icon)} ${pw.def.name}`).join(', ') || '—';
+    const bless = Object.entries(p.blessings).map(([id, n]) => `${icon(ELEMENTS[id].icon)} ${ELEMENTS[id].name} <b>×${n}</b>`).join(', ') || '—';
     const itemSyn = p.itemSynergies.map((s) => `${icon('🧩')} ${s.name}`).join(', ') || '—';
     const skill = p.skill ? `${icon(p.skill.icon, p.skill.id)} ${p.skill.name} <span class="muted">(${keyName(this.game.save.data.keys.skill)}, ${p.skill.cd}s)</span>` : '—';
     const stats = `Daño ${pct(s.damageMult)} · Área ${pct(s.areaMult)} · Recarga ${pct(s.cooldownMult)} · Velocidad ${pct(s.speedMult)}<br>` +
@@ -610,7 +621,7 @@ export class UI {
       `Robo de vida ${pct(s.lifesteal, true)} · Revives ${s.revives - p.revivesUsed} · Rerolls ${p.rerollsLeft} · Destierros ${p.banishesLeft}`;
     this.$('pause-summary').innerHTML =
       `<div class="cols"><div><b>Elementos</b><br>${elements}<br><br><b>Habilidad</b><br>${skill}<br><br><b>Poderes</b><br>${powers}<br><br><b>Sinergias activas</b><br>${evolved}</div>` +
-      `<div><b>Ítems</b><br>${items}<br><br><b>Sinergias de ítems</b><br>${itemSyn}<br><br><b>Aumentos de stats</b><br>${boosts}<br><br><b>Estadísticas</b><br>${stats}</div></div>`;
+      `<div><b>Ítems</b><br>${items}<br><br><b>Sinergias de ítems</b><br>${itemSyn}<br><br><b>Bendiciones de altares</b><br>${bless}<br><br><b>Aumentos de stats</b><br>${boosts}<br><br><b>Estadísticas</b><br>${stats}</div></div>`;
     this.showOnly('pause');
   }
 

@@ -110,6 +110,7 @@ export function killEnemy(game, e) {
   const p = game.player;
   const ev = game.eventMods();
   p.kills++;
+  if (e.elite) game.elitesKilled++;
   p.gainXp(e.xp * ev.xpMult);
   const kb = game.save.data.killsByEnemy;
   kb[e.type] = (kb[e.type] || 0) + 1;
@@ -229,7 +230,7 @@ export function updateSpawner(game, dt) {
 }
 
 // Saca (sin botín) a los enemigos comunes más lejanos para dejar `n` lugares libres.
-function makeRoom(game, n) {
+export function makeRoom(game, n) {
   const free = CONFIG.enemies.maxAlive - game.enemies.length;
   if (free >= n) return;
   const p = game.player;

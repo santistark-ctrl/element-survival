@@ -52,7 +52,8 @@ html, body { margin: 0; font-size: calc(16px * var(--fs, 1)); height: 100%; back
 #announce.show { animation: announce 2.4s ease-out forwards; }
 @keyframes announce { 0% { opacity: 0; transform: translateX(-50%) scale(0.6); } 12% { opacity: 1; transform: translateX(-50%) scale(1.08); } 20% { transform: translateX(-50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateX(-50%) translateY(-20px) scale(1); } }
 
-#event-badge { --c: #fff; position: absolute; top: 96px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; background: rgba(0,0,0,0.6); border: 1.5px solid var(--c); border-radius: 20px; padding: 4px 14px; font-weight: 800; font-size: calc(13px * var(--fs, 1)); box-shadow: 0 0 14px color-mix(in srgb, var(--c) 50%, transparent); }
+#badges { position: absolute; top: 96px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; }
+#event-badge { --c: #888; display: flex; align-items: center; gap: 8px; background: rgba(0,0,0,0.6); border: 1.5px solid var(--c); border-radius: 20px; padding: 4px 14px; font-weight: 800; font-size: calc(13px * var(--fs, 1)); box-shadow: 0 0 14px color-mix(in srgb, var(--c) 50%, transparent); }
 #event-badge .ev-name { color: var(--c); }
 #event-badge .ev-time { color: var(--muted); font-variant-numeric: tabular-nums; }
 #skill-hud { --cd: 0%; position: absolute; bottom: 24px; left: 20px; display: flex; align-items: center; gap: 10px; }
@@ -301,3 +302,12 @@ kbd { display: inline-block; min-width: 1.5em; padding: 0 5px; margin: 0 1px; bo
 .key-row .chip { min-width: 90px; }
 .tabs { flex-wrap: wrap; }
 @media (max-width: 560px), (max-height: 520px) { .tab { padding: 6px 11px; } .opt-page { min-height: 0; } }
+
+/* ─── Misión en curso ─── */
+#mission { --c: #888; min-width: 200px; background: rgba(8,8,16,0.72); border: 1px solid color-mix(in srgb, var(--c) 60%, transparent); border-radius: 10px; padding: 5px 12px 7px; }
+.ms-head { display: flex; justify-content: space-between; gap: 12px; font-weight: 900; font-size: calc(13px * var(--fs, 1)); color: var(--c); }
+.ms-time { font-variant-numeric: tabular-nums; }
+.ms-desc { font-size: calc(12px * var(--fs, 1)); color: var(--text); white-space: nowrap; }
+.ms-bar { height: 5px; margin-top: 4px; border-radius: 3px; background: rgba(255,255,255,0.12); overflow: hidden; }
+.ms-bar i { display: block; height: 100%; width: 0; background: var(--c); transition: width 0.15s linear; }
+@media (max-height: 520px) { #badges { top: 84px; } #mission { padding: 2px 10px 4px; } }

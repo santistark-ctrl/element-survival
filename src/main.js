@@ -17,6 +17,7 @@ import { updatePickups, updateOrbSpawner } from './pickups.js';
 import { generateOptions, applyOption, generateChestOptions, chestBonus, optionKey } from './levelup.js';
 import { checkEvolutions } from './synergies.js';
 import { updateEvents, updateHazards, eventMods } from './events.js';
+import { resetAltars, updateAltars } from './altars.js';
 import { render } from './render.js';
 import { loadAssets } from './assets.js';
 import { installIcons } from './icons.js';
@@ -94,6 +95,7 @@ class Game {
     this.spawnAcc = 0; this.orbTimer = 0; this.hordesSpawned = 0; this.currentSegment = 0; this.eliteTimer = 40; this.chestDelay = 0;
     this.bosses = []; this.bossesSpawned = 0; this.bossesKilled = 0; this.finalBoss = null; this.won = false;
     this.event = null; this.nextEventAt = 75; this.lastEventId = null;
+    resetAltars(this);
     this.achievementTimer = 1;
     this.shake = 0; this.flashT = 0;
     this.introT = 0.7; // fundido de entrada
@@ -227,13 +229,14 @@ class Game {
     return {
       time: this.time, kills: p.kills, bosses: this.bossesKilled, level: p.level, items: p.items.length, elements: p.elements.size,
       synergies: p.evolved.length, tripleSynergies: this.tripleSynergies, evolutions: p.evolutionsDone, won: this.won,
+      altars: this.altarsDone, missions: this.missionsDone, challenges: this.challengesDone,
       map: this.map ? this.map.def.id : null, noDamageTime: p.noDamageTime,
     };
   }
 
   checkAchievements(silentSave = false) {
     const d = this.save.data;
-    const run = this.player && this.map ? this.runSnapshot() : { time: 0, kills: 0, bosses: 0, level: 0, items: 0, elements: 0, synergies: 0, tripleSynergies: 0, evolutions: 0, won: false, map: null, noDamageTime: 0 };
+    const run = this.player && this.map ? this.runSnapshot() : { time: 0, kills: 0, bosses: 0, level: 0, items: 0, elements: 0, synergies: 0, tripleSynergies: 0, evolutions: 0, altars: 0, missions: 0, challenges: 0, won: false, map: null, noDamageTime: 0 };
     let any = false;
     for (const a of ACHIEVEMENTS) {
       if (d.achievements[a.id]) continue;
@@ -497,6 +500,7 @@ class Game {
     updateSpawner(this, dt);
     updateOrbSpawner(this, dt);
     updateEvents(this, dt);
+    updateAltars(this, dt);
     updateEnemies(this, dt);
     if (this.state !== 'playing') return;
     updateHazards(this, dt);

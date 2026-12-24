@@ -71,6 +71,7 @@ export function updatePickups(game, dt) {
       if (dd < p.size + 8) {
         o.dead = true;
         const v = orbValue(game, o.type);
+        game.orbsPicked++;
         p.gainXp(v);
         game.addText(p.x, p.y - 34, `+${v} XP`, ORB_COLORS[o.type], o.type === 'azul' ? 11 : 14);
         game.audio.play(o.type === 'azul' ? 'pickup' : 'pickupBig');

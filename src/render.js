@@ -9,6 +9,7 @@ import { ASSETS } from './assets.js';
 import { drawIcon, iconId } from './icons.js';
 import { auraTexture } from './fxtex.js';
 import { drawHazards, DANGER } from './events.js';
+import { drawAltarZones, drawAltars, drawMarks, altarLabel, altarSprite } from './altars.js';
 import { powerSprite, putAimed, ringSprites } from './fxsprites.js';
 
 export { drawSilhouette };
@@ -59,6 +60,7 @@ function addStaticLights(game, vis) {
   lighting.add(p.x, p.y, 150, p.cls.look.accent, 0.45);
   for (const pw of p.allPowers()) if (pw.def.kind === 'aura') lighting.add(p.x, p.y, pw.stats.radius * 1.4, pw.color, 0.4);
   if (game.map.lights) game.map.lights(game.cam, game.time, lighting);
+  for (const a of game.altars) if (vis(a.x, a.y, 200)) lighting.add(a.x, a.y - 10, 200, a.color, 0.7);
   for (const b of game.aliveBosses) lighting.add(b.x, b.y, b.size * 5, b.color, 0.5);
 }
 
@@ -82,8 +84,10 @@ export function render(game) {
   fade(ctx, fx);
   for (const z of game.zones) if (isGround(z)) z.draw(ctx, game);
   unfade(ctx);
+  drawAltarZones(ctx, game);
   drawHazards(ctx, game);
   drawShadows(ctx, game, vis);
+  drawAltars(ctx, game, vis);
   drawPickups(ctx, game, vis);
   fade(ctx, fx);
   drawFields(ctx, game);
@@ -139,6 +143,7 @@ export function render(game) {
   ctx.save();
   ctx.translate(-cam.x, -cam.y);
   drawShotRims(ctx, game, vis);
+  drawMarks(ctx, game, vis);
   drawTexts(ctx, game);
   ctx.restore();
 
@@ -197,6 +202,8 @@ function drawIndicators(ctx, game, w, h) {
   const targets = game.chests.map((c) => ({ x: c.x, y: c.y, color: RARITIES[c.rarity].color, icon: '🎁', spr: ASSETS.get('chests', c.rarity) }));
   if (p.hp / p.stats.maxHp < 0.5) for (const h of game.hearts) targets.push({ x: h.x, y: h.y, color: '#ff4d6d', icon: '❤️', spr: ASSETS.get('ui', 'heart') });
   for (const b of game.aliveBosses) targets.push({ x: b.x, y: b.y, color: '#ff1744', icon: '👑' });
+  for (const a of game.altars) targets.push({ x: a.x, y: a.y, color: a.color, spr: altarSprite(a), icon: '✨' });
+  if (game.mission && game.mission.kind === 'presa') for (const e of game.mission.targets) targets.push({ x: e.x, y: e.y, color: game.mission.color, icon: '🎯' });
   const m = 34;
   for (const t of targets) {
     const sx = t.x - cam.x, sy = t.y - cam.y;
@@ -824,7 +831,20 @@ function drawPlayer(ctx, game) {
   }
 }
 
+function drawAltarLabels(ctx, game) {
+  const p = game.player;
+  ctx.textAlign = 'center';
+  ctx.font = `bold ${Math.round(12 * game.settings.textScale)}px "Nunito", sans-serif`;
+  for (const a of game.altars) {
+    if (Math.hypot(p.x - a.x, p.y - a.y) > 420) continue;
+    const s = altarLabel(a);
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.75)'; ctx.strokeText(s, a.x, a.y - 58);
+    ctx.fillStyle = a.color; ctx.fillText(s, a.x, a.y - 58);
+  }
+}
+
 function drawTexts(ctx, game) {
+  drawAltarLabels(ctx, game);
   ctx.textAlign = 'center';
   for (const t of game.texts) {
     const k = t.t / t.life;

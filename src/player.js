@@ -32,6 +32,7 @@ export class Player {
     this.powers = [];   // poderes activos (ocupan slot)
     this.evolved = [];  // poderes de sinergia (no ocupan slot)
     this.items = [];    // { id, level }
+    this.blessings = {}; // { rama: cantidad } bendiciones de altares
     this.boosts = {};   // { id: veces elegido } aumentos de stats de subida de nivel
     this.itemSynergies = [];
     this.evolvedFrom = new Set();

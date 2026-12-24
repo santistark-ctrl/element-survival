@@ -120,3 +120,28 @@ def generar(cat, id):
     d = O_[(cat, id)]; cu = []
     for i in range(d['n']): c = Lienzo(d['w'], d['h']); d['f'](c, i / d['n']); cu.append(c.contorno())
     ajustar(cu, id); return [cu], dict(fw=cu[0].w, fh=cu[0].h, ax=int(round(cu[0].ox)), ay=int(round(cu[0].oy)), frames=d['n'], fps=d['fps'])
+
+
+# ─── Altares ───
+PIE_ = R5('16141f 34323f 555365 7c7a8e a8a6b8')
+def base_altar(c, R, t, w=24):
+    """Dos escalones de piedra con runas del color R."""
+    c.p(PIE_, [E(0, 14, w, 8), P((-w, 14), (w, 14), (w, 19), (-w, 19)), E(0, 19, w, 8)], R=4, tex=.14, luz=-.12); c.p(PIE_, E(0, 13, w - 1, 7.2), linea=False, tono=2)
+    c.p(PIE_, [E(0, 8, w * .68, 5.4), P((-w * .68, 8), (w * .68, 8), (w * .68, 12), (-w * .68, 12)), E(0, 12, w * .68, 5.4)], R=3, tex=.12); c.p(PIE_, E(0, 7.6, w * .62, 4.6), linea=False, tono=3)
+    for i in range(7):  # runas que laten en el borde
+        a = pi * (.12 + .76 * i / 6); x, y = cos(a) * w * .86, 17 + sin(a) * 6.4; c.d(x - 1, y, R[3 if (t * 7 + i) % 7 < 3 else 2], 2, 3, brilla=True)
+ELEM = {'fuego': FUE, 'agua': AGU, 'tierra': TIE, 'aire': AIR, 'luz': LUZ_, 'oscuridad': OSC_, 'naturaleza': NAT}
+def altar_(R):
+    def f(c, t):
+        b = onda(t) * 1.6; base_altar(c, R, t)
+        for l in (-1, 1):  # dos cuernos de piedra que sostienen el cristal
+            c.p(PIE_, T(curva((l * 13, 9), (l * 21, -8), (l * 12, -22)), 4.4, 1.6), R=3.6, tex=.12); c.l(R, curva((l * 14.5, 4), (l * 18.6, -8), (l * 13, -17)), 1.2, 3, brilla=True, dentro=PIE_)
+        solido(c, R, 6, 7, 11, 11, t * TAU / 6, mesa=.3, y=-11 + b); destello(c, -4, -17 + b, t, .1, R, 5); destello(c, 5, -5 + b, t, .6, R, 4)
+        for i in range(4): q = (t + i / 4) % 1; c.d(cos(i * 2.3 + 1) * 11, 6 - q * 30, R[3], 1 + (q < .5), 1 + (q < .5), brilla=True)
+    return f
+for _k, _r in ELEM.items(): O_[('altars', _k)] = dict(f=altar_(_r), w=80, h=92, n=8, fps=9)
+@objeto('altars', 'desafio', 80, 100, 8, 9)
+def _(c, t):
+    base_altar(c, SAN, t); c.p(PIE_, P((-9, 9), (-7, -12), (7, -12), (9, 9)), R=4, tex=.14); c.l(SAN, [(-3, 5), (0, -1), (-2, -8)], 1.2, 3, brilla=True, dentro=PIE_)
+    for l in (-1, 1): c.p(HIERRO, C((l * 17, 10), (l * 17, -8), 1.4), R=1.6, luz=-.2); c.p(HIERRO, P((l * 17 - 4, -9), (l * 17 + 4, -9), (l * 17 + 2.6, -5), (l * 17 - 2.6, -5)), R=2, luz=-.2); llama(c, l * 17, -9, 3.2, 10, (t + .5 * (l > 0)) % 1, R=SAN)
+    craneo(c, 0, -20, 9.5, ab=.4 + .3 * onda(t))
