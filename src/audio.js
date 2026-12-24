@@ -36,6 +36,7 @@ const SFX = {
   heal:       [{ f: 660, f2: 990, t: 'sine', d: 0.15, g: 0.14 }, { f: 880, f2: 1320, t: 'sine', d: 0.25, g: 0.12, delay: 0.1 }],
   heartbeat:  [{ f: 60, f2: 40, t: 'sine', d: 0.18, g: 0.35 }, { f: 55, f2: 38, t: 'sine', d: 0.16, g: 0.28, delay: 0.25 }],
   buy:        [{ f: 660, f2: 990, t: 'triangle', d: 0.1, g: 0.14 }, { f: 1320, t: 'sine', d: 0.15, g: 0.1, delay: 0.08 }],
+  banish:     [{ noise: true, d: 0.22, g: 0.14, filter: { type: 'bandpass', f: 1600, f2: 300, q: 0.8 } }, { f: 300, f2: 70, t: 'sawtooth', d: 0.25, g: 0.07, filter: { type: 'lowpass', f: 700 } }],
   denied:     [{ f: 220, f2: 160, t: 'square', d: 0.15, g: 0.08 }],
   death:      [{ f: 200, f2: 30, t: 'sawtooth', d: 1.2, g: 0.3, filter: { type: 'lowpass', f: 900, f2: 100 } }, { noise: true, d: 0.6, g: 0.2, filter: { type: 'lowpass', f: 600 } }],
   record:     [523, 659, 784, 1047, 1319, 1568].map((f, i) => ({ f, t: 'triangle', d: 0.3, g: 0.14, delay: i * 0.07 })),

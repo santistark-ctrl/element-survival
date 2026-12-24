@@ -13,7 +13,7 @@ const POR_EMOJI = {
   '🏆': 'trofeo', '💀': 'calavera', '👑': 'corona', '⭐': 'estrella', '🌟': 'definitiva', '🎒': 'mochila',
   '🌈': 'arcoiris', '🌌': 'galaxia', '🗺': 'mapa', '🎮': 'mando', '🎓': 'birrete', '🛠': 'herramientas',
   '⏱': 'tiempo', '🔒': 'candado', '✅': 'listo', '🧩': 'combinacion', '🎁': 'cofre', '❔': 'duda',
-  '👹': 'jefe', '⚖': 'balanza',
+  '👹': 'jefe', '⚖': 'balanza', '🚫': 'destierro',
 };
 
 const limpio = (emoji) => emoji.replace(/\uFE0F/g, '');

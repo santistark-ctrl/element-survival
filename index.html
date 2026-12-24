@@ -60,7 +60,7 @@
           <button id="btn-upgrades" class="btn"><i class="ico" data-i="estrella">⭐</i> Mejoras permanentes</button>
           <button id="btn-achievements" class="btn"><i class="ico" data-i="trofeo">🏆</i> Logros y estadísticas</button>
         </div>
-        <p class="hint">WASD / flechas para moverte · Espacio habilidad · 1-3 elegir carta · R reroll · X saltar · ESC pausa · los ataques son automáticos</p>
+        <p class="hint">WASD / flechas para moverte · Espacio habilidad · 1-3 elegir carta · R reroll · B desterrar · X saltar · ESC pausa · los ataques son automáticos</p>
       </div>
     </div>
 
@@ -69,7 +69,7 @@
       <div class="panel wide howto-panel">
         <h2 class="glow-title">Cómo jugar</h2>
         <div class="howto-grid">
-          <section><h3><i class="ico" data-i="mando">🎮</i> Controles</h3><p><kbd>WASD</kbd> / flechas para moverte. Los ataques son automáticos.</p><p><kbd>Espacio</kbd> usa la habilidad de tu clase. <kbd>ESC</kbd> pausa.</p><p>Al subir de nivel: <kbd>1</kbd>-<kbd>3</kbd> elegís carta, <kbd>R</kbd> cambia las cartas, <kbd>X</kbd> salta y te da oro.</p></section>
+          <section><h3><i class="ico" data-i="mando">🎮</i> Controles</h3><p><kbd>WASD</kbd> / flechas para moverte. Los ataques son automáticos.</p><p><kbd>Espacio</kbd> usa la habilidad de tu clase. <kbd>ESC</kbd> pausa.</p><p>Al subir de nivel: <kbd>1</kbd>-<kbd>3</kbd> elegís carta, <kbd>R</kbd> cambia las cartas, <kbd>X</kbd> salta y te da oro, <kbd>B</kbd> destierra una carta para que no vuelva a salir en la partida.</p></section>
           <section><h3><i class="ico" data-i="luz">✨</i> Poderes y elementos</h3><p>Cada nivel te ofrece poderes nuevos, mejoras de poderes o estadísticas. Hay 7 elementos base y 10 subelementos.</p><p>Con dos o tres poderes a nivel 3 o más que combinen, se desbloquea una <b>sinergia</b>: un poder evolucionado que no ocupa espacio.</p></section>
           <section><h3><i class="ico" data-i="cofre">🎁</i> Cofres e ítems</h3><p>Los ítems solo salen de cofres (los sueltan élites y jefes). Hay 7 rarezas.</p><p>Un poder al máximo más el ítem correcto se transforma en su <b>definitivo</b>. Algunos ítems combinados dan sinergias extra.</p></section>
           <section><h3><i class="ico" data-i="jefe">👹</i> Hordas y jefes</h3><p>Cada 5 minutos llega una horda. Cada 6 minutos aparece un jefe, y si tardás más de 75 segundos en vencerlo, <b>entra en furia</b>: más rápido, más daño y disparos en anillo.</p><p>A los 30 minutos llega el jefe final.</p></section>
@@ -110,10 +110,7 @@
         <h2>Elegí tu clase</h2>
         <p class="subtitle">Cada clase empieza con su elemento desbloqueado y potencia toda su rama</p>
         <div id="class-cards" class="class-grid"></div>
-        <div class="field">
-          <label for="map-select">Mapa</label>
-          <select id="map-select"></select>
-        </div>
+        <div id="run-setup" class="setup"></div>
         <div class="row">
           <button id="btn-class-back" class="btn">Volver</button>
           <button id="btn-start" class="btn primary big">Comenzar</button>
@@ -166,6 +163,7 @@
         <div id="levelup-cards" class="cards"></div>
         <div class="row">
           <button id="btn-reroll" class="btn">Reroll</button>
+          <button id="btn-banish" class="btn">Desterrar</button>
           <button id="btn-skip" class="btn">Saltar</button>
           <button id="btn-levelup-compendium" class="btn ghost"><i class="ico" data-i="sabiduria">📖</i> Compendio</button>
         </div>
@@ -178,6 +176,7 @@
         <h2 id="chest-title">Cofre</h2>
         <p id="chest-sub" class="subtitle"></p>
         <div id="chest-rewards" class="cards"></div>
+        <div class="row"><button id="btn-banish-chest" class="btn">Desterrar</button></div>
         <p class="hint">1 a 4 para elegir con el teclado</p>
       </div>
     </div>

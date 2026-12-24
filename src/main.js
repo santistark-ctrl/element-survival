@@ -14,7 +14,7 @@ import { UPGRADES, upgradeCost } from './data/upgrades.js';
 import { ACHIEVEMENTS } from './data/achievements.js';
 import { updateSpawner, updateEnemies } from './enemies.js';
 import { updatePickups, updateOrbSpawner } from './pickups.js';
-import { generateOptions, applyOption, generateChestOptions, chestBonus } from './levelup.js';
+import { generateOptions, applyOption, generateChestOptions, chestBonus, optionKey } from './levelup.js';
 import { checkEvolutions } from './synergies.js';
 import { updateEvents, updateHazards, eventMods } from './events.js';
 import { render } from './render.js';
@@ -76,7 +76,9 @@ class Game {
   }
 
   // ─── Ciclo de vida de la partida ───
-  startRun(classId, mapId) {
+  // opts: { starter } poder inicial (null = al azar)
+  startRun(classId, mapId, opts = {}) {
+    this.runCfg = { classId, mapId, opts };
     const cls = CLASSES[classId] || CLASSES.fuego;
     const def = MAPS.find((m) => m.id === mapId) || MAPS[0];
     this.save.data.lastClass = cls.id; this.save.data.lastMap = def.id; this.save.write();
@@ -95,9 +97,10 @@ class Game {
     this.shake = 0; this.flashT = 0;
     this.introT = 0.7; // fundido de entrada
     this.canvas.classList.remove('dying');
+    this.banished = new Set(); // cartas desterradas en esta partida ('tipo:id')
     this.player = new Player(this, cls);
     const starters = starterPowersOfElement(cls.element);
-    this.player.addPower(starters[Math.floor(Math.random() * starters.length)].id);
+    this.player.addPower((starters.find((s) => s.id === opts.starter) || starters[Math.floor(Math.random() * starters.length)]).id);
     this.state = 'playing';
     this.ui.showHud();
     this.ui.announce(`${cls.name}`, cls.look.accent, 2);
@@ -256,9 +259,26 @@ class Game {
     this.offerLevelUp();
   }
 
+  retry() { const r = this.runCfg; this.startRun(r.classId, r.mapId, r.opts); }
+
   offerLevelUp() {
-    const options = generateOptions(this, 3);
-    this.ui.showLevelUp(this.player.level, options, (opt) => this.pickLevelUp(opt));
+    this.options = generateOptions(this, 3);
+    this.ui.showLevelUp(this.player.level, this.options, (opt) => this.pickLevelUp(opt));
+  }
+
+  // Destierra una carta de la oferta actual: no vuelve a salir en la partida y otra ocupa su lugar.
+  // Devuelve la carta nueva (o null si no quedan) o false si no se pudo.
+  banish(i) {
+    const p = this.player, opt = this.options && this.options[i];
+    if ((this.state !== 'levelup' && this.state !== 'chest') || !opt || opt.id == null || p.banishesLeft <= 0) { this.audio.play('denied'); return false; }
+    p.banishesLeft--;
+    this.banished.add(optionKey(opt));
+    const keep = this.options.filter((_, j) => j !== i);
+    const next = (this.state === 'levelup' ? generateOptions(this, keep.length + 1, keep) : generateChestOptions(this, this.chestRarity, keep))[0]
+      || (keep.length ? null : { type: 'gold', amount: 50 });
+    if (next) this.options[i] = next; else this.options.splice(i, 1);
+    this.audio.play('banish');
+    return next;
   }
 
   // Aplica una elección (nivel o cofre) y anuncia sinergias, evoluciones y sinergias de ítems.
@@ -308,7 +328,8 @@ class Game {
     this.state = 'chest';
     this.overlayT = 0;
     const rarity = this.pendingChests.shift();
-    const options = generateChestOptions(this, rarity);
+    const options = this.options = generateChestOptions(this, rarity);
+    this.chestRarity = rarity;
     const bonus = chestBonus(rarity);
     this.ui.showChest(rarity, options, bonus, (opt) => {
       this.afterPick(opt);
@@ -437,7 +458,9 @@ class Game {
       for (let i = 0; i < 3; i++) if (inp.wasPressed(`Digit${i + 1}`) && cards[i]) cards[i].click();
       if (inp.wasPressed('KeyR')) this.rerollLevelUp();
       if (inp.wasPressed('KeyX')) this.skipLevelUp();
+      if (inp.wasPressed('KeyB')) this.ui.toggleBanish();
     } else if (this.state === 'chest') {
+      if (inp.wasPressed('KeyB')) this.ui.toggleBanish();
       const cards = document.querySelectorAll('#chest-rewards .card');
       for (let i = 0; i < 4; i++) if (inp.wasPressed(`Digit${i + 1}`) && cards[i]) cards[i].click();
     } else if (this.state === 'gameover') {

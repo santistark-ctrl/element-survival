@@ -11,6 +11,7 @@ export const CONFIG = {
     maxElements: 4,       // elementos desbloqueables por partida (incluye el de la clase)
     invulnAfterHit: 0.5,  // segundos de invulnerabilidad tras recibir daño
     rerolls: 2,           // rerolls de cartas por partida (los ítems pueden sumar)
+    banishes: 2,          // cartas que se pueden desterrar por partida (no vuelven a aparecer)
     skipGold: 20,         // oro por saltar una subida de nivel
   },
   enemies: {

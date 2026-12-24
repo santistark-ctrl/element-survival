@@ -106,8 +106,8 @@ select { background: #161b22; color: var(--text); border: 1px solid var(--panel-
 .opt-row input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); justify-self: start; }
 
 /* ─── Selección de clase ─── */
-.class-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-.class-card { --c: #888; background: linear-gradient(180deg, #131722, #0e111a); border: 2px solid #2b3240; border-radius: 14px; padding: 12px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s; }
+.class-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+.class-card { --c: #888; background: linear-gradient(180deg, #131722, #0e111a); border: 2px solid #2b3240; border-radius: 14px; padding: 8px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s; }
 .class-card:hover { transform: translateY(-3px); border-color: var(--c); }
 .class-card.selected { border-color: var(--c); box-shadow: 0 0 22px color-mix(in srgb, var(--c) 70%, transparent); background: linear-gradient(180deg, #1a2030, #10131c); }
 .class-card canvas { width: 96px; height: 116px; flex: none; background: radial-gradient(circle at 50% 70%, color-mix(in srgb, var(--c) 18%, transparent), transparent 70%); border-radius: 10px; }
@@ -231,3 +231,20 @@ kbd { display: inline-block; min-width: 1.5em; padding: 0 5px; margin: 0 1px; bo
 .howto-grid section { background: rgba(20,18,34,0.85); border: 1px solid #2f2a45; border-radius: 12px; padding: 12px 14px; }
 .howto-grid h3 { margin: 0 0 6px; font-family: var(--title); font-size: 17px; color: #ffcc80; }
 .howto-grid p { margin: 4px 0; font-size: 13.5px; line-height: 1.45; color: #cfc6e0; }
+
+/* ─── Preparación de la partida ─── */
+.setup { display: flex; flex-direction: column; gap: 8px; text-align: left; background: rgba(255,255,255,0.03); border: 1px solid #2b3240; border-radius: 12px; padding: 12px 14px; }
+.setup-row { display: grid; grid-template-columns: 110px 1fr; gap: 12px; align-items: start; }
+.setup-label { font-weight: 800; font-size: 13px; color: var(--accent); padding-top: 6px; }
+.setup-desc { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { background: #161a27; color: var(--text); border: 1px solid #3a4054; border-radius: 8px; padding: 6px 12px; font: 700 13px var(--font); cursor: pointer; }
+.chip:hover:not(:disabled) { border-color: var(--accent); }
+.chip.active { background: #3a2a14; border-color: var(--accent); color: #ffd180; }
+.chip:disabled { opacity: 0.5; cursor: not-allowed; }
+@media (max-width: 900px) { .class-grid { grid-template-columns: repeat(3, 1fr); } .setup-row { grid-template-columns: 1fr; gap: 4px; } }
+
+/* ─── Desterrar cartas ─── */
+.btn.danger { background: linear-gradient(180deg, #7a1f2b, #4d111a); border-color: #ff5a6a; }
+.cards.banishing .card { border-color: #ff3348; box-shadow: 0 0 16px rgba(255,51,72,0.45); }
+.cards.banishing .card:not(.static):hover { box-shadow: 0 0 26px rgba(255,51,72,0.9); }

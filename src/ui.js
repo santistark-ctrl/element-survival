@@ -1,5 +1,5 @@
 import { CONFIG } from './config.js';
-import { POWERS, POWER_LIST, STAT_NAMES, KIND_NAMES, powersOfElement } from './data/powers.js';
+import { starterPowersOfElement, POWERS, POWER_LIST, STAT_NAMES, KIND_NAMES, powersOfElement } from './data/powers.js';
 import { ITEMS } from './data/items.js';
 import { ELEMENTS, ELEMENT_LIST } from './data/elements.js';
 import { RARITIES } from './data/rarities.js';
@@ -33,13 +33,7 @@ export class UI {
     this.previewT = 0;
 
     // mapas
-    const sel = this.$('map-select');
-    for (const m of MAPS) {
-      const o = document.createElement('option');
-      o.value = m.id; o.textContent = `${m.name} — ${m.desc}`;
-      sel.appendChild(o);
-    }
-    sel.value = game.save.data.lastMap;
+    this.selectedMap = MAPS.some((m) => m.id === game.save.data.lastMap) ? game.save.data.lastMap : MAPS[0].id;
 
     // clases
     this.selectedClass = CLASSES[game.save.data.lastClass] ? game.save.data.lastClass : 'fuego';
@@ -55,7 +49,7 @@ export class UI {
       </div>`;
     }).join('');
     [...box.children].forEach((el) => {
-      el.onclick = () => { this.selectedClass = el.dataset.id; this.refreshClassCards(); game.audio.play('select'); };
+      el.onclick = () => { this.selectedClass = el.dataset.id; this.refreshClassCards(); this.renderSetup(); game.audio.play('select'); };
       el.onmouseenter = () => game.audio.play('hover');
     });
     this.refreshClassCards();
@@ -75,7 +69,7 @@ export class UI {
     for (const tab of this.$('ach-tabs').children) {
       tab.onclick = () => { this.achTab = tab.dataset.tab; this.renderAchievements(); game.audio.play('select'); };
     }
-    click('btn-start', () => game.startRun(this.selectedClass, sel.value));
+    click('btn-start', () => game.startRun(this.selectedClass, this.selectedMap, { starter: this.selectedStarter }));
     click('btn-class-back', () => this.showMenu());
     click('btn-options-back', () => this.closeOptions());
     click('btn-resume', () => game.resume());
@@ -85,9 +79,11 @@ export class UI {
     click('btn-compendium-back', () => this.closeCompendium());
     click('btn-quit', () => game.gameOver());
     click('btn-menu', () => game.toMenu());
-    click('btn-retry', () => game.startRun(game.player.cls.id, game.map.def.id));
+    click('btn-retry', () => game.retry());
     click('btn-reroll', () => game.rerollLevelUp());
     click('btn-skip', () => game.skipLevelUp());
+    click('btn-banish', () => this.toggleBanish());
+    click('btn-banish-chest', () => this.toggleBanish());
     for (const tab of this.$('compendium-tabs').children) {
       tab.onclick = () => { this.compendiumTab = tab.dataset.tab; this.renderCompendium(); game.audio.play('select'); };
     }
@@ -126,6 +122,28 @@ export class UI {
   showClassSelect() {
     this.showOnly('classselect');
     this.refreshClassCards();
+    this.renderSetup();
+  }
+
+  // Preparación de la partida: filas de botones (poder inicial, mapa) con la descripción de lo elegido.
+  renderSetup() {
+    const d = this.game.save.data;
+    const starters = starterPowersOfElement(CLASSES[this.selectedClass].element);
+    const last = d.lastStarter[this.selectedClass];
+    this.selectedStarter = starters.some((s) => s.id === last) ? last : null;
+    const rows = [
+      { key: 'starter', label: 'Poder inicial', value: this.selectedStarter || '', options: [{ id: '', name: 'Al azar', desc: 'Un poder de tu elemento, distinto en cada partida.' }, ...starters],
+        pick: (id) => { if (id) d.lastStarter[this.selectedClass] = id; else delete d.lastStarter[this.selectedClass]; } },
+      { key: 'map', label: 'Mapa', value: this.selectedMap, options: MAPS, pick: (id) => { this.selectedMap = id; } },
+    ];
+    const box = this.$('run-setup');
+    box.innerHTML = rows.map((r) => `<div class="setup-row" data-key="${r.key}"><div class="setup-label">${r.label}</div><div>
+      <div class="chips">${r.options.map((o) => `<button class="chip ${o.id === r.value ? 'active' : ''}" data-id="${o.id}">${o.name}</button>`).join('')}</div>
+      <div class="setup-desc">${(r.options.find((o) => o.id === r.value) || {}).desc || ''}</div></div></div>`).join('');
+    for (const r of rows) for (const b of box.querySelectorAll(`[data-key="${r.key}"] .chip`)) {
+      b.onclick = () => { this.game.audio.play('select'); r.pick(b.dataset.id); this.renderSetup(); };
+      b.onmouseenter = () => this.game.audio.play('hover');
+    }
   }
 
   refreshClassCards() {
@@ -436,17 +454,54 @@ export class UI {
     return `<div class="${cls}" ${style('#ef5350')}><div class="card-head"><div class="card-icon">${icon('❤️')}</div><div><div class="card-title">Curación</div><div class="card-sub">Bonificación</div></div></div><div class="card-desc">Recuperás el 30% de tu vida máxima.</div></div>`;
   }
 
-  showLevelUp(level, options, onPick) {
-    const p = this.game.player;
-    this.$('levelup-title').textContent = `¡Nivel ${level}!`;
-    const box = this.$('levelup-cards');
-    box.innerHTML = options.map((o, i) => this.cardHtml(o, true, i)).join('');
+  // Dibuja las cartas y maneja los clics. En modo desterrar, el clic saca la carta en vez de elegirla.
+  dealCards(boxId, options, onPick, fresh = -1) {
+    const box = this.$(boxId);
+    this.deal = { boxId, options, onPick };
+    box.innerHTML = options.map((o, i) => this.cardHtml(o, true, fresh < 0 ? i : 0)).join('');
     const openedAt = performance.now();
     [...box.children].forEach((el, i) => {
+      if (fresh >= 0 && i !== fresh) el.style.animation = 'none';
       // un clic apurado justo al aparecer las cartas no cuenta (evita elegir sin querer)
-      el.onclick = () => { if (performance.now() - openedAt < 300) return; this.game.audio.play('select'); onPick(options[i]); };
+      el.onclick = () => {
+        if (performance.now() - openedAt < 300) return;
+        if (this.banishing) {
+          const next = this.game.banish(i);
+          if (next === false) return;
+          this.banishing = false;
+          this.dealCards(boxId, options, onPick, next ? i : options.length);
+          this.refreshBanish();
+          return;
+        }
+        this.game.audio.play('select'); onPick(options[i]);
+      };
       el.onmouseenter = () => this.game.audio.play('hover');
     });
+    this.refreshBanish();
+  }
+
+  toggleBanish() {
+    if (this.game.player.banishesLeft <= 0) { this.game.audio.play('denied'); return; }
+    this.banishing = !this.banishing;
+    this.refreshBanish();
+  }
+  refreshBanish() {
+    const left = this.game.player.banishesLeft;
+    if (left <= 0) this.banishing = false;
+    for (const id of ['btn-banish', 'btn-banish-chest']) {
+      const b = this.$(id);
+      b.innerHTML = this.banishing ? 'Elegí la carta a desterrar' : `Desterrar <kbd>B</kbd> (${left})`;
+      b.disabled = left <= 0;
+      b.classList.toggle('danger', !!this.banishing);
+    }
+    for (const id of ['levelup-cards', 'chest-rewards']) this.$(id).classList.toggle('banishing', !!this.banishing);
+  }
+
+  showLevelUp(level, options, onPick) {
+    this.banishing = false;
+    const p = this.game.player;
+    this.$('levelup-title').textContent = `¡Nivel ${level}!`;
+    this.dealCards('levelup-cards', options, onPick);
     const rr = this.$('btn-reroll');
     rr.textContent = `Reroll (${p.rerollsLeft})`;
     rr.disabled = p.rerollsLeft <= 0;
@@ -459,12 +514,8 @@ export class UI {
     this.$('chest-title').innerHTML = `Cofre <span style="color:${r.color}">${r.name}</span>`;
     const extra = bonus ? ` · Además: ${bonus.heal ? 'vida completa y ' : ''}+${bonus.gold} de oro` : '';
     this.$('chest-sub').textContent = `Elegí un ítem${extra}`;
-    const box = this.$('chest-rewards');
-    box.innerHTML = options.map((o, i) => this.cardHtml(o, true, i)).join('');
-    [...box.children].forEach((el, i) => {
-      el.onclick = () => { this.game.audio.play('select'); onPick(options[i]); };
-      el.onmouseenter = () => this.game.audio.play('hover');
-    });
+    this.banishing = false;
+    this.dealCards('chest-rewards', options, onPick);
     this.$('chest').querySelector('.panel').style.setProperty('--c', r.color);
     this.showOnly('chest');
   }
@@ -481,7 +532,7 @@ export class UI {
     const skill = p.skill ? `${icon(p.skill.icon, p.skill.id)} ${p.skill.name} <span class="muted">(Espacio, ${p.skill.cd}s)</span>` : '—';
     const stats = `Daño ${pct(s.damageMult)} · Área ${pct(s.areaMult)} · Recarga ${pct(s.cooldownMult)} · Velocidad ${pct(s.speedMult)}<br>` +
       `Armadura ${s.armor} · Regen ${s.regen.toFixed(1)}/s · Suerte ${pct(s.luck, true)} · XP ${pct(s.xpMult)} · Maldición ${pct(s.curse, true)}<br>` +
-      `Robo de vida ${pct(s.lifesteal, true)} · Revives ${s.revives - p.revivesUsed} · Rerolls ${p.rerollsLeft}`;
+      `Robo de vida ${pct(s.lifesteal, true)} · Revives ${s.revives - p.revivesUsed} · Rerolls ${p.rerollsLeft} · Destierros ${p.banishesLeft}`;
     this.$('pause-summary').innerHTML =
       `<div class="cols"><div><b>Elementos</b><br>${elements}<br><br><b>Habilidad</b><br>${skill}<br><br><b>Poderes</b><br>${powers}<br><br><b>Sinergias activas</b><br>${evolved}</div>` +
       `<div><b>Ítems</b><br>${items}<br><br><b>Sinergias de ítems</b><br>${itemSyn}<br><br><b>Aumentos de stats</b><br>${boosts}<br><br><b>Estadísticas</b><br>${stats}</div></div>`;

@@ -53,6 +53,7 @@ export class Player {
     this.recomputeStats();
     this.hp = this.stats.maxHp;
     this.rerollsLeft = this.stats.rerolls;
+    this.banishesLeft = this.stats.banishes;
   }
 
   recomputeStats() {
@@ -60,7 +61,7 @@ export class Player {
       damageMult: 1, speedMult: 1, maxHp: CONFIG.player.baseHp, maxHpMult: 1, regen: CONFIG.player.baseRegen,
       areaMult: 1, cooldownMult: 1, pickupMult: 1, pickupRadius: CONFIG.player.pickupRadius,
       armor: 0, luck: 0, xpMult: 1, durationMult: 1, extraProjectiles: 0, projSpeedMult: 1, knockbackMult: 1,
-      goldMult: 1, curse: 0, lifesteal: 0, revives: 0, fullRevives: 0, rerolls: CONFIG.player.rerolls, orbValueMult: 1,
+      goldMult: 1, curse: 0, lifesteal: 0, revives: 0, fullRevives: 0, rerolls: CONFIG.player.rerolls, banishes: CONFIG.player.banishes, orbValueMult: 1,
       statusDurMult: 1, powerLevelBonus: 0, slowAura: 0, heartMult: 1, flags: {},
     };
     for (const k in this.cls.stats) s[k] += this.cls.stats[k];

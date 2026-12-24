@@ -10,7 +10,7 @@ export class Save {
       upgrades: {},
       killsByEnemy: {}, bestTimeByClass: {}, synergiesSeen: {}, evolutionsSeen: {}, achievements: {}, bossKillsByType: {},
       settings: { ...DEFAULT_SETTINGS },
-      lastClass: 'fuego', lastMap: 'pradera',
+      lastClass: 'fuego', lastMap: 'pradera', lastStarter: {},
     };
     try {
       const raw = localStorage.getItem(KEY);
