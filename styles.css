@@ -350,3 +350,15 @@ kbd { display: inline-block; min-width: 1.5em; padding: 0 5px; margin: 0 1px; bo
 @media (max-height: 640px) { #chest-stage { width: 150px; height: 106px; } .chest-panel.opening .cards { min-height: 90px; } }
 #chest-stage { -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent); mask-image: radial-gradient(closest-side, #000 55%, transparent); }
 @media (min-width: 1000px) { #chest-rewards .card { width: 222px; } }
+
+/* Idioma y pozo en pantallas angostas */
+#opt-lang { flex-wrap: nowrap; }
+@media (max-width: 560px) {
+  #opt-lang .chip { padding-left: 9px; padding-right: 9px; }
+  #well-items { flex-direction: column; align-items: stretch; }
+  #well-items .card { width: 100%; max-width: none; }
+}
+/* las opciones se desplazan enteras y "Volver" queda a la vista, sin tapar casillas */
+.opt-page { flex-shrink: 0; }
+.options-panel { padding-bottom: 0; }
+.options-panel > .row:last-child { position: sticky; bottom: 0; padding: 14px 0 16px; background: linear-gradient(transparent, #0e101a 30%); }

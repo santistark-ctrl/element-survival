@@ -168,5 +168,5 @@ Todo el arte y el sonido son propios: no se agregó ningún archivo de terceros.
 ## Pendiente
 
 - Probar en un celular real y en el envoltorio de escritorio.
-- Medir con el simulador el balance de lo nuevo de la 0.5.0 (altares, dificultades, partida de 15 minutos).
+- Medir el balance de las dificultades altas, la partida de 15 minutos y los altares (la dificultad Normal está en `docs/BALANCE.md`).
 - Música con archivos.

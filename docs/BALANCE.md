@@ -176,3 +176,18 @@ Ahora los jefes escalan en línea recta (×5,5 en el minuto 30, en vez de ×7,65
 | Glaciar Eterno ★★ | ×1,05 vida, ×1,05 daño | 8:01 / 9:02 / 13:21 |
 | Volcán de Ceniza ★★ | ×1,1 vida, ×1,05 daño | 7:30 / 7:51 / 10:08 |
 | Abismo del Vacío ★★★ | ×1,3 vida, ×1,15 daño | 6:35 / 5:39 / 7:48 |
+
+## Versión 0.5.0: enemigos de apoyo y ataques de jefes
+
+Un bot que esquiva los ataques marcados en el suelo jugó seis combinaciones de mapa y clase en la 0.4.0 y en la 0.5.0, en dificultad Normal, sin mejoras y sin usar altares. Es una partida por combinación, así que sirve para detectar un salto grande, no una diferencia fina.
+
+| Mapa y clase | 0.4.0 | 0.5.0 |
+|---|---:|---:|
+| Pradera, Fuego | 10:17 | 9:26 |
+| Glaciar, Tierra | 12:37 | 10:37 |
+| Pradera, Tierra | 10:05 | 9:08 |
+| Cripta, Agua | 8:22 | más de 15:00 |
+| Pradera, Luz | 10:20 | 9:34 |
+| Volcán, Fuego | 10:06 | más de 10:02 |
+
+Si el bot no esquiva los ataques de los jefes, muere antes: hasta 6 minutos y medio menos. Falta medir las otras dificultades, la partida de 15 minutos y el efecto de los altares.
