@@ -16,6 +16,8 @@ const defaults = () => ({
   settings: { ...DEFAULT_SETTINGS },
   keys: { ...DEFAULT_KEYS },
   lastClass: 'fuego', lastMap: 'pradera', lastStarter: {},
+  unlockAll: false,          // partidas guardadas antes de los desbloqueos: se quedan con todo abierto
+  maxDifficulty: 0, lastDifficulty: 0, winsByDifficulty: {},
 });
 
 // Un valor guardado solo se acepta si es del mismo tipo que el de fábrica. Los nombres y textos se
@@ -24,6 +26,7 @@ const okId = (s) => typeof s === 'string' && /^[\w-]{0,40}$/.test(s);
 const okValue = (v) => (typeof v === 'number' ? Number.isFinite(v) && v >= 0 : typeof v === 'boolean' || okId(v));
 function merge(data, saved) {
   if (!saved || typeof saved !== 'object') return data;
+  if (saved.unlockAll === undefined && saved.runs > 0) { data.unlockAll = true; if (saved.wins > 0) data.maxDifficulty = 1; }
   for (const k in data) {
     const v = saved[k], d = data[k];
     if (v === undefined || v === null) continue;
@@ -61,18 +64,23 @@ export class Save {
       return merge(defaults(), o.data);
     } catch (_) { return null; }
   }
+  reset() { return this.replace(defaults()); }
   replace(data) {
     try { localStorage.setItem(KEY, JSON.stringify(data)); return true; } catch (_) { return false; }
   }
 
-  endRun({ time, gold, kills, level, bosses, cls, won }) {
+  endRun({ time, gold, kills, level, bosses, cls, won, difficulty = 0 }) {
     const d = this.data;
     d.runs++;
     d.gold += gold;
     d.totalKills += kills;
     d.bossesKilled += bosses;
     d.totalTime += time;
-    if (won) d.wins++;
+    if (won) {
+      d.wins++;
+      d.winsByDifficulty[difficulty] = (d.winsByDifficulty[difficulty] || 0) + 1;
+      d.maxDifficulty = Math.max(d.maxDifficulty, Math.min(4, difficulty + 1));
+    }
     if (time > d.bestTime) d.bestTime = time;
     if (level > d.bestLevel) d.bestLevel = level;
     if (cls && time > (d.bestTimeByClass[cls] || 0)) d.bestTimeByClass[cls] = time;

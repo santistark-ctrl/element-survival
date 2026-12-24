@@ -78,7 +78,7 @@
           <section><h3><i class="ico" data-i="jefe">👹</i> Hordas y jefes</h3><p>Cada 5 minutos llega una horda. Cada 6 minutos aparece un jefe, y si tardás más de 75 segundos en vencerlo, <b>entra en furia</b>: más rápido, más daño y disparos en anillo.</p><p>A los 30 minutos llega el jefe final.</p></section>
           <section><h3><i class="ico" data-i="punteria">🎯</i> Altares y misiones</h3><p>Seguí las flechas hasta un <b>altar</b> y quedate en su círculo 10 segundos: ganás una bendición para esa rama (+12% de daño y +5% de área) o un elemento nuevo. Mientras lo cargás vienen más enemigos.</p><p>El altar de la <b>calavera</b> llama a enemigos marcados: si los vencés a todos a tiempo, ganás un cofre. Cada tanto aparecen misiones cortas que dan oro.</p></section>
           <section><h3><i class="ico" data-i="balanza">⚖️</i> Límites</h3><p>Para que ninguna combinación sea invencible: la recarga se reduce como mucho un 60%, los niveles extra de ítems llegan a +3, la armadura siempre deja pasar el 30% del golpe y el robo de vida cura hasta 5% de tu vida por segundo.</p><p>Aturdir seguido a un mismo enemigo rinde cada vez menos (y a los jefes casi nada).</p></section>
-          <section><h3><i class="ico" data-i="estrella">⭐</i> Progreso</h3><p>El oro que juntás se gasta en mejoras permanentes. Hay 5 mapas: la Pradera es la más tranquila y el Abismo el más difícil. Los logros guardan lo que fuiste consiguiendo.</p></section>
+          <section><h3><i class="ico" data-i="estrella">⭐</i> Progreso</h3><p>El oro que juntás se gasta en mejoras permanentes. Hay 5 mapas: la Pradera es la más tranquila y el Abismo el más difícil. Cada <b>logro</b> abre algo: una clase, un mapa o una mejora fija. Ganar en una dificultad abre la siguiente.</p></section>
         </div>
         <div class="row"><button id="btn-howto-back" class="btn primary">Volver</button></div>
       </div>
@@ -158,7 +158,7 @@
           <div class="opt-row"><label for="opt-edmg">Daño de los enemigos</label><input id="opt-edmg" type="range" min="0.5" max="2" step="0.05" /><span id="opt-edmg-val"></span></div>
           <div class="opt-row"><label for="opt-espd">Velocidad de los enemigos</label><input id="opt-espd" type="range" min="0.5" max="1.5" step="0.05" /><span id="opt-espd-val"></span></div>
           <p class="hint">La vida nueva se aplica a los enemigos que aparezcan desde ahora.</p>
-          <div class="row"><button id="btn-export" class="btn">Exportar partida</button><button id="btn-import" class="btn">Importar partida</button><input id="import-file" type="file" accept=".json,application/json" class="hidden" /></div>
+          <div class="row"><button id="btn-export" class="btn">Exportar partida</button><button id="btn-import" class="btn">Importar partida</button><button id="btn-wipe" class="btn ghost">Empezar de cero</button><input id="import-file" type="file" accept=".json,application/json" class="hidden" /></div>
           <p id="save-msg" class="hint">Exportar guarda un archivo con tu oro, mejoras, logros y opciones para llevarlo a otro navegador.</p>
         </div>
         <div class="row"><button id="btn-options-back" class="btn primary">Volver</button></div>

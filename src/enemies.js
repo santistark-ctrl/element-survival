@@ -192,10 +192,10 @@ export function updateSpawner(game, dt) {
   // élites con cofre y modificadores
   game.eliteTimer -= dt;
   if (game.eliteTimer <= 0) {
-    game.eliteTimer = Math.max(25, CONFIG.enemies.eliteEverySec - minutes * 1.5);
+    game.eliteTimer = Math.max(25, CONFIG.enemies.eliteEverySec - minutes * 1.5) * game.diff.elites;
     const n = minutes >= 15 ? 2 : 1;
     for (let i = 0; i < n; i++) {
-      const modCount = minutes >= 12 ? 2 : 1;
+      const modCount = (minutes >= 12 ? 2 : 1) + game.diff.mods;
       const mods = shuffle(ELITE_MOD_LIST.map((m) => m.id)).slice(0, modCount);
       const e = spawnAround(game, pair[Math.floor(Math.random() * pair.length)], true, null, { mods });
       void e;
@@ -352,7 +352,7 @@ export function updateEnemies(game, dt) {
       game.addRing(e.x, e.y, e.size, e.size * 4, '#ff1744', 0.7);
     }
 
-    let sp = e.speed * ev.enemySpeed * game.settings.enemySpeed;
+    let sp = e.speed * ev.enemySpeed * game.settings.enemySpeed * game.diff.speed;
     if (st.slow) sp *= st.slow.factor;
     if (slowAura && d < 260) sp *= 1 - slowAura;
     if (st.stun) sp = 0;

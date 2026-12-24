@@ -9,6 +9,8 @@ import { PowerInstance, hitEnemy } from './powers.js';
 import { applyStatus } from './enemies.js';
 import { waveSprites, ringSprites, powerSprite, oneShot } from './fxsprites.js';
 
+import { applyRewards } from './unlocks.js';
+
 export const ARMOR_MIN_TAKEN = 0.3;
 export const LEECH_PER_SEC = 0.05;
 
@@ -68,6 +70,8 @@ export class Player {
     for (const k in this.cls.stats) s[k] += this.cls.stats[k];
     const ups = this.game.save.data.upgrades || {};
     for (const id in ups) { const d = UPGRADES[id]; if (d && ups[id] > 0) d.apply(s, ups[id]); }
+    applyRewards(this.game.save.data, s);
+    s.goldMult *= this.game.diff.gold;
     for (const it of this.items) { const d = ITEMS[it.id]; if (d.apply) d.apply(s, it.level); }
     // sinergias de ítems activas
     this.itemSynergies = ITEM_SYNERGIES.filter((sy) => sy.items.every((id) => this.items.some((it) => it.id === id)));

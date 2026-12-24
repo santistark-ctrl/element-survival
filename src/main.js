@@ -1,6 +1,6 @@
 import { CONFIG } from './config.js';
 import { Input } from './input.js';
-import { UI } from './ui.js';
+import { UI, rewardText } from './ui.js';
 import { Save } from './save.js';
 import { GameAudio } from './audio.js';
 import { Grid } from './spatial.js';
@@ -11,6 +11,7 @@ import { MAPS } from './data/maps.js';
 import { CLASSES } from './data/classes.js';
 import { starterPowersOfElement } from './data/powers.js';
 import { UPGRADES, upgradeCost } from './data/upgrades.js';
+import { DIFFICULTIES } from './data/difficulties.js';
 import { ACHIEVEMENTS } from './data/achievements.js';
 import { updateSpawner, updateEnemies } from './enemies.js';
 import { updatePickups, updateOrbSpawner } from './pickups.js';
@@ -78,13 +79,15 @@ class Game {
   }
 
   // ─── Ciclo de vida de la partida ───
-  // opts: { starter } poder inicial (null = al azar)
+  // opts: { starter: poder inicial (null = al azar), difficulty: 0 a 4 }
   startRun(classId, mapId, opts = {}) {
     this.runCfg = { classId, mapId, opts };
     const cls = CLASSES[classId] || CLASSES.fuego;
     const def = MAPS.find((m) => m.id === mapId) || MAPS[0];
     this.save.data.lastClass = cls.id; this.save.data.lastMap = def.id; this.save.write();
     this.map = new GameMap(def);
+    this.diff = DIFFICULTIES[opts.difficulty] || DIFFICULTIES[0];
+    this.newRewards = []; // logros conseguidos en esta partida, para el resumen final
     this.time = 0;
     this.enemies = []; this.enemyShots = []; this.projectiles = []; this.zones = []; this.effects = []; this.texts = [];
     this.orbs = []; this.coins = []; this.chests = []; this.hearts = []; this.hazards = []; this.heartTimer = 30;
@@ -123,13 +126,13 @@ class Game {
     const m = this.time / 60;
     const curse = this.player ? this.player.stats.curse : 0;
     const md = this.map ? this.map.def : {};
-    const cm = (1 + curse * 0.5) * this.settings.enemyHp;
+    const cm = (1 + curse * 0.5) * this.settings.enemyHp * this.diff.hp;
     // Los jefes escalan en línea recta: con la curva de los enemigos comunes el jefe final
     // llegaba con más de 120.000 de vida y era casi imposible de matar.
     return {
       hp: (1 + m * 0.18 + (m / 10) * (m / 10) * 0.25) * cm * (md.hpMult || 1),
       bossHp: (1 + m * 0.15) * cm * (md.hpMult || 1),
-      dmg: (1 + m * 0.05) * (md.dmgMult || 1),
+      dmg: (1 + m * 0.05) * (md.dmgMult || 1) * this.diff.dmg,
     };
   }
 
@@ -175,14 +178,15 @@ class Game {
     const won = this.won;
     const bonus = won ? 1000 + this.player.level * 10 : 0;
     this.player.gold += bonus;
-    const stats = { time: this.time, level: this.player.level, kills: this.player.kills, bosses: this.bossesKilled, gold: this.player.gold, cls: this.player.cls.id, won, bonus };
+    const stats = { time: this.time, level: this.player.level, kills: this.player.kills, bosses: this.bossesKilled, gold: this.player.gold, cls: this.player.cls.id, won, bonus, difficulty: DIFFICULTIES.indexOf(this.diff) };
+    const before = d.maxDifficulty;
     const records = [];
     if (stats.time > d.bestTime && d.runs > 0) records.push('Nuevo récord de tiempo');
     if (stats.level > d.bestLevel && d.runs > 0) records.push('Nuevo récord de nivel');
     if (stats.time > (d.bestTimeByClass[stats.cls] || 0) && d.runs > 0 && !records.length) records.push(`Mejor tiempo con ${this.player.cls.name}`);
     this.save.endRun(stats);
     this.checkAchievements(true);
-    this.ui.showGameOver(stats, this.damageByPower, records, won);
+    this.ui.showGameOver(stats, this.damageByPower, records, won, this.newRewards.map(rewardText).concat(d.maxDifficulty > before ? [`Dificultad ${DIFFICULTIES[d.maxDifficulty].name}`] : []));
     this.audio.play(won ? 'victory' : records.length ? 'record' : 'select');
     this.audio.setIntensity(0);
     this.audio.startMusic('menu');
@@ -228,7 +232,7 @@ class Game {
     const p = this.player;
     return {
       time: this.time, kills: p.kills, bosses: this.bossesKilled, level: p.level, items: p.items.length, elements: p.elements.size,
-      synergies: p.evolved.length, tripleSynergies: this.tripleSynergies, evolutions: p.evolutionsDone, won: this.won,
+      synergies: p.evolved.length, tripleSynergies: this.tripleSynergies, evolutions: p.evolutionsDone, won: this.won, difficulty: DIFFICULTIES.indexOf(this.diff),
       altars: this.altarsDone, missions: this.missionsDone, challenges: this.challengesDone,
       map: this.map ? this.map.def.id : null, noDamageTime: p.noDamageTime,
     };
@@ -245,6 +249,7 @@ class Game {
       if (!ok) continue;
       d.achievements[a.id] = Date.now();
       any = true;
+      if (this.newRewards) this.newRewards.push(a);
       this.ui.announce(`Logro: ${a.name}`, '#ffd54f', 3, '🏆');
       this.audio.play('achievement');
     }

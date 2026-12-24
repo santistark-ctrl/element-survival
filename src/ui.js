@@ -18,6 +18,8 @@ import { fmtTime, fmtNum } from './utils.js';
 import { drawSilhouette } from './character.js';
 import { ASSETS } from './assets.js';
 import { icon, itemIcon } from './icons.js';
+import { lockedBy } from './unlocks.js';
+import { DIFFICULTIES } from './data/difficulties.js';
 import { missionValue } from './altars.js';
 import { DEFAULT_KEYS, KEY_ACTIONS, RESERVED_KEYS, keyName } from './keys.js';
 
@@ -35,10 +37,11 @@ export class UI {
     this.previewT = 0;
 
     // mapas
-    this.selectedMap = MAPS.some((m) => m.id === game.save.data.lastMap) ? game.save.data.lastMap : MAPS[0].id;
+    const sv = game.save.data;
+    this.selectedMap = MAPS.some((m) => m.id === sv.lastMap) && !lockedBy(sv, 'map', sv.lastMap) ? sv.lastMap : MAPS[0].id;
 
     // clases
-    this.selectedClass = CLASSES[game.save.data.lastClass] ? game.save.data.lastClass : 'fuego';
+    this.selectedClass = CLASSES[sv.lastClass] && !lockedBy(sv, 'class', sv.lastClass) ? game.save.data.lastClass : 'fuego';
     const box = this.$('class-cards');
     box.innerHTML = CLASS_LIST.map((c) => {
       const el = ELEMENTS[c.element];
@@ -47,11 +50,12 @@ export class UI {
         <div class="class-name">${c.name}</div>
         <div class="class-el">${icon(el.icon)} ${el.name}</div>
         <div class="class-desc">${c.desc}</div>
+        <div class="class-lock"></div>
         <div class="class-bonus">+${Math.round(c.bonus.damage * 100)}% daño y -${Math.round((1 - c.bonus.cooldown) * 100)}% recarga en su rama</div>
       </div>`;
     }).join('');
     [...box.children].forEach((el) => {
-      el.onclick = () => { this.selectedClass = el.dataset.id; this.refreshClassCards(); this.renderSetup(); game.audio.play('select'); };
+      el.onclick = () => { if (el.classList.contains('locked')) { game.audio.play('denied'); return; } this.selectedClass = el.dataset.id; this.refreshClassCards(); this.renderSetup(); game.audio.play('select'); };
       el.onmouseenter = () => game.audio.play('hover');
     });
     this.refreshClassCards();
@@ -71,7 +75,7 @@ export class UI {
     for (const tab of this.$('ach-tabs').children) {
       tab.onclick = () => { this.achTab = tab.dataset.tab; this.renderAchievements(); game.audio.play('select'); };
     }
-    click('btn-start', () => game.startRun(this.selectedClass, this.selectedMap, { starter: this.selectedStarter }));
+    click('btn-start', () => game.startRun(this.selectedClass, this.selectedMap, { starter: this.selectedStarter, difficulty: this.selectedDifficulty }));
     click('btn-class-back', () => this.showMenu());
     click('btn-options-back', () => this.closeOptions());
     click('btn-resume', () => game.resume());
@@ -137,23 +141,39 @@ export class UI {
     const starters = starterPowersOfElement(CLASSES[this.selectedClass].element);
     const last = d.lastStarter[this.selectedClass];
     this.selectedStarter = starters.some((s) => s.id === last) ? last : null;
+    this.selectedDifficulty = Math.min(d.lastDifficulty, d.maxDifficulty, DIFFICULTIES.length - 1);
     const rows = [
       { key: 'starter', label: 'Poder inicial', value: this.selectedStarter || '', options: [{ id: '', name: 'Al azar', desc: 'Un poder de tu elemento, distinto en cada partida.' }, ...starters],
         pick: (id) => { if (id) d.lastStarter[this.selectedClass] = id; else delete d.lastStarter[this.selectedClass]; } },
-      { key: 'map', label: 'Mapa', value: this.selectedMap, options: MAPS, pick: (id) => { this.selectedMap = id; } },
+      { key: 'difficulty', label: 'Dificultad', value: String(this.selectedDifficulty), options: DIFFICULTIES.map((x, i) => (i <= d.maxDifficulty ? x : { ...x, lock: `Ganá en ${DIFFICULTIES[i - 1].name} para abrirla` })),
+        pick: (id) => { d.lastDifficulty = Number(id); } },
+      { key: 'map', label: 'Mapa', value: this.selectedMap, options: MAPS.map((m) => { const req = lockedBy(d, 'map', m.id); return req ? { ...m, lock: req.desc } : m; }), pick: (id) => { this.selectedMap = id; } },
     ];
     const box = this.$('run-setup');
     box.innerHTML = rows.map((r) => `<div class="setup-row" data-key="${r.key}"><div class="setup-label">${r.label}</div><div>
-      <div class="chips">${r.options.map((o) => `<button class="chip ${o.id === r.value ? 'active' : ''}" data-id="${o.id}">${o.name}</button>`).join('')}</div>
+      <div class="chips">${r.options.map((o) => `<button class="chip ${o.id === r.value ? 'active' : ''} ${o.lock ? 'locked' : ''}" data-id="${o.id}" title="${o.lock || ''}">${o.lock ? icon('🔒') + ' ' : ''}${o.name}</button>`).join('')}</div>
       <div class="setup-desc">${(r.options.find((o) => o.id === r.value) || {}).desc || ''}</div></div></div>`).join('');
     for (const r of rows) for (const b of box.querySelectorAll(`[data-key="${r.key}"] .chip`)) {
-      b.onclick = () => { this.game.audio.play('select'); r.pick(b.dataset.id); this.renderSetup(); };
+      b.onclick = () => {
+        const o = r.options.find((x) => x.id === b.dataset.id);
+        if (o.lock) { // bloqueado: se cuenta cómo abrirlo
+          this.game.audio.play('denied');
+          box.querySelector(`[data-key="${r.key}"] .setup-desc`).innerHTML = `${icon('🔒')} ${o.name}: ${o.lock}`;
+          return;
+        }
+        this.game.audio.play('select'); r.pick(b.dataset.id); this.renderSetup();
+      };
       b.onmouseenter = () => this.game.audio.play('hover');
     }
   }
 
   refreshClassCards() {
-    for (const el of this.$('class-cards').children) el.classList.toggle('selected', el.dataset.id === this.selectedClass);
+    for (const el of this.$('class-cards').children) {
+      const req = lockedBy(this.game.save.data, 'class', el.dataset.id);
+      el.classList.toggle('selected', el.dataset.id === this.selectedClass);
+      el.classList.toggle('locked', !!req);
+      el.querySelector('.class-lock').innerHTML = req ? `${icon('🔒')} ${req.desc}` : '';
+    }
   }
 
   tickPreviews(dt) {
@@ -189,7 +209,7 @@ export class UI {
       this.$('ach-sub').textContent = `${done} de ${ACHIEVEMENTS.length} logros desbloqueados`;
       body.innerHTML = `<div class="ach-grid">` + ACHIEVEMENTS.map((a) => {
         const ok = !!d.achievements[a.id];
-        return `<div class="ach-card ${ok ? 'done' : ''}"><div class="ach-icon">${icon(ok ? a.icon : '🔒')}</div><div><div class="ach-name">${a.name}</div><div class="ach-desc">${a.desc}</div></div></div>`;
+        return `<div class="ach-card ${ok ? 'done' : ''}"><div class="ach-icon">${icon(ok ? a.icon : '🔒')}</div><div><div class="ach-name">${a.name}</div><div class="ach-desc">${a.desc}</div><div class="ach-reward">${ok ? '' : a.reward.text ? 'Da: ' : 'Abre: '}${rewardText(a)}</div></div></div>`;
       }).join('') + `</div>`;
     } else {
       this.$('ach-sub').textContent = 'Todo lo que jugaste hasta ahora';
@@ -287,6 +307,12 @@ export class UI {
       if (!pending) { file.click(); return; }
       this.game.save.data = pending; // para que nada vuelva a escribir lo viejo antes de recargar
       if (this.game.save.replace(pending)) location.reload(); else { msg('El navegador no deja guardar datos.'); reset(); }
+    };
+    // empezar de cero: pide confirmación en el mismo botón
+    const wipe = this.$('btn-wipe');
+    wipe.onclick = () => {
+      if (!wipe.classList.contains('danger')) { wipe.classList.add('danger'); wipe.textContent = 'Sí, borrar todo mi progreso'; msg('Se pierden el oro, las mejoras, los logros y lo desbloqueado. No se puede deshacer: exportá antes si dudás.'); return; }
+      if (this.game.save.reset()) location.reload();
     };
     file.onchange = async () => {
       const f = file.files[0];
@@ -625,7 +651,7 @@ export class UI {
     this.showOnly('pause');
   }
 
-  showGameOver(stats, damageByPower, records = [], won = false) {
+  showGameOver(stats, damageByPower, records = [], won = false, rewards = []) {
     const title = this.$('gameover').querySelector('h2');
     title.textContent = won ? '¡Victoria!' : 'Has caído';
     title.classList.toggle('danger', !won);
@@ -639,9 +665,16 @@ export class UI {
     this.$('gameover-stats').innerHTML =
       (records.length ? `<div class="record">${icon('🏆')} ${records.join(' · ')}</div>` : '') +
       `<div class="go-grid"><div><span>Tiempo</span><b>${fmtTime(stats.time)}</b></div><div><span>Nivel</span><b>${stats.level}</b></div><div><span>Bajas</span><b>${stats.kills}</b></div><div><span>Jefes</span><b>${stats.bosses}</b></div><div><span>Oro</span><b style="color:#ffd54f">${stats.gold}</b></div></div>` +
+      (rewards.length ? `<div class="rewards"><b>Desbloqueaste</b>${rewards.map((r) => `<span>${r}</span>`).join('')}</div>` : '') +
       `<br><b>Daño por poder</b>${rows}`;
     this.showOnly('gameover');
   }
+}
+
+// Lo que abre un logro, en palabras.
+export function rewardText(a) {
+  const r = a.reward;
+  return r.class ? `Clase ${CLASSES[r.class].name}` : r.map ? `Mapa ${MAPS.find((m) => m.id === r.map).name}` : r.text;
 }
 
 function pct(v, add = false) { return `${Math.round((add ? v : v - 1) * 100)}%`.replace(/^(\d)/, '+$1'); }
