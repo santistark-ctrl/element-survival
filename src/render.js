@@ -2,7 +2,7 @@ import { RARITIES, ORB_COLORS } from './data/rarities.js';
 import { ELEMENT_LIST, familyOf } from './data/elements.js';
 import { ORB_SIZES } from './pickups.js';
 import { getEnemySprite, getEnemyEmissive, drawGlow, setLightSink, FACING_ROTATE, SYMMETRIC, FLOATING, shade } from './sprites.js';
-import { Lighting, Bloom, colorGrade, drawSoftShadow, parseColor, mix, rgb } from './gfx.js';
+import { Lighting, Bloom, colorGrade, drawSoftShadow, parseColor, mix, rgb, makeCanvas } from './gfx.js';
 import { drawSilhouette } from './character.js';
 import { Pool, Mine } from './powers.js';
 import { ASSETS } from './assets.js';
@@ -68,7 +68,9 @@ function addStaticLights(game, vis) {
 }
 
 export function render(game) {
-  const ctx = game.ctx, c = game.canvas, w = c.width, h = c.height;
+  // w y h son el tamaño del mundo visible; el lienzo puede tener menos píxeles (calidad automática)
+  const ctx = game.ctx, w = game.cam.w, h = game.cam.h;
+  ctx.setTransform(game.canvas.width / w, 0, 0, game.canvas.height / h, 0, 0);
   if (!game.map || !game.player) { drawMenuBackground(ctx, w, h, game.menuT); return; }
 
   const p = game.player;
@@ -123,7 +125,7 @@ export function render(game) {
   // iluminación dinámica: luz ambiente del mapa + fuentes de luz, multiplicada sobre la escena
   const fog = game.event && game.event.id === 'niebla';
   const look = MAP_LOOK[game.map.def.id] || MAP_LOOK.pradera;
-  const lit = game.settings?.lighting !== false && (game.fxLevel ?? 2) >= 1;
+  const lit = game.settings?.lighting !== false && game.quality.light;
   if (lit) {
     addStaticLights(game, vis);
     lighting.begin(w, h);
@@ -152,7 +154,7 @@ export function render(game) {
   ctx.restore();
 
   // resplandor: lo más brillante de la escena se difumina y se suma
-  if (game.settings?.bloom !== false && (game.fxLevel ?? 2) >= 2) bloom.apply(ctx, game.canvas, w, h, look.bloom ?? 0.5);
+  if (game.settings?.bloom !== false && game.quality.bloom) bloom.apply(ctx, game.canvas, w, h, look.bloom ?? 0.5);
 
   ctx.save();
   ctx.translate(-cam.x, -cam.y);
@@ -635,6 +637,30 @@ function drawEmissive(ctx, game, vis) {
   ctx.globalAlpha = 1;
 }
 
+// Marcas de estado de los enemigos. Con cientos en pantalla, dibujar cada círculo de cero era de lo
+// más caro del cuadro: se dibujan una vez por tamaño y después se copian.
+const MARKS = {
+  aturdido: { fill: 'rgba(179,229,252,0.45)' }, estrellita: { stroke: '#e1f5fe', lw: 1.5 },
+  llama: { fill: 'rgba(255,107,53,0.85)' }, veneno: { fill: 'rgba(174,213,129,0.85)' },
+  mojado: { stroke: 'rgba(79,195,247,0.8)', lw: 2 }, lento: { stroke: 'rgba(128,222,234,0.7)', lw: 2, dash: [4, 4] },
+};
+const markCache = new Map();
+function mark(ctx, kind, x, y, r) {
+  r = Math.round(r * 2) / 2;
+  const key = kind + r;
+  let c = markCache.get(key);
+  if (!c) {
+    const m = MARKS[kind], h = r + 2;
+    c = makeCanvas(h * 4, h * 4); // al doble, para que se vea nítido
+    const g = c.getContext('2d');
+    g.scale(2, 2); g.beginPath(); g.arc(h, h, r, 0, Math.PI * 2);
+    if (m.fill) { g.fillStyle = m.fill; g.fill(); }
+    if (m.stroke) { g.strokeStyle = m.stroke; g.lineWidth = m.lw; if (m.dash) g.setLineDash(m.dash); g.stroke(); }
+    markCache.set(key, c);
+  }
+  ctx.drawImage(c, x - r - 2, y - r - 2, r * 2 + 4, r * 2 + 4);
+}
+
 function drawEnemies(ctx, game, vis) {
   const p = game.player, t = game.time;
   for (const e of game.enemies) {
@@ -682,14 +708,13 @@ function drawEnemies(ctx, game, vis) {
     }
     if (e.fuseT > 0) { ctx.globalAlpha = 0.35 + 0.35 * Math.sin(t * 40); ctx.fillStyle = '#ff5a3a'; ctx.beginPath(); ctx.arc(e.x, e.y, s + 3, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
     if (st.stun) {
-      ctx.fillStyle = 'rgba(179,229,252,0.45)'; ctx.beginPath(); ctx.arc(e.x, e.y, s + 2, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#e1f5fe'; ctx.lineWidth = 1.5;
-      for (let i = 0; i < 3; i++) { const a = t * 3 + (i * Math.PI * 2) / 3; ctx.beginPath(); ctx.arc(e.x + Math.cos(a) * (s + 6), e.y - s * 0.6 + Math.sin(a) * 4, 2, 0, Math.PI * 2); ctx.stroke(); }
+      mark(ctx, 'aturdido', e.x, e.y, s + 2);
+      for (let i = 0; i < 3; i++) { const a = t * 3 + (i * Math.PI * 2) / 3; mark(ctx, 'estrellita', e.x + Math.cos(a) * (s + 6), e.y - s * 0.6 + Math.sin(a) * 4, 2); }
     }
-    if (st.burn) { ctx.fillStyle = 'rgba(255,107,53,0.85)'; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(e.x + Math.sin(t * 10 + i * 2) * s * 0.5, e.y - s - 4 - ((t * 40 + i * 9) % 12), 3, 0, Math.PI * 2); ctx.fill(); } }
-    if (st.poison) { ctx.fillStyle = 'rgba(174,213,129,0.85)'; for (let i = 0; i < 2; i++) { ctx.beginPath(); ctx.arc(e.x + Math.cos(t * 6 + i * 3) * s * 0.6, e.y - s - 2 - ((t * 25 + i * 7) % 10), 2.5, 0, Math.PI * 2); ctx.fill(); } }
-    if (st.wet) { ctx.strokeStyle = 'rgba(79,195,247,0.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(e.x, e.y, s + 4, 0, Math.PI * 2); ctx.stroke(); }
-    if (st.slow) { ctx.strokeStyle = 'rgba(128,222,234,0.7)'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(e.x, e.y, s + 7, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); }
+    if (st.burn) for (let i = 0; i < 3; i++) mark(ctx, 'llama', e.x + Math.sin(t * 10 + i * 2) * s * 0.5, e.y - s - 4 - ((t * 40 + i * 9) % 12), 3);
+    if (st.poison) for (let i = 0; i < 2; i++) mark(ctx, 'veneno', e.x + Math.cos(t * 6 + i * 3) * s * 0.6, e.y - s - 2 - ((t * 25 + i * 7) % 10), 2.5);
+    if (st.wet) mark(ctx, 'mojado', e.x, e.y, s + 4);
+    if (st.slow) mark(ctx, 'lento', e.x, e.y, s + 7);
     if (st.curse) { ctx.fillStyle = '#b388ff'; ctx.font = `${Math.max(10, s * 0.7)}px sans-serif`; ctx.textAlign = 'center'; if (!drawIcon(ctx, 'calavera', e.x, e.y - s - 12, 16)) ctx.fillText('☠', e.x, e.y - s - 8); }
     if (e.elite && !e.boss) {
       const mc = e.modColor;

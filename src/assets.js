@@ -42,12 +42,14 @@ export const ASSETS = {
 
   // Dibuja un frame con su ancla en (0,0), `k` px de mundo por px de sprite, sin suavizado.
   put(ctx, entry, frame, { k = 1, row = 0, white = false, glow = 0.7, dw = 0 } = {}) {
-    const { fw, fh, ax, ay } = entry;
+    const { fw, fh, ax, ay } = entry, kx = dw ? dw / fw : k;
     const smooth = ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(white ? this.white(entry) : entry.img, frame * fw, row * fh, fw, fh, -ax * k, -ay * k, dw || fw * k, fh * k);
+    const b = entry.boxes, i = (row * entry.cols + frame) * 4;
+    const x = b ? b[i] : 0, y = b ? b[i + 1] : 0, w = b ? b[i + 2] : fw, h = b ? b[i + 3] : fh;
+    if (w) ctx.drawImage(white ? this.white(entry) : entry.img, frame * fw + x, row * fh + y, w, h, -ax * k + x * kx, -ay * k + y * k, w * kx, h * k);
     ctx.imageSmoothingEnabled = smooth;
-    if (entry.glow && this.glowQueue && !white && glow > 0) this.glowQueue.push([entry, frame, row, k, dw, ctx.globalAlpha * (ctx.fadeK || 1) * glow, ctx.getTransform()]);
+    if (entry.glow && this.glowQueue && !white && glow > 0 && (!b || b[((row + entry.rows) * entry.cols + frame) * 4 + 2])) this.glowQueue.push([entry, frame, row, k, dw, ctx.globalAlpha * (ctx.fadeK || 1) * glow, ctx.getTransform()]);
   },
 
   // Repite la capa de brillo de todo lo dibujado con put(). El contexto ya debe estar en modo aditivo.
@@ -58,7 +60,9 @@ export const ASSETS = {
     ctx.imageSmoothingEnabled = false;
     for (const [e, frame, row, k, dw, alpha, m] of q) {
       ctx.setTransform(m); ctx.globalAlpha = alpha;
-      ctx.drawImage(e.img, frame * e.fw, (row + e.rows) * e.fh, e.fw, e.fh, -e.ax * k, -e.ay * k, dw || e.fw * k, e.fh * k);
+      const { fw, fh, ax, ay, boxes: b } = e, r = row + e.rows, i = (r * e.cols + frame) * 4, kx = dw ? dw / fw : k;
+      const x = b ? b[i] : 0, y = b ? b[i + 1] : 0, w = b ? b[i + 2] : fw, h = b ? b[i + 3] : fh;
+      ctx.drawImage(e.img, frame * fw + x, r * fh + y, w, h, -ax * k + x * kx, -ay * k + y * k, w * kx, h * k);
     }
     ctx.restore();
   },
@@ -78,6 +82,27 @@ export const ASSETS = {
     return c;
   },
 };
+
+// Caja justa de cada cuadro (x, y, ancho, alto de lo que no es transparente), cuerpo y brillo.
+// Con cientos de enemigos, no pintar lo vacío ahorra buena parte del dibujo. Si el navegador no
+// deja leer la imagen, se dibuja el cuadro entero como siempre.
+function findBoxes(e) {
+  const { img, fw, fh, cols } = e, rows = Math.floor(img.height / fh);
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const cx = c.getContext('2d', { willReadFrequently: true });
+  cx.drawImage(img, 0, 0);
+  const px = new Uint32Array(cx.getImageData(0, 0, c.width, c.height).data.buffer), W = c.width;
+  const out = new Int16Array(rows * cols * 4);
+  for (let r = 0, i = 0; r < rows; r++) for (let f = 0; f < cols; f++, i += 4) {
+    let x0 = fw, y0 = fh, x1 = -1, y1 = -1;
+    for (let y = 0; y < fh; y++) for (let x = 0, p = (r * fh + y) * W + f * fw; x < fw; x++, p++) {
+      if (!(px[p] >>> 24)) continue;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y;
+    }
+    if (x1 >= 0) { out[i] = x0; out[i + 1] = y0; out[i + 2] = x1 - x0 + 1; out[i + 3] = y1 - y0 + 1; }
+  }
+  return out;
+}
 
 function loadImage(src) {
   return new Promise((resolve) => {
@@ -106,13 +131,23 @@ export async function loadAssets() {
         const fw = def.fw || fh;
         ASSETS.data[cat][id] = {
           ...def, img, fw, fh, frames: def.frames || Math.max(1, Math.floor(img.width / fw)), fps: def.fps || 6, scale: def.scale || 1,
-          rows: def.rows || 1, ax: def.ax ?? fw / 2, ay: def.ay ?? fh / 2,
+          cols: Math.floor(img.width / fw), rows: def.rows || 1, ax: def.ax ?? fw / 2, ay: def.ay ?? fh / 2,
         };
       }));
     }
   }
   await Promise.all(jobs);
   ASSETS.loaded = true;
+  // las cajas se calculan de a poco mientras se ve el menú
+  (async () => {
+    let t = performance.now();
+    for (const cat in ASSETS.data) if (cat !== 'tiles' && cat !== 'icons') for (const e of Object.values(ASSETS.data[cat])) {
+      if (e.fw > 512) continue;
+      try { e.boxes = findBoxes(e); } catch (_) { return; }
+      if (performance.now() - t > 6) { await new Promise((r) => setTimeout(r)); t = performance.now(); }
+    }
+    ASSETS.boxed = true;
+  })();
   const n = Object.values(ASSETS.data).reduce((a, c) => a + Object.keys(c).length, 0);
   if (n) console.log(`[assets] ${n} sprites cargados`);
 }
