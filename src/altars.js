@@ -32,12 +32,12 @@ function pickElement(game) {
 export function updateAltars(game, dt) {
   const p = game.player, t = game.time;
   if (t >= game.nextAltarAt) {
-    game.nextAltarAt = t + C.everySec;
+    game.nextAltarAt = t + C.everySec / game.mode.pace;
     const element = game.altars.filter((a) => a.kind === 'elemental').length < C.maxAlive ? pickElement(game) : null;
     if (element) place(game, { kind: 'elemental', element, r: C.radius, need: C.chargeSec, color: ELEMENTS[element].color });
   }
   if (t >= game.nextShrineAt) {
-    game.nextShrineAt = t + C.challengeEverySec;
+    game.nextShrineAt = t + C.challengeEverySec / game.mode.pace;
     if (!game.finalBoss && !game.altars.some((a) => a.kind === 'desafio')) place(game, { kind: 'desafio', element: null, r: C.challengeRadius, need: C.challengeChargeSec, color: '#ff5a6a' });
   }
 
@@ -52,7 +52,7 @@ export function updateAltars(game, dt) {
     a.charge += dt;
     if (a.kind === 'elemental') {
       // cargar un altar llama a más enemigos
-      a.spawn = (a.spawn || 0) + dt * (C.extraRate + (t / 60) * 0.4);
+      a.spawn = (a.spawn || 0) + dt * (C.extraRate + (game.prog / 60) * 0.4);
       while (a.spawn >= 1) { a.spawn--; if (game.enemies.length < CONFIG.enemies.maxAlive) spawnAround(game, choice(currentPair(game))); }
     }
     if (Math.random() < dt * 14) {
@@ -109,7 +109,7 @@ const MISSIONS = {
 
 function startMission(game) {
   const id = choice(Object.keys(MISSIONS).filter((k) => k !== game.lastMission));
-  const d = MISSIONS[id], min = game.time / 60;
+  const d = MISSIONS[id], min = game.prog / 60;
   const m = { kind: id, name: d.name, desc: d.desc, color: d.color, dur: d.dur, t: 0, goal: d.goal(min) };
   if (d.value && !d.absolute) m.from = d.value(game);
   if (id === 'presa') {
@@ -140,10 +140,10 @@ function updateMission(game, dt) {
   const done = missionValue(game, m) >= m.goal;
   if (!done && m.t < m.dur) return;
   game.mission = null;
-  game.nextMissionAt = t + rand(CONFIG.missions.everySec[0], CONFIG.missions.everySec[1]);
+  game.nextMissionAt = t + rand(CONFIG.missions.everySec[0], CONFIG.missions.everySec[1]) / game.mode.pace;
   if (m.targets) for (const e of m.targets) e.marked = false;
   if (!done) { game.ui.announce(m.kind === 'desafio' ? 'Desafío perdido' : 'Misión fallida', '#b0a4b8', 2); game.audio.play('denied'); return; }
-  const p = game.player, min = t / 60;
+  const p = game.player, min = game.prog / 60;
   if (m.kind === 'desafio') {
     game.challengesDone++;
     const a = rand(0, Math.PI * 2);

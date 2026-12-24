@@ -9,7 +9,7 @@ import { getEnemySprite, shade } from './sprites.js';
 import { ASSETS } from './assets.js';
 
 let nextId = 1;
-export const FINAL_BOSS_TIME = 1800; // 30 minutos
+export const FINAL_BOSS_TIME = 1800; // 30 minutos del reloj de la partida (en el modo rápido, 15 reales)
 export const FINAL_BOSS = 'avatar_ruina';
 
 export class Enemy {
@@ -155,7 +155,7 @@ export function killEnemy(game, e) {
 // ─── Aparición ─────────────────────────────────────────────
 export function currentPair(game) {
   const map = game.map.def;
-  const seg = Math.floor(game.time / CONFIG.enemies.rotationSec);
+  const seg = Math.floor(game.prog / CONFIG.enemies.rotationSec);
   const r = map.roster;
   if (seg < r.length) return r[seg];
   const span = r.length - map.loopFrom;
@@ -163,7 +163,7 @@ export function currentPair(game) {
 }
 
 export function updateSpawner(game, dt) {
-  const t = game.time;
+  const t = game.prog;
   const pair = currentPair(game);
   const minutes = t / 60;
   const ev = game.eventMods();
@@ -190,7 +190,7 @@ export function updateSpawner(game, dt) {
   }
 
   // élites con cofre y modificadores
-  game.eliteTimer -= dt;
+  game.eliteTimer -= dt * game.mode.pace;
   if (game.eliteTimer <= 0) {
     game.eliteTimer = Math.max(25, CONFIG.enemies.eliteEverySec - minutes * 1.5) * game.diff.elites;
     const n = minutes >= 15 ? 2 : 1;
@@ -220,10 +220,13 @@ export function updateSpawner(game, dt) {
   const bossIdx = Math.floor(t / CONFIG.boss.intervalSec);
   if (bossIdx >= 1 && bossIdx > game.bossesSpawned) {
     game.bossesSpawned = bossIdx;
-    if (bossIdx * CONFIG.boss.intervalSec >= FINAL_BOSS_TIME) {
+    const list = game.map.def.bosses;
+    if (game.endless) {
+      // sin fin: dos jefes juntos cada vez
+      for (let i = 0; i < 2; i++) spawnBoss(game, list[(bossIdx + i) % list.length]);
+    } else if (bossIdx * CONFIG.boss.intervalSec >= FINAL_BOSS_TIME) {
       if (!game.finalBoss) spawnBoss(game, FINAL_BOSS, true);
     } else {
-      const list = game.map.def.bosses;
       spawnBoss(game, list[(bossIdx - 1) % list.length]);
     }
   }

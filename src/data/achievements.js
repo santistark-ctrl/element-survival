@@ -6,7 +6,7 @@ export const ACHIEVEMENTS = [
   { id: 'primer_paso',   name: 'Primer paso',        icon: '🥾', desc: 'Sobreviví 5 minutos',                        check: (s, r) => r.time >= 300, reward: { map: 'cripta' } },
   { id: 'resistente',    name: 'Resistente',         icon: '🛡️', desc: 'Sobreviví 10 minutos',                       check: (s, r) => r.time >= 600, reward: { class: 'aire' } },
   { id: 'veterano',      name: 'Veterano',           icon: '⚔️', desc: 'Sobreviví 20 minutos',                       check: (s, r) => r.time >= 1200, reward: { text: '+1 destierro por partida', apply: (s) => { s.banishes += 1; } } },
-  { id: 'victoria',      name: 'Victoria',           icon: '🏆', desc: 'Derrotá al jefe final de los 30 minutos',    check: (s, r) => r.won, reward: { text: '+5% de daño', apply: (s) => { s.damageMult += 0.05; } } },
+  { id: 'victoria',      name: 'Victoria',           icon: '🏆', desc: 'Derrotá al jefe final',    check: (s, r) => r.won, reward: { text: '+5% de daño', apply: (s) => { s.damageMult += 0.05; } } },
   { id: 'cazador',       name: 'Cazador',            icon: '🎯', desc: 'Matá 1.000 enemigos en una partida',         check: (s, r) => r.kills >= 1000, reward: { class: 'oscuridad' } },
   { id: 'exterminador',  name: 'Exterminador',       icon: '💀', desc: 'Matá 5.000 enemigos en una partida',         check: (s, r) => r.kills >= 5000, reward: { text: '+3% de daño', apply: (s) => { s.damageMult += 0.03; } } },
   { id: 'matajefes',     name: 'Matajefes',          icon: '👑', desc: 'Derrotá un jefe',                            check: (s, r) => r.bosses >= 1, reward: { map: 'volcan' } },
@@ -30,6 +30,7 @@ export const ACHIEVEMENTS = [
   { id: 'devoto',        name: 'Devoto',             icon: '✨', desc: 'Cargá 4 altares en una partida',             check: (s, r) => r.altars >= 4, reward: { text: '+3% de área', apply: (s) => { s.areaMult += 0.03; } } },
   { id: 'mercenario',    name: 'Mercenario',         icon: '🎯', desc: 'Cumplí 5 misiones en una partida',           check: (s, r) => r.missions >= 5, reward: { text: '+10% de oro', apply: (s) => { s.goldMult += 0.1; } } },
   { id: 'retador',       name: 'Retador',            icon: '☠️', desc: 'Superá un desafío de la calavera',           check: (s, r) => r.challenges >= 1, reward: { text: '+3% de daño', apply: (s) => { s.damageMult += 0.03; } } },
+  { id: 'sin_fin',       name: 'Más allá',           icon: '🌌', desc: 'Sobreviví 5 minutos más después de ganar',   check: (s, r) => r.endless >= 300, reward: { text: '+5% de experiencia', apply: (s) => { s.xpMult += 0.05; } } },
   { id: 'experto',       name: 'Sin red',            icon: '⚖️', desc: 'Ganá en dificultad Experto',                 check: (s, r) => r.won && r.difficulty >= 2, reward: { text: '+1 destierro por partida', apply: (s) => { s.banishes += 1; } } },
   { id: 'pesadilla',     name: 'Pesadilla cumplida', icon: '👹', desc: 'Ganá en dificultad Pesadilla',               check: (s, r) => r.won && r.difficulty >= 4, reward: { text: '+1 reroll y +5% de daño', apply: (s) => { s.rerolls += 1; s.damageMult += 0.05; } } },
 ];

@@ -72,6 +72,7 @@ export class Player {
     for (const id in ups) { const d = UPGRADES[id]; if (d && ups[id] > 0) d.apply(s, ups[id]); }
     applyRewards(this.game.save.data, s);
     s.goldMult *= this.game.diff.gold;
+    s.xpMult *= this.game.mode.xp;
     for (const it of this.items) { const d = ITEMS[it.id]; if (d.apply) d.apply(s, it.level); }
     // sinergias de ítems activas
     this.itemSynergies = ITEM_SYNERGIES.filter((sy) => sy.items.every((id) => this.items.some((it) => it.id === id)));

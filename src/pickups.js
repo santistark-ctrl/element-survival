@@ -22,7 +22,7 @@ export function spawnHeart(game, x, y) {
 }
 
 export function orbValue(game, type) {
-  const minutes = game.time / 60;
+  const minutes = game.prog / 60;
   return Math.round(CONFIG.orbs.values[type] * (1 + minutes * 0.15) * game.player.stats.orbValueMult);
 }
 

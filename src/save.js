@@ -17,7 +17,7 @@ const defaults = () => ({
   keys: { ...DEFAULT_KEYS },
   lastClass: 'fuego', lastMap: 'pradera', lastStarter: {},
   unlockAll: false,          // partidas guardadas antes de los desbloqueos: se quedan con todo abierto
-  maxDifficulty: 0, lastDifficulty: 0, winsByDifficulty: {},
+  maxDifficulty: 0, lastDifficulty: 0, lastMode: 'normal', winsByDifficulty: {},
 });
 
 // Un valor guardado solo se acepta si es del mismo tipo que el de fábrica. Los nombres y textos se
@@ -69,13 +69,16 @@ export class Save {
     try { localStorage.setItem(KEY, JSON.stringify(data)); return true; } catch (_) { return false; }
   }
 
-  endRun({ time, gold, kills, level, bosses, cls, won, difficulty = 0 }) {
+  // En una partida que siguió después de ganar, `time`, `gold`, `kills` y `bosses` son solo lo nuevo;
+  // `total` es el tiempo completo, para los récords.
+  endRun({ time, total = time, gold, kills, level, bosses, cls, won, difficulty = 0, continued = false }) {
     const d = this.data;
-    d.runs++;
+    if (!continued) d.runs++; // seguir sin fin después de ganar es la misma partida
     d.gold += gold;
     d.totalKills += kills;
     d.bossesKilled += bosses;
     d.totalTime += time;
+    time = total;
     if (won) {
       d.wins++;
       d.winsByDifficulty[difficulty] = (d.winsByDifficulty[difficulty] || 0) + 1;

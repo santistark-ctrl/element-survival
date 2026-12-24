@@ -11,6 +11,7 @@ import { MAPS } from './data/maps.js';
 import { CLASSES } from './data/classes.js';
 import { starterPowersOfElement } from './data/powers.js';
 import { UPGRADES, upgradeCost } from './data/upgrades.js';
+import { MODES } from './data/modes.js';
 import { DIFFICULTIES } from './data/difficulties.js';
 import { ACHIEVEMENTS } from './data/achievements.js';
 import { updateSpawner, updateEnemies } from './enemies.js';
@@ -79,7 +80,7 @@ class Game {
   }
 
   // ─── Ciclo de vida de la partida ───
-  // opts: { starter: poder inicial (null = al azar), difficulty: 0 a 4 }
+  // opts: { starter: poder inicial (null = al azar), difficulty: 0 a 4, mode: 'normal' | 'rapida' }
   startRun(classId, mapId, opts = {}) {
     this.runCfg = { classId, mapId, opts };
     const cls = CLASSES[classId] || CLASSES.fuego;
@@ -87,6 +88,8 @@ class Game {
     this.save.data.lastClass = cls.id; this.save.data.lastMap = def.id; this.save.write();
     this.map = new GameMap(def);
     this.diff = DIFFICULTIES[opts.difficulty] || DIFFICULTIES[0];
+    this.mode = MODES[opts.mode] || MODES.normal;
+    this.endless = false; this.banked = null; // banked: lo ya guardado al ganar, si se sigue sin fin
     this.newRewards = []; // logros conseguidos en esta partida, para el resumen final
     this.time = 0;
     this.enemies = []; this.enemyShots = []; this.projectiles = []; this.zones = []; this.effects = []; this.texts = [];
@@ -122,17 +125,23 @@ class Game {
   }
   get aliveBosses() { return this.bosses ? this.bosses.filter((b) => !b.dead) : []; }
 
+  // Reloj de la partida: avanza más rápido que el tiempo real en el modo corto.
+  get prog() { return this.time * this.mode.clock; }
+
   difficulty() {
-    const m = this.time / 60;
+    const m = this.prog / 60;
+    // sin fin: después del minuto 30 crece cada vez más rápido
+    const over = this.endless ? Math.max(0, m - 30) : 0;
+    const eh = Math.pow(1.07, over), ed = Math.pow(1.045, over);
     const curse = this.player ? this.player.stats.curse : 0;
     const md = this.map ? this.map.def : {};
-    const cm = (1 + curse * 0.5) * this.settings.enemyHp * this.diff.hp;
+    const cm = (1 + curse * 0.5) * this.settings.enemyHp * this.diff.hp * eh;
     // Los jefes escalan en línea recta: con la curva de los enemigos comunes el jefe final
     // llegaba con más de 120.000 de vida y era casi imposible de matar.
     return {
       hp: (1 + m * 0.18 + (m / 10) * (m / 10) * 0.25) * cm * (md.hpMult || 1),
       bossHp: (1 + m * 0.15) * cm * (md.hpMult || 1),
-      dmg: (1 + m * 0.05) * (md.dmgMult || 1) * this.diff.dmg,
+      dmg: (1 + m * 0.05) * (md.dmgMult || 1) * this.diff.dmg * ed,
     };
   }
 
@@ -157,10 +166,10 @@ class Game {
     this.audio.stopMusic();
   }
 
-  // Victoria: se derrotó al jefe final de los 30 minutos.
+  // Victoria: se derrotó al jefe final.
   victory() {
     if (this.state !== 'playing') return;
-    this.won = true;
+    this.won = true; this.wonAt = this.time;
     this.state = 'dying';
     this.dyingT = -1.4; // celebración más larga
     this.ui.hideOverlays();
@@ -176,7 +185,7 @@ class Game {
     this.state = 'gameover';
     const d = this.save.data;
     const won = this.won;
-    const bonus = won ? 1000 + this.player.level * 10 : 0;
+    const bonus = won ? Math.round((1000 + this.player.level * 10) * this.mode.bonus * this.diff.gold) : 0;
     this.player.gold += bonus;
     const stats = { time: this.time, level: this.player.level, kills: this.player.kills, bosses: this.bossesKilled, gold: this.player.gold, cls: this.player.cls.id, won, bonus, difficulty: DIFFICULTIES.indexOf(this.diff) };
     const before = d.maxDifficulty;
@@ -184,12 +193,29 @@ class Game {
     if (stats.time > d.bestTime && d.runs > 0) records.push('Nuevo récord de tiempo');
     if (stats.level > d.bestLevel && d.runs > 0) records.push('Nuevo récord de nivel');
     if (stats.time > (d.bestTimeByClass[stats.cls] || 0) && d.runs > 0 && !records.length) records.push(`Mejor tiempo con ${this.player.cls.name}`);
-    this.save.endRun(stats);
+    const b = this.banked;
+    this.save.endRun(b ? { ...stats, total: stats.time, time: stats.time - b.time, gold: stats.gold - b.gold, kills: stats.kills - b.kills, bosses: stats.bosses - b.bosses, continued: true } : stats);
+    this.banked = { time: stats.time, gold: stats.gold, kills: stats.kills, bosses: stats.bosses };
     this.checkAchievements(true);
     this.ui.showGameOver(stats, this.damageByPower, records, won, this.newRewards.map(rewardText).concat(d.maxDifficulty > before ? [`Dificultad ${DIFFICULTIES[d.maxDifficulty].name}`] : []));
     this.audio.play(won ? 'victory' : records.length ? 'record' : 'select');
     this.audio.setIntensity(0);
     this.audio.startMusic('menu');
+  }
+
+  // Después de ganar: la misma partida sigue sin fin, cada vez más difícil. Lo ganado ya quedó guardado.
+  continueEndless() {
+    if (this.state !== 'gameover' || !this.won) return;
+    this.won = false; this.endless = true;
+    this.newRewards = [];
+    const p = this.player;
+    p.hp = p.stats.maxHp; p.invuln = 3;
+    this.enemyShots = []; this.hazards = [];
+    this.canvas.classList.remove('dying');
+    this.state = 'playing';
+    this.ui.showHud();
+    this.ui.announce('Sin fin', '#ce93d8', 3, '🌌');
+    this.audio.startMusic('game');
   }
 
   buyUpgrade(id) {
@@ -232,7 +258,7 @@ class Game {
     const p = this.player;
     return {
       time: this.time, kills: p.kills, bosses: this.bossesKilled, level: p.level, items: p.items.length, elements: p.elements.size,
-      synergies: p.evolved.length, tripleSynergies: this.tripleSynergies, evolutions: p.evolutionsDone, won: this.won, difficulty: DIFFICULTIES.indexOf(this.diff),
+      synergies: p.evolved.length, tripleSynergies: this.tripleSynergies, evolutions: p.evolutionsDone, won: this.won, endless: this.endless ? this.time - this.wonAt : 0, difficulty: DIFFICULTIES.indexOf(this.diff),
       altars: this.altarsDone, missions: this.missionsDone, challenges: this.challengesDone,
       map: this.map ? this.map.def.id : null, noDamageTime: p.noDamageTime,
     };
@@ -240,7 +266,7 @@ class Game {
 
   checkAchievements(silentSave = false) {
     const d = this.save.data;
-    const run = this.player && this.map ? this.runSnapshot() : { time: 0, kills: 0, bosses: 0, level: 0, items: 0, elements: 0, synergies: 0, tripleSynergies: 0, evolutions: 0, altars: 0, missions: 0, challenges: 0, won: false, map: null, noDamageTime: 0 };
+    const run = this.player && this.map ? this.runSnapshot() : { time: 0, kills: 0, bosses: 0, level: 0, items: 0, elements: 0, synergies: 0, tripleSynergies: 0, evolutions: 0, endless: 0, altars: 0, missions: 0, challenges: 0, won: false, map: null, noDamageTime: 0 };
     let any = false;
     for (const a of ACHIEVEMENTS) {
       if (d.achievements[a.id]) continue;

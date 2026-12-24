@@ -19,6 +19,7 @@ import { drawSilhouette } from './character.js';
 import { ASSETS } from './assets.js';
 import { icon, itemIcon } from './icons.js';
 import { lockedBy } from './unlocks.js';
+import { MODES, MODE_LIST } from './data/modes.js';
 import { DIFFICULTIES } from './data/difficulties.js';
 import { missionValue } from './altars.js';
 import { DEFAULT_KEYS, KEY_ACTIONS, RESERVED_KEYS, keyName } from './keys.js';
@@ -75,7 +76,7 @@ export class UI {
     for (const tab of this.$('ach-tabs').children) {
       tab.onclick = () => { this.achTab = tab.dataset.tab; this.renderAchievements(); game.audio.play('select'); };
     }
-    click('btn-start', () => game.startRun(this.selectedClass, this.selectedMap, { starter: this.selectedStarter, difficulty: this.selectedDifficulty }));
+    click('btn-start', () => game.startRun(this.selectedClass, this.selectedMap, { starter: this.selectedStarter, difficulty: this.selectedDifficulty, mode: game.save.data.lastMode }));
     click('btn-class-back', () => this.showMenu());
     click('btn-options-back', () => this.closeOptions());
     click('btn-resume', () => game.resume());
@@ -85,6 +86,7 @@ export class UI {
     click('btn-compendium-back', () => this.closeCompendium());
     click('btn-quit', () => game.gameOver());
     click('btn-menu', () => game.toMenu());
+    click('btn-endless', () => game.continueEndless());
     click('btn-retry', () => game.retry());
     click('btn-reroll', () => game.rerollLevelUp());
     click('btn-skip', () => game.skipLevelUp());
@@ -147,6 +149,7 @@ export class UI {
         pick: (id) => { if (id) d.lastStarter[this.selectedClass] = id; else delete d.lastStarter[this.selectedClass]; } },
       { key: 'difficulty', label: 'Dificultad', value: String(this.selectedDifficulty), options: DIFFICULTIES.map((x, i) => (i <= d.maxDifficulty ? x : { ...x, lock: `Ganá en ${DIFFICULTIES[i - 1].name} para abrirla` })),
         pick: (id) => { d.lastDifficulty = Number(id); } },
+      { key: 'mode', label: 'Duración', value: MODES[d.lastMode] ? d.lastMode : 'normal', options: MODE_LIST, pick: (id) => { d.lastMode = id; } },
       { key: 'map', label: 'Mapa', value: this.selectedMap, options: MAPS.map((m) => { const req = lockedBy(d, 'map', m.id); return req ? { ...m, lock: req.desc } : m; }), pick: (id) => { this.selectedMap = id; } },
     ];
     const box = this.$('run-setup');
@@ -656,7 +659,7 @@ export class UI {
     title.textContent = won ? '¡Victoria!' : 'Has caído';
     title.classList.toggle('danger', !won);
     title.classList.toggle('glow-title', won);
-    if (won) records = [`Sobreviviste los 30 minutos · +${stats.bonus} de oro`, ...records];
+    if (won) records = [`Venciste al jefe final · +${stats.bonus} de oro`, ...records];
     const rows = Object.entries(damageByPower).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([id, dmg]) => {
       const d = POWERS[id];
       const name = d ? `${icon(ELEMENTS[d.element].icon)} ${d.name}` : id === 'quemadura' ? `${icon('🔥')} Quemaduras` : id === 'veneno' ? `${icon('☠️')} Veneno` : id === 'habilidad' ? `${icon('✨')} Habilidad de clase` : id === 'meteoros' ? `${icon('☄️')} Meteoros` : id;
@@ -667,6 +670,7 @@ export class UI {
       `<div class="go-grid"><div><span>Tiempo</span><b>${fmtTime(stats.time)}</b></div><div><span>Nivel</span><b>${stats.level}</b></div><div><span>Bajas</span><b>${stats.kills}</b></div><div><span>Jefes</span><b>${stats.bosses}</b></div><div><span>Oro</span><b style="color:#ffd54f">${stats.gold}</b></div></div>` +
       (rewards.length ? `<div class="rewards"><b>Desbloqueaste</b>${rewards.map((r) => `<span>${r}</span>`).join('')}</div>` : '') +
       `<br><b>Daño por poder</b>${rows}`;
+    this.$('btn-endless').classList.toggle('hidden', !won);
     this.showOnly('gameover');
   }
 }

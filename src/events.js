@@ -25,8 +25,8 @@ export function updateEvents(game, dt) {
     return;
   }
   if (game.time < game.nextEventAt || game.boss || game.finalBoss) return;
-  const toBoss = CONFIG.boss.intervalSec - (game.time % CONFIG.boss.intervalSec);
-  if (toBoss < 45 || game.time > 1740) return;
+  const toBoss = (CONFIG.boss.intervalSec - (game.prog % CONFIG.boss.intervalSec)) / game.mode.clock;
+  if (toBoss < 45 || (game.prog > 1740 && !game.endless)) return;
   startEvent(game, choice(EVENT_LIST.filter((e) => e.id !== game.lastEventId)).id);
 }
 
@@ -53,7 +53,7 @@ function tickEvent(game, ev, dt) {
     ev.data.timer -= dt;
     if (ev.data.timer <= 0) {
       ev.data.timer = 0.45;
-      const m = game.time / 60;
+      const m = game.prog / 60;
       game.hazards.push({
         x: p.x + rand(-cam.w * 0.45, cam.w * 0.45), y: p.y + rand(-cam.h * 0.45, cam.h * 0.45),
         t: 0, delay: 1.1, r: 78, dmgEnemy: 45 * (1 + m * 0.35), dmgPlayer: 14, color: '#ff6b35', element: 'fuego', source: 'meteoros', kind: 'meteor',
