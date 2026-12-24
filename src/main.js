@@ -538,6 +538,8 @@ class Game {
     } else if (this.state === 'well') {
       const cards = document.querySelectorAll('#well-items .card');
       for (let i = 0; i < 9; i++) if (inp.wasPressed(`Digit${i + 1}`) && cards[i]) cards[i].click();
+    } else if (this.state === 'chest' && this.ui.chestOpening) {
+      if (inp.did('skill') || inp.wasPressed('Enter') || inp.wasPressed('GamepadA') || [1, 2, 3, 4].some((n) => inp.wasPressed(`Digit${n}`))) this.ui.skipChestAnim();
     } else if (this.state === 'chest') {
       if (inp.did('banish')) this.ui.toggleBanish();
       const cards = document.querySelectorAll('#chest-rewards .card');

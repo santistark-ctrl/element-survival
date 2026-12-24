@@ -135,6 +135,7 @@
         <div class="opt-page" data-page="pantalla">
           <div class="opt-row"><label for="opt-fx">Opacidad de tus poderes</label><input id="opt-fx" type="range" min="0.2" max="1" step="0.05" /><span id="opt-fx-val"></span></div>
           <div class="opt-row"><label for="opt-text">Tamaño del texto</label><input id="opt-text" type="range" min="0.8" max="1.5" step="0.05" /><span id="opt-text-val"></span></div>
+          <div class="opt-row"><label for="opt-chest">Animación al abrir cofres</label><input id="opt-chest" type="checkbox" /><span></span></div>
           <div class="opt-row"><label for="opt-dmg">Números de daño</label><input id="opt-dmg" type="checkbox" /><span></span></div>
           <div class="opt-row"><label for="opt-shake">Vibración de pantalla</label><input id="opt-shake" type="checkbox" /><span></span></div>
           <div class="opt-row"><label for="opt-light">Iluminación dinámica</label><input id="opt-light" type="checkbox" /><span></span></div>
@@ -199,6 +200,7 @@
     <!-- Cofre -->
     <div id="chest" class="overlay hidden">
       <div class="panel wide chest-panel">
+        <canvas id="chest-stage"></canvas>
         <h2 id="chest-title">Cofre</h2>
         <p id="chest-sub" class="subtitle"></p>
         <div id="chest-rewards" class="cards"></div>

@@ -21,6 +21,7 @@ import { icon, itemIcon } from './icons.js';
 import { lockedBy } from './unlocks.js';
 import { MODES, MODE_LIST } from './data/modes.js';
 import { DIFFICULTIES } from './data/difficulties.js';
+import { ChestOpening } from './chestopen.js';
 import { missionValue } from './altars.js';
 import { DEFAULT_KEYS, KEY_ACTIONS, RESERVED_KEYS, keyName } from './keys.js';
 
@@ -107,7 +108,7 @@ export class UI {
     bind('opt-master', 'master'); bind('opt-music', 'music'); bind('opt-sfx', 'sfx');
     bind('opt-fx', 'fxOpacity'); bind('opt-text', 'textScale');
     bind('opt-ehp', 'enemyHp'); bind('opt-edmg', 'enemyDmg'); bind('opt-espd', 'enemySpeed');
-    bind('opt-dmg', 'damageNumbers', true); bind('opt-shake', 'screenShake', true); bind('opt-fps', 'showFps', true); bind('opt-pixel', 'pixel', true); bind('opt-light', 'lighting', true); bind('opt-bloom', 'bloom', true);
+    bind('opt-chest', 'chestAnim', true); bind('opt-dmg', 'damageNumbers', true); bind('opt-shake', 'screenShake', true); bind('opt-fps', 'showFps', true); bind('opt-pixel', 'pixel', true); bind('opt-light', 'lighting', true); bind('opt-bloom', 'bloom', true);
     this.$('btn-test-sound').onclick = () => game.audio.play('levelup');
     for (const tab of this.$('opt-tabs').children) tab.onclick = () => { this.showOptTab(tab.dataset.tab); game.audio.play('select'); };
     this.setupKeys();
@@ -191,6 +192,7 @@ export class UI {
   }
 
   tickPreviews(dt) {
+    if (this.opening) { if (this.game.state === 'chest') this.opening.update(dt); else this.opening = null; }
     if (this.$('classselect').classList.contains('hidden')) return;
     this.previewT += dt * 6;
     for (const el of this.$('class-cards').children) {
@@ -606,6 +608,7 @@ export class UI {
   kbd(action) { return `<kbd>${keyName(this.game.save.data.keys[action])}</kbd>`; }
 
   toggleBanish() {
+    if (this.chestOpening) return;
     if (this.game.player.banishesLeft <= 0) { this.game.audio.play('denied'); return; }
     this.banishing = !this.banishing;
     this.refreshBanish();
@@ -648,15 +651,29 @@ export class UI {
   }
 
   showChest(rarity, options, bonus, onPick) {
-    const r = RARITIES[rarity];
-    this.$('chest-title').innerHTML = `Cofre <span style="color:${r.color}">${r.name}</span>`;
+    const title = (r) => { this.$('chest-title').innerHTML = `Cofre <span style="color:${r.color}">${r.name}</span>`; panel.style.setProperty('--c', r.color); };
+    const panel = this.$('chest').querySelector('.panel');
     const extra = bonus ? ` · Además: ${bonus.heal ? 'vida completa y ' : ''}+${bonus.gold} de oro` : '';
     this.$('chest-sub').textContent = `Elegí un ítem${extra}`;
     this.banishing = false;
-    this.dealCards('chest-rewards', options, onPick);
-    this.$('chest').querySelector('.panel').style.setProperty('--c', r.color);
+    this.$('chest-rewards').innerHTML = '';
+    const reveal = () => { // aparecen las cartas; desde acá vuelve a contar el tiempo contra clics apurados
+      panel.classList.remove('opening');
+      this.game.overlayT = 0;
+      this.dealCards('chest-rewards', options, onPick);
+    };
     this.showOnly('chest');
+    const anim = this.game.settings.chestAnim;
+    this.$('chest-stage').classList.toggle('hidden', !anim);
+    this.opening = null;
+    if (!anim) { title(RARITIES[rarity]); reveal(); return; }
+    panel.classList.add('opening');
+    this.opening = new ChestOpening(this.game, this.$('chest-stage'), rarity, title, reveal);
+    // un toque durante la animación la adelanta
+    panel.onclick = () => this.skipChestAnim();
   }
+  get chestOpening() { return !!this.opening && !this.opening.opened; }
+  skipChestAnim() { if (this.chestOpening && this.opening.t > 0.25) this.opening.open(); }
 
   showPause(game) {
     const p = game.player;

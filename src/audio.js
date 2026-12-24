@@ -51,6 +51,13 @@ const SFX = {
   event:      [{ f: 440, f2: 660, t: 'triangle', d: 0.25, g: 0.14 }, { f: 660, f2: 880, t: 'triangle', d: 0.3, g: 0.12, delay: 0.2 }],
   phase:      [{ f: 70, f2: 140, t: 'sawtooth', d: 0.8, g: 0.3, filter: { type: 'lowpass', f: 600 } }, { noise: true, d: 0.5, g: 0.15, filter: { type: 'lowpass', f: 400 } }],
 };
+// Cofres: una nota más aguda por cada rareza que sube y un acorde más largo y brillante al abrir.
+const CHEST_NOTES = [392, 440, 523, 587, 698, 784, 1047];
+CHEST_NOTES.forEach((f, n) => {
+  SFX[`chestStep${n}`] = [{ f, t: 'triangle', d: 0.16, g: 0.13 }, { f: f * 2, t: 'sine', d: 0.12, g: 0.05 }, { noise: true, d: 0.05, g: 0.05, filter: { type: 'bandpass', f: 900 } }];
+  const chord = [1, 1.26, 1.5, 2, 2.52, 3, 4].slice(0, 3 + Math.min(4, n));
+  SFX[`chestOpen${n}`] = [{ f: 110, f2: 55, t: 'sawtooth', d: 0.22, g: 0.16, filter: { type: 'lowpass', f: 700 } }, ...chord.map((k, i) => ({ f: 392 * k, t: n >= 4 ? 'triangle' : 'sine', d: 0.4 + n * 0.12, g: 0.11, delay: 0.05 + i * 0.07 }))];
+});
 
 // Sonidos cortos de golpe por familia de elemento.
 const HIT = {
