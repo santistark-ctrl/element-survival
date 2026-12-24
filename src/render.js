@@ -8,7 +8,7 @@ import { Pool, Mine } from './powers.js';
 import { ASSETS } from './assets.js';
 import { drawIcon, iconId } from './icons.js';
 import { auraTexture } from './fxtex.js';
-import { drawHazards } from './events.js';
+import { drawHazards, DANGER } from './events.js';
 import { powerSprite, putAimed, ringSprites } from './fxsprites.js';
 
 export { drawSilhouette };
@@ -25,6 +25,28 @@ const MAP_LOOK = {
   glaciar: { ambient: 'rgb(128,152,192)', bloom: 0.55, grade: { top: 'rgb(200,228,255)', bottom: 'rgb(10,26,64)', alpha: 0.32, vignette: 0.55 } },
   abismo: { ambient: 'rgb(84,66,124)', bloom: 0.7, grade: { top: 'rgb(200,130,255)', bottom: 'rgb(6,2,16)', alpha: 0.38, vignette: 0.66 } },
 };
+// Atenúa todo lo que se dibuje mientras está puesta, aunque cada poder fije su propia opacidad:
+// reemplaza `globalAlpha` en este contexto por una versión multiplicada por k.
+const ALPHA = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'globalAlpha');
+function fade(ctx, k) {
+  if (k >= 0.99) return;
+  ctx.fadeK = k;
+  Object.defineProperty(ctx, 'globalAlpha', { configurable: true, get() { return ALPHA.get.call(this) / k; }, set(v) { ALPHA.set.call(this, v * k); } });
+  ctx.globalAlpha = 1;
+}
+function unfade(ctx) {
+  if (!ctx.fadeK) return;
+  delete ctx.globalAlpha; ctx.fadeK = 0;
+  ctx.globalAlpha = 1;
+}
+// Cuántos efectos propios hay en pantalla: con muchos, los poderes se vuelven más transparentes.
+function powerOpacity(game) {
+  const n = game.projectiles.length + game.zones.length * 2 + game.effects.length;
+  const auto = 1 - 0.5 * Math.min(1, Math.max(0, (n - 40) / 120));
+  game.fxFade = (game.fxFade ?? 1) + (auto - (game.fxFade ?? 1)) * 0.06;
+  return game.fxFade * (game.settings.fxOpacity ?? 1);
+}
+
 const lighting = new Lighting();
 const bloom = new Bloom();
 const lightSink = (x, y, r, color, a) => lighting.add(x, y, Math.min(r * 1.7, 420), color, Math.min(1, a * 1.15));
@@ -56,18 +78,27 @@ export function render(game) {
   game.map.draw(ctx, cam, game.time);
 
   // capa de suelo: zonas, trampas, sombras
+  const fx = powerOpacity(game);
+  fade(ctx, fx);
   for (const z of game.zones) if (isGround(z)) z.draw(ctx, game);
+  unfade(ctx);
   drawHazards(ctx, game);
   drawShadows(ctx, game, vis);
   drawPickups(ctx, game, vis);
+  fade(ctx, fx);
   drawFields(ctx, game);
   for (const z of game.zones) if (!isGround(z)) z.draw(ctx, game);
+  unfade(ctx);
   drawEnemies(ctx, game, vis);
-  drawEnemyShots(ctx, game, vis);
+  fade(ctx, fx);
   game.particles.draw(ctx, cam, false);
   for (const pr of game.projectiles) if (vis(pr.x, pr.y)) pr.draw(ctx);
+  unfade(ctx);
   drawPlayer(ctx, game);
+  fade(ctx, fx);
   for (const ef of game.effects) if (!ef.additive) ef.draw(ctx, Math.min(1, ef.t / ef.dur));
+  unfade(ctx);
+  drawEnemyShots(ctx, game, vis); // al final: ningún poder propio los tapa
 
   ctx.restore();
 
@@ -88,9 +119,13 @@ export function render(game) {
   ctx.translate(-cam.x, -cam.y);
   ctx.globalCompositeOperation = 'lighter';
   if (lit) setLightSink(lightSink);
+  fade(ctx, fx);
   for (const pr of game.projectiles) if (vis(pr.x, pr.y)) pr.drawGlow(ctx);
+  unfade(ctx);
   drawGlows(ctx, game, vis);
+  fade(ctx, fx);
   for (const ef of game.effects) if (ef.additive) ef.draw(ctx, Math.min(1, ef.t / ef.dur));
+  unfade(ctx);
   setLightSink(null);
   game.particles.draw(ctx, cam, true);
   drawEmissive(ctx, game, vis);
@@ -103,6 +138,7 @@ export function render(game) {
 
   ctx.save();
   ctx.translate(-cam.x, -cam.y);
+  drawShotRims(ctx, game, vis);
   drawTexts(ctx, game);
   ctx.restore();
 
@@ -702,6 +738,17 @@ function drawEnemyShots(ctx, game, vis) {
     ctx.fillStyle = shade(s.color, 0.65);
     ctx.beginPath(); ctx.arc(s.x - s.size * 0.25, s.y - s.size * 0.25, s.size * 0.35, 0, Math.PI * 2); ctx.fill();
   }
+}
+
+// Borde rojo igual para todos los disparos enemigos. Va después de la luz y el resplandor,
+// así se ve igual de claro en un mapa oscuro o debajo de una explosión.
+function drawShotRims(ctx, game, vis) {
+  if (!game.enemyShots.length) return;
+  const pulse = 2.5 + Math.sin(game.time * 12) * 0.8;
+  ctx.beginPath();
+  for (const s of game.enemyShots) if (vis(s.x, s.y, 20)) { const r = s.size + pulse; ctx.moveTo(s.x + r, s.y); ctx.arc(s.x, s.y, r, 0, Math.PI * 2); }
+  ctx.strokeStyle = 'rgba(20,0,6,0.85)'; ctx.lineWidth = 4.5; ctx.stroke();
+  ctx.strokeStyle = DANGER; ctx.lineWidth = 2.2; ctx.stroke();
 }
 
 // Mago con sprites: `name` es la animación y `time` su tiempo.

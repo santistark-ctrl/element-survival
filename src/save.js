@@ -1,7 +1,7 @@
 // Persistencia simple en localStorage: progreso, ajustes, estadísticas y logros.
 const KEY = 'elementSurvival.save';
 
-const DEFAULT_SETTINGS = { master: 0.8, music: 0.4, sfx: 0.8, damageNumbers: true, screenShake: true, showFps: false, pixel: false, lighting: true, bloom: true };
+const DEFAULT_SETTINGS = { master: 0.8, music: 0.4, sfx: 0.8, damageNumbers: true, screenShake: true, showFps: false, pixel: false, lighting: true, bloom: true, fxOpacity: 1 };
 
 export class Save {
   constructor() {

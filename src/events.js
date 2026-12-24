@@ -9,6 +9,9 @@ import { ASSETS } from './assets.js';
 import { powerSprite, oneShot } from './fxsprites.js';
 import { rand, choice, dist2, weightedChoice } from './utils.js';
 
+// Todo lo que puede lastimar al jugador se marca con este mismo rojo.
+export const DANGER = '#ff3348';
+
 export function updateEvents(game, dt) {
   const ev = game.event;
   if (ev) {
@@ -112,7 +115,7 @@ export function drawHazards(ctx, game) {
     const k = Math.min(1, h.t / h.delay);
     ctx.save();
     ctx.translate(h.x, h.y);
-    ctx.strokeStyle = h.color; ctx.lineWidth = 2.5; ctx.globalAlpha = 0.85;
+    ctx.strokeStyle = h.dmgPlayer > 0 ? DANGER : h.color; ctx.lineWidth = 2.5; ctx.globalAlpha = 0.85;
     ctx.setLineDash([6, 6]); ctx.lineDashOffset = -game.time * 80;
     ctx.beginPath(); ctx.arc(0, 0, h.r, 0, Math.PI * 2); ctx.stroke();
     ctx.setLineDash([]);

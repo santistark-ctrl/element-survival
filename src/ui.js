@@ -100,6 +100,7 @@ export class UI {
       else { el.value = st[key]; el.oninput = () => { st[key] = parseFloat(el.value); game.onSettingsChanged(); this.$(id + '-val').textContent = `${Math.round(st[key] * 100)}%`; }; this.$(id + '-val').textContent = `${Math.round(st[key] * 100)}%`; }
     };
     bind('opt-master', 'master'); bind('opt-music', 'music'); bind('opt-sfx', 'sfx');
+    bind('opt-fx', 'fxOpacity');
     bind('opt-dmg', 'damageNumbers', true); bind('opt-shake', 'screenShake', true); bind('opt-fps', 'showFps', true); bind('opt-pixel', 'pixel', true); bind('opt-light', 'lighting', true); bind('opt-bloom', 'bloom', true);
     this.$('btn-test-sound').onclick = () => game.audio.play('levelup');
 
