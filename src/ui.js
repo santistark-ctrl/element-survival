@@ -386,6 +386,11 @@ export class UI {
       sk.classList.toggle('ready', p.skillCd <= 0);
       sk.querySelector('.sk-icon').innerHTML = icon(p.skill.icon, p.skill.id);
       sk.querySelector('.sk-name').textContent = p.skillCd > 0 ? `${p.skillCd.toFixed(1)}s` : p.skill.name;
+      // en táctil, el botón de habilidad muestra el ícono de la clase y cuánto falta
+      const tb = this.$('touch-skill');
+      set('tsk', p.skill.id, () => { tb.innerHTML = icon(p.skill.icon, p.skill.id) + '<span></span>'; });
+      set('tcd', p.skillCd > 0 ? Math.ceil(p.skillCd) : '', (v) => { tb.classList.toggle('waiting', v !== ''); tb.querySelector('span').textContent = v; });
+      tb.style.setProperty('--cd', `${Math.round(k * 100)}%`);
     }
 
     const bb = this.$('boss-bar');

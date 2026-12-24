@@ -21,7 +21,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
 #touch-layer { position: absolute; inset: 0; z-index: 5; touch-action: none; }
 #joy-base { position: absolute; width: 110px; height: 110px; border-radius: 50%; background: rgba(206,147,216,0.08); border: 2px solid rgba(206,147,216,0.3); pointer-events: none; }
 #joy-knob { position: absolute; left: 30px; top: 30px; width: 50px; height: 50px; border-radius: 50%; background: rgba(206,147,216,0.35); border: 2px solid rgba(225,190,231,0.6); }
-#touch-pause { position: absolute; top: 60px; right: 12px; z-index: 6; width: 44px; height: 44px; border-radius: 10px; background: rgba(0,0,0,0.55); color: #efe7fa; border: 1px solid rgba(255,255,255,0.25); font-weight: 900; font-size: 16px; }
+#touch-pause { position: absolute; top: 56px; right: 12px; z-index: 6; width: 44px; height: 44px; border-radius: 10px; background: rgba(0,0,0,0.55); color: #efe7fa; border: 1px solid rgba(255,255,255,0.25); font-weight: 900; font-size: 16px; }
 .hidden { display: none !important; }
 .muted { color: var(--muted); }
 
@@ -248,3 +248,46 @@ kbd { display: inline-block; min-width: 1.5em; padding: 0 5px; margin: 0 1px; bo
 .btn.danger { background: linear-gradient(180deg, #7a1f2b, #4d111a); border-color: #ff5a6a; }
 .cards.banishing .card { border-color: #ff3348; box-shadow: 0 0 16px rgba(255,51,72,0.45); }
 .cards.banishing .card:not(.static):hover { box-shadow: 0 0 26px rgba(255,51,72,0.9); }
+
+/* ─── Pantallas táctiles ─── */
+.touch #hud { padding: 0; }
+.touch #stats { top: 108px; }
+.touch #skill-hud { display: none !important; } /* el botón táctil ya muestra el ícono y la recarga */
+.touch kbd { display: none; }
+#touch-skill .ico { pointer-events: none; }
+#touch-skill.waiting { background: conic-gradient(rgba(0,0,0,0.75) var(--cd, 0%), rgba(245,158,11,0.35) var(--cd, 0%)); border-color: #5a4630; }
+#touch-skill.waiting .ico { opacity: 0.45; }
+#touch-skill span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 900 24px var(--font); text-shadow: 0 1px 4px #000; }
+.touch #boss-bar { width: min(640px, calc(100vw - 240px)); }
+.touch .hud-top, .touch #slots { margin-left: env(safe-area-inset-left); margin-right: env(safe-area-inset-right); }
+.touch #stats, .touch #touch-pause, .touch #touch-skill { margin-right: env(safe-area-inset-right); }
+@media (max-width: 900px), (max-height: 520px) {
+  .panel { min-width: 0; width: 94vw; padding: 14px 14px; gap: 8px; }
+  .panel.tall { height: 94vh; }
+  #announce { white-space: normal; width: 90vw; text-align: center; font-size: 26px !important; letter-spacing: 1px; }
+  #announce .ico { --ico: 32px; }
+  .menu-panel .title { font-size: 40px; }
+  .btn { padding: 9px 14px; font-size: 14px; }
+  .go-grid { flex-wrap: wrap; }
+}
+@media (max-width: 560px) {
+  .class-grid { grid-template-columns: repeat(2, 1fr); }
+  .cards { flex-direction: column; flex-wrap: nowrap; gap: 8px; }
+  .card { width: 100%; padding: 10px 12px; }
+  .card-desc br + br { display: none; }
+  .summary .cols, .stats-cols { grid-template-columns: 1fr; }
+  .opt-row { grid-template-columns: 130px 1fr 42px; }
+  .touch #boss-bar { bottom: 14px; width: 82vw; }
+  .touch #touch-skill { bottom: 74px; }
+}
+@media (max-height: 520px) and (min-width: 561px) {
+  .cards { flex-wrap: nowrap; gap: 8px; }
+  .card { width: auto; flex: 1 1 0; min-width: 0; padding: 8px 10px; gap: 4px; }
+  .card-icon { width: 40px; height: 40px; }
+  .card-icon .ico { --ico: 32px; }
+  .card-desc br + br { display: none; }
+  .class-grid { grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .class-card canvas { width: 60px; height: 72px; }
+  .class-bonus { display: none; }
+  h2 { font-size: 22px; }
+}
