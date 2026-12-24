@@ -8,7 +8,7 @@ import { Pool, Mine } from './powers.js';
 import { ASSETS } from './assets.js';
 import { drawIcon, iconId } from './icons.js';
 import { auraTexture } from './fxtex.js';
-import { drawHazards, DANGER } from './events.js';
+import { drawHazards, drawHazardRims, DANGER } from './events.js';
 import { drawAltarZones, drawAltars, drawMarks, altarLabel, altarSprite } from './altars.js';
 import { powerSprite, putAimed, ringSprites } from './fxsprites.js';
 
@@ -142,6 +142,7 @@ export function render(game) {
 
   ctx.save();
   ctx.translate(-cam.x, -cam.y);
+  drawHazardRims(ctx, game);
   drawShotRims(ctx, game, vis);
   drawMarks(ctx, game, vis);
   drawTexts(ctx, game);

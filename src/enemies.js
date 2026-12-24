@@ -7,6 +7,7 @@ import { rand, weightedChoice, dist2, shuffle } from './utils.js';
 import { spawnOrb, spawnCoin, spawnChest, spawnHeart } from './pickups.js';
 import { getEnemySprite, shade } from './sprites.js';
 import { ASSETS } from './assets.js';
+import { updateBossAttacks } from './bossattacks.js';
 
 let nextId = 1;
 export const FINAL_BOSS_TIME = 1800; // 30 minutos del reloj de la partida (en el modo rápido, 15 reales)
@@ -359,9 +360,11 @@ export function updateEnemies(game, dt) {
     if (st.slow) sp *= st.slow.factor;
     if (slowAura && d < 260) sp *= 1 - slowAura;
     if (st.stun) sp = 0;
+    const casting = e.boss && !st.stun && updateBossAttacks(game, e, dt);
+    if (casting) sp = 0;
 
     // embestida
-    if (e.def.dash && !st.stun) {
+    if (e.def.dash && !st.stun && !casting) {
       e.dashCd -= dt;
       if (e.dashT > 0) {
         e.dashT -= dt;
@@ -376,7 +379,7 @@ export function updateEnemies(game, dt) {
 
     if (e.atkT > 0) e.atkT -= dt; // pose de ataque del jefe (solo visual)
     // disparo
-    if (e.def.shoot && !st.stun) {
+    if (e.def.shoot && !st.stun && !casting) {
       e.shootCd -= dt;
       const sh = e.def.shoot;
       if (d < sh.range) sp *= 0.5;
@@ -391,11 +394,11 @@ export function updateEnemies(game, dt) {
         game.audio.play('enemyShot');
       }
     }
-    // anillo de disparos de jefes enfurecidos
-    if ((e.phase2 || e.enraged) && !st.stun) {
+    // anillo de disparos: solo si el jefe perdió la paciencia (la fase 2 mejora sus ataques propios)
+    if (e.enraged && !st.stun) {
       e.ringCd -= dt;
       if (e.ringCd <= 0) {
-        e.ringCd = e.phase2 && e.enraged ? 2.5 : 4; e.atkT = 0.45;
+        e.ringCd = e.phase2 ? 2.5 : 4; e.atkT = 0.45;
         for (let i = 0; i < 12; i++) {
           const a = (i / 12) * Math.PI * 2 + game.time;
           game.enemyShots.push({ x: e.x, y: e.y, vx: Math.cos(a) * 200, vy: Math.sin(a) * 200, dmg: 12 * diff.dmg, life: 3, color: '#ff1744', size: 7, type: 'furia' });
