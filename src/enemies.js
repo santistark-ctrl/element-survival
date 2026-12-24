@@ -405,6 +405,7 @@ export function updateEnemies(game, dt) {
       e.shootCd -= dt;
       const sh = e.def.shoot;
       if (d < sh.range) sp *= 0.5;
+      if (e.shootCd <= 0 && d < sh.range && !e.boss && !e.elite && game.enemyShots.length >= CONFIG.enemies.maxShots) e.shootCd = rand(0.4, 1.4);
       if (e.shootCd <= 0 && d < sh.range) {
         e.shootCd = sh.cd; e.atkT = 0.45;
         const n = sh.count || 1, spread = ((sh.spread || 0) * Math.PI) / 180;

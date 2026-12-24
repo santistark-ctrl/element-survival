@@ -67,8 +67,8 @@ export const ENEMY_TYPES = {
   vacuo:       { name: 'Vacuo',        hp: 70,  speed: 70,  damage: 16, size: 22, xp: 2.5, color: '#311b92', shape: 'crystal', armor: 2,
                  shoot: { cd: 3, speed: 210, dmg: 10, range: 450, count: 4, spread: 360 } },
 
-  demonio:    { name: 'Demonio',     hp: 130, speed: 80,  damage: 24, size: 27, xp: 5,   color: '#c62828', shape: 'demon',
-                shoot: { cd: 3.5, speed: 240, dmg: 12, range: 450, count: 3, spread: 40 } },
+  demonio:    { name: 'Demonio',     hp: 95,  speed: 80,  damage: 19, size: 27, xp: 4.5,  color: '#c62828', shape: 'demon',
+                shoot: { cd: 3.5, speed: 240, dmg: 9, range: 450, count: 3, spread: 40 } },
   // ─── De apoyo: aparecen de a pocos en cualquier mapa (ver SPECIALS) ───
   curandero:    { name: 'Chamán',       hp: 70,  speed: 80,  damage: 6,  size: 20, xp: 4, color: '#66bb6a', shape: 'mushroom', keep: 300, heal: { every: 2.5, r: 170, pct: 0.18 } },
   guardian:     { name: 'Guardián',     hp: 150, speed: 62,  damage: 14, size: 26, xp: 5, color: '#5c8fd6', shape: 'square', armor: 2, guard: { r: 150, reduce: 0.6 } },

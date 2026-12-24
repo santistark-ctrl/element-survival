@@ -95,7 +95,7 @@ export const MAPS = [
     colors: { bg: '#0d0a16', patch: '#0a0812', patch2: '#151025', decor: '#2a1f45', decor2: '#5e35b1', flower: '#b388ff', stone: '#1f1833', water: '#1a0f33' },
     decorStyle: 'void',
     darkness: 0.82,
-    hpMult: 1.3, dmgMult: 1.15,
+    hpMult: 1.3, dmgMult: 1.2,
     roster: [
       ['esfera_gemela', 'murcielago'],
       ['espectro', 'larva'],

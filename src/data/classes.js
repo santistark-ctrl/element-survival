@@ -20,8 +20,8 @@ export const CLASSES = {
   aire: {
     id: 'aire', name: 'Nómada del Viento', element: 'aire',
     desc: 'Rápido. Se mueve y recoge orbes desde más lejos.',
-    bonus: { damage: 0.15, cooldown: 0.85 },
-    stats: { speedMult: 0.12, pickupMult: 0.2 },
+    bonus: { damage: 0.25, cooldown: 0.85 },
+    stats: { maxHp: 10, speedMult: 0.12, pickupMult: 0.2 },
     look: { cloth: '#d98e2f', accent: '#9fe6d2', trim: '#f2d6a2', feature: 'staff' },
     skill: { id: 'rafaga_veloz', name: 'Ráfaga', icon: '💨', cd: 7, desc: 'Un dash rápido e invulnerable hacia donde mirás.' },
   },

@@ -16,6 +16,7 @@ export const CONFIG = {
   },
   enemies: {
     maxAlive: 900,        // tope de enemigos vivos (enjambres grandes)
+    maxShots: 90,         // con tantos disparos en el aire, los enemigos comunes esperan (élites y jefes no)
     contactCooldown: 1.0,
     despawnDist: 2200,    // si un enemigo queda más lejos, se reubica cerca del jugador
     rotationSec: 150,     // cada cuántos segundos cambia el par de enemigos (2,5 min)
