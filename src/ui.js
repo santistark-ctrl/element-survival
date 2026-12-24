@@ -14,6 +14,7 @@ import { ITEM_SYNERGIES } from './data/itemSynergies.js';
 import { ENEMY_TYPES, BOSSES } from './data/enemies.js';
 import { EVENTS } from './data/events.js';
 import { computeStats } from './powers.js';
+import { setLang, getLang, defaultLang, locale, tr } from './i18n.js';
 import { fmtTime, fmtNum } from './utils.js';
 import { drawSilhouette } from './character.js';
 import { ASSETS } from './assets.js';
@@ -111,6 +112,11 @@ export class UI {
     bind('opt-stop', 'hitStop', true); bind('opt-chest', 'chestAnim', true); bind('opt-dmg', 'damageNumbers', true); bind('opt-shake', 'screenShake', true); bind('opt-fps', 'showFps', true); bind('opt-pixel', 'pixel', true); bind('opt-light', 'lighting', true); bind('opt-bloom', 'bloom', true);
     this.$('btn-test-sound').onclick = () => game.audio.play('levelup');
     for (const tab of this.$('opt-tabs').children) tab.onclick = () => { this.showOptTab(tab.dataset.tab); game.audio.play('select'); };
+    // idioma: el elegido, o el del navegador si nunca se eligió
+    const langs = [...this.$('opt-lang').children];
+    const applyLang = (l) => { setLang(l); for (const b of langs) b.classList.toggle('active', b.dataset.lang === getLang()); };
+    for (const b of langs) b.onclick = () => { st.lang = b.dataset.lang; applyLang(st.lang); game.save.write(); game.audio.play('select'); };
+    applyLang(st.lang || defaultLang());
     this.setupKeys();
     this.setupSaveFile();
 
@@ -230,14 +236,14 @@ export class UI {
     } else {
       this.$('ach-sub').textContent = 'Todo lo que jugaste hasta ahora';
       const cls = CLASS_LIST.map((c) => `<div class="stat-row"><span>${icon(ELEMENTS[c.element].icon)} ${c.name}</span><b>${fmtTime(d.bestTimeByClass[c.id] || 0)}</b></div>`).join('');
-      const kills = Object.entries(d.killsByEnemy).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([id, n]) => `<div class="stat-row"><span>${(ENEMY_TYPES[id] || BOSSES[id] || { name: id }).name}</span><b>${n.toLocaleString('es-AR')}</b></div>`).join('') || '<div class="muted">Todavía nada</div>';
+      const kills = Object.entries(d.killsByEnemy).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([id, n]) => `<div class="stat-row"><span>${(ENEMY_TYPES[id] || BOSSES[id] || { name: id }).name}</span><b>${n.toLocaleString(locale())}</b></div>`).join('') || '<div class="muted">Todavía nada</div>';
       const bosses = Object.entries(d.bossKillsByType).map(([id, n]) => `<div class="stat-row"><span>${icon('👑')} ${(BOSSES[id] || { name: id }).name}</span><b>${n}</b></div>`).join('') || '<div class="muted">Ninguno todavía</div>';
       const synCount = Object.keys(d.synergiesSeen).length, evoCount = Object.keys(d.evolutionsSeen).length;
       body.innerHTML = `<div class="stats-cols">
         <div><h3>General</h3>
           <div class="stat-row"><span>Partidas</span><b>${d.runs}</b></div><div class="stat-row"><span>Victorias</span><b>${d.wins}</b></div>
           <div class="stat-row"><span>Tiempo total jugado</span><b>${fmtTime(d.totalTime)}</b></div><div class="stat-row"><span>Mejor tiempo</span><b>${fmtTime(d.bestTime)}</b></div>
-          <div class="stat-row"><span>Mejor nivel</span><b>${d.bestLevel}</b></div><div class="stat-row"><span>Bajas totales</span><b>${d.totalKills.toLocaleString('es-AR')}</b></div>
+          <div class="stat-row"><span>Mejor nivel</span><b>${d.bestLevel}</b></div><div class="stat-row"><span>Bajas totales</span><b>${d.totalKills.toLocaleString(locale())}</b></div>
           <div class="stat-row"><span>Jefes derrotados</span><b>${d.bossesKilled}</b></div><div class="stat-row"><span>Oro actual</span><b>${d.gold}</b></div>
           <div class="stat-row"><span>Sinergias descubiertas</span><b>${synCount} / ${SYNERGIES.length}</b></div><div class="stat-row"><span>Evoluciones descubiertas</span><b>${evoCount} / ${EVOLUTIONS.length}</b></div>
           <h3>Jefes</h3>${bosses}</div>
@@ -528,7 +534,8 @@ export class UI {
     const a = this.$('announce');
     a.textContent = text; a.style.color = color;
     if (emoji) a.insertAdjacentHTML('afterbegin', `${icon(emoji)} `);
-    a.style.fontSize = `calc(${text.length > 22 ? 26 : text.length > 14 ? 34 : 42}px * var(--fs, 1))`;
+    const len = tr(text).length;
+    a.style.fontSize = `calc(${len > 22 ? 26 : len > 14 ? 34 : 42}px * var(--fs, 1))`;
     a.classList.remove('show');
     void a.offsetWidth; // reinicia la animación
     a.classList.add('show');
@@ -651,7 +658,7 @@ export class UI {
   }
 
   showChest(rarity, options, bonus, onPick) {
-    const title = (r) => { this.$('chest-title').innerHTML = `Cofre <span style="color:${r.color}">${r.name}</span>`; panel.style.setProperty('--c', r.color); };
+    const title = (r) => { this.$('chest-title').innerHTML = getLang() === 'en' ? `<span style="color:${r.color}">${r.name}</span> chest` : `Cofre <span style="color:${r.color}">${r.name}</span>`; panel.style.setProperty('--c', r.color); };
     const panel = this.$('chest').querySelector('.panel');
     const extra = bonus ? ` · Además: ${bonus.heal ? 'vida completa y ' : ''}+${bonus.gold} de oro` : '';
     this.$('chest-sub').textContent = `Elegí un ítem${extra}`;
@@ -704,7 +711,7 @@ export class UI {
     const rows = Object.entries(damageByPower).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([id, dmg]) => {
       const d = POWERS[id];
       const name = d ? `${icon(ELEMENTS[d.element].icon)} ${d.name}` : id === 'quemadura' ? `${icon('🔥')} Quemaduras` : id === 'veneno' ? `${icon('☠️')} Veneno` : id === 'habilidad' ? `${icon('✨')} Habilidad de clase` : id === 'meteoros' ? `${icon('☄️')} Meteoros` : id;
-      return `<div class="dmg-row"><span>${name}</span><span>${Math.round(dmg).toLocaleString('es-AR')}</span></div>`;
+      return `<div class="dmg-row"><span>${name}</span><span>${Math.round(dmg).toLocaleString(locale())}</span></div>`;
     }).join('') || '—';
     this.$('gameover-stats').innerHTML =
       (records.length ? `<div class="record">${icon('🏆')} ${records.join(' · ')}</div>` : '') +

@@ -9,6 +9,7 @@ import { ASSETS } from './assets.js';
 import { drawIcon, iconId } from './icons.js';
 import { auraTexture } from './fxtex.js';
 import { drawHazards, drawHazardRims, DANGER } from './events.js';
+import { tr } from './i18n.js';
 import { drawPlaces } from './places.js';
 import { drawAltarZones, drawAltars, drawMarks, altarLabel, altarSprite } from './altars.js';
 import { powerSprite, putAimed, ringSprites } from './fxsprites.js';
@@ -480,7 +481,7 @@ function drawPickups(ctx, game, vis) {
       ASSETS.put(ctx, cha, ASSETS.frame(cha, t, ch.bob), { k: cha.scale });
       ctx.restore();
       ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = r.color;
-      ctx.fillText(r.name, ch.x, ch.y - cha.ay * cha.scale - 6 + bob);
+      ctx.fillText(tr(r.name), ch.x, ch.y - cha.ay * cha.scale - 6 + bob);
       continue;
     }
     ctx.fillStyle = '#4e342e';
@@ -498,7 +499,7 @@ function drawPickups(ctx, game, vis) {
     ctx.restore();
     ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
     ctx.fillStyle = r.color;
-    ctx.fillText(r.name, ch.x, ch.y - 22 + bob);
+    ctx.fillText(tr(r.name), ch.x, ch.y - 22 + bob);
   }
 }
 
@@ -700,8 +701,8 @@ function drawEnemies(ctx, game, vis) {
       ctx.fillStyle = mc; ctx.fillRect(e.x - s, e.y - top - 12, s * 2 * (e.hp / e.maxHp), 4);
       if (e.mods.length) {
         ctx.font = 'bold 11px "Nunito", sans-serif'; ctx.textAlign = 'center';
-        ctx.fillStyle = '#000'; ctx.fillText(e.modLabel, e.x + 1, e.y - top - 16);
-        ctx.fillStyle = mc; ctx.fillText(e.modLabel, e.x, e.y - top - 17);
+        ctx.fillStyle = '#000'; ctx.fillText(tr(e.modLabel), e.x + 1, e.y - top - 16);
+        ctx.fillStyle = mc; ctx.fillText(tr(e.modLabel), e.x, e.y - top - 17);
       }
     }
     if (e.boss) {
@@ -857,7 +858,7 @@ function drawAltarLabels(ctx, game) {
   ctx.font = `bold ${Math.round(12 * game.settings.textScale)}px "Nunito", sans-serif`;
   for (const a of game.altars) {
     if (Math.hypot(p.x - a.x, p.y - a.y) > 420) continue;
-    const s = altarLabel(a);
+    const s = tr(altarLabel(a));
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.75)'; ctx.strokeText(s, a.x, a.y - 58);
     ctx.fillStyle = a.color; ctx.fillText(s, a.x, a.y - 58);
   }
@@ -867,14 +868,15 @@ function drawTexts(ctx, game) {
   drawAltarLabels(ctx, game);
   ctx.textAlign = 'center';
   for (const t of game.texts) {
+    const s = tr(t.text);
     const k = t.t / t.life;
     const scale = k < 0.15 ? 1 + (0.15 - k) * 3 : 1;
     ctx.globalAlpha = 1 - k;
     ctx.font = `bold ${Math.round(t.size * scale)}px "Nunito", sans-serif`;
     ctx.fillStyle = '#000';
-    ctx.fillText(t.text, t.x + 1, t.y + 1);
+    ctx.fillText(s, t.x + 1, t.y + 1);
     ctx.fillStyle = t.color;
-    ctx.fillText(t.text, t.x, t.y);
+    ctx.fillText(s, t.x, t.y);
   }
   ctx.globalAlpha = 1;
 }

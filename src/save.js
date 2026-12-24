@@ -6,7 +6,7 @@ const APP = 'element-survival';
 
 const DEFAULT_SETTINGS = {
   master: 0.8, music: 0.4, sfx: 0.8, damageNumbers: true, screenShake: true, hitStop: true, showFps: false, chestAnim: true, pixel: false, lighting: true, bloom: true,
-  fxOpacity: 1, textScale: 1, enemyHp: 1, enemyDmg: 1, enemySpeed: 1,
+  lang: '', fxOpacity: 1, textScale: 1, enemyHp: 1, enemyDmg: 1, enemySpeed: 1,
 };
 
 const defaults = () => ({
