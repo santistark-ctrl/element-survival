@@ -1,6 +1,6 @@
 # Element Survival
 
-Survival estilo *Magic Survival* / *Vampire Survivors*: sobrevivís a enjambres con ataques automáticos, subís de nivel, desbloqueás elementos y sus poderes, juntás ítems que modifican tus poderes, combinás elementos en sinergias y enfrentás un jefe cada 10 minutos.
+Survival estilo *Magic Survival* / *Vampire Survivors*: sobrevivís a enjambres con ataques automáticos, subís de nivel, desbloqueás elementos y sus poderes, juntás ítems que modifican tus poderes, combinás elementos en sinergias y enfrentás un jefe cada 6 minutos. Está en español y en inglés.
 
 Hecho con **HTML5 Canvas + JavaScript puro** (módulos ES). Sin frameworks ni dependencias. Personajes, enemigos, poderes, objetos y suelos son sprites de pixel art (carpeta `assets/`, dibujados con los scripts de `tools/arte/`); la forma de los mapas, las partículas, los efectos de sonido y la música se generan por código.
 
@@ -22,9 +22,12 @@ y entrás a <http://localhost:8080>. Las tipografías (Cinzel y Nunito) se carga
 | Tecla | Acción |
 |---|---|
 | WASD / flechas | moverse |
-| ESC | pausa / continuar |
+| Espacio | habilidad de la clase |
+| 1 a 4 | elegir carta |
+| R / B / X | cambiar cartas / desterrar / saltar |
+| ESC o P | pausa / continuar |
 
-Los ataques son automáticos.
+Los ataques son automáticos. Las teclas se cambian en Opciones → Controles.
 
 ## Estructura
 
@@ -35,6 +38,13 @@ survival/
 ├── server.js           servidor estático mínimo
 ├── jugar.bat           atajo para Windows
 └── src/
+    ├── altars.js      altares elementales, desafíos, pozo de los recuerdos y misiones
+    ├── bossattacks.js  ataques propios de cada jefe, con aviso en el suelo
+    ├── places.js       lugares únicos de cada mapa
+    ├── chestopen.js    animación de apertura de cofres
+    ├── unlocks.js      qué abre cada logro
+    ├── keys.js         teclas configurables
+    ├── i18n.js         idiomas (textos en src/lang/)
     ├── main.js         clase Game: bucle, estados, efectos, destellos, reroll/saltar
     ├── config.js       números globales de balance (tasa de enemigos, orbes, slots…)
     ├── player.js       jugador: clase, elementos desbloqueados, stats, XP, revivir
@@ -63,7 +73,9 @@ survival/
         ├── items.js      ~50 ítems: stats del personaje y modificadores de poderes
         ├── rarities.js   7 rarezas y colores de orbes
         ├── synergies.js  16 sinergias entre elementos
-        ├── enemies.js    25 enemigos (esferas y monstruos) + 5 jefes
+        ├── enemies.js    enemigos, enemigos de apoyo y jefes
+        ├── difficulties.js  5 dificultades
+        ├── modes.js      partida de 30 o de 15 minutos
         └── maps.js       mapas: fondo, pares de enemigos por tramo, jefes, oscuridad
 ```
 
@@ -78,7 +90,7 @@ survival/
 - **Subida de nivel**: 3 cartas entre poderes (nuevos o mejoras), desbloqueo de elemento y **aumentos de stats** (`src/data/boosts.js`), con **Reroll** y **Saltar**. Nunca salen ítems.
 - **Ítems** (7 rarezas): de personaje y modificadores de poderes (por rama, por tipo, o que cambian su naturaleza). Solo se consiguen en cofres.
 - **Cofres**: ofrecen 3 opciones (4 en legendario, mítico y divino) y elegís una. La rareza mínima sube con el cofre; los míticos y divinos además curan y dan oro.
-- **Enemigos**: enjambres grandes (hasta 900 vivos); cada 2,5 minutos cambia el par activo con aviso. Disparan, embisten, tienen armadura o atraviesan. Horda cada 5 minutos, jefe cada 10.
+- **Enemigos**: enjambres grandes (hasta 900 vivos); cada 2,5 minutos cambia el par activo con aviso. Disparan, embisten, tienen armadura o atraviesan. Horda cada 5 minutos, jefe cada 6.
 - **Audio**: efectos sintetizados por elemento (golpe, lanzamiento, impacto) y música con intensidad que sube con los minutos y durante los jefes. Todo con volúmenes en Opciones.
 - **Mejoras permanentes**: con el oro acumulado se compran 13 mejoras (vida, daño, velocidad, regeneración, armadura, área, recarga, suerte, XP, oro, imán, rerolls, revivir) con costo creciente. Están en `src/data/upgrades.js`.
 - **Críticos**: 5% base más la suerte; hacen el doble de daño y se muestran en amarillo con "!".
@@ -91,10 +103,11 @@ survival/
 - **Evoluciones finales** (`src/data/evolutions.js`): poder al nivel máximo + un ítem concreto = versión definitiva que reemplaza al poder en su slot. 16 evoluciones; la carta del poder dice con qué ítem evoluciona y el compendio tiene su pestaña.
 - **Sinergias de ítems** (`src/data/itemSynergies.js`): 14 pares de ítems con efecto extra (Prisma + Pólvora = Metralla, etc.). Pestaña "Ítems" del compendio.
 - **Tercer poder de cada subcontrol** y **6 sinergias de tres elementos** (Apocalipsis, Pacto helado, Núcleo planetario, Ascensión total, Fin de los tiempos, Jardín venenoso).
-- **Logros y estadísticas** (`src/data/achievements.js`): 20 logros que se anuncian en la partida, y una pantalla con estadísticas globales, mejor tiempo por clase, bajas por enemigo, jefes y sinergias/evoluciones descubiertas.
+- **Logros y estadísticas** (`src/data/achievements.js`): 30 logros que se anuncian en la partida y dan un premio (una clase, un mapa o una mejora fija), y una pantalla con estadísticas globales, mejor tiempo por clase, bajas por enemigo, jefes y sinergias/evoluciones descubiertas.
 
 ## Cómo agregar contenido
 
+- **Textos**: todo se escribe en español. Por cada texto nuevo, sumá su línea en `src/lang/en.js` (los números van como `#`). Lo que falte se ve en español y queda anotado en `missing`, de `src/i18n.js`.
 - **Poder**: entrada en `src/data/powers.js` con un `kind` existente. El estilo visual del proyectil sale del elemento (`VISUAL` en `powers.js`).
 - **Elemento / subcontrol**: `src/data/elements.js` (+ preset de partículas en `particles.js` y sonidos en `audio.js` si querés algo distinto a la familia).
 - **Clase**: `src/data/classes.js` (`look.feature`: flames | sash | staff | pads | halo | hood).
@@ -106,7 +119,7 @@ survival/
 
 ## Arte propio (carpeta `assets/`)
 
-Las 6 clases, los enemigos, los jefes, los poderes, los disparos, las gemas, la moneda, el corazón, los cofres y el suelo de los mapas tienen sprites en `assets/`, registrados en `assets/manifest.json`. Si falta alguno, el juego lo dibuja por código.
+Las 6 clases, los enemigos, los jefes, los poderes, los disparos, las gemas, la moneda, el corazón, los cofres, los altares, los lugares únicos y el suelo de los mapas tienen sprites en `assets/`, registrados en `assets/manifest.json`. Si falta alguno, el juego lo dibuja por código.
 
 Los **íconos** de la interfaz se dibujan en `tools/arte/iconos.py` y van todos en `assets/icons/iconos.png`. Los datos siguen usando emojis en `icon`: `src/icons.js` los traduce al dibujo, y si un emoji no tiene dibujo se ve el emoji.
 
@@ -138,9 +151,22 @@ La revisión del código, con los problemas encontrados, está en `docs/REVISION
 - **Sonido**: música propia para las peleas con jefe, reverb y compresor generados por código (no satura en las hordas) y un tope de sonidos simultáneos.
 - **Menús y efectos**: pantalla "Cómo jugar", teclas dibujadas, barra del jefe que late en furia con un anillo de llamas alrededor del jefe, destellos en tonos ámbar y sin blanco puro en la interfaz.
 
+## Versión 0.5.0 (24/12/2026)
+
+- **Altares y misiones**: cargar un altar da una bendición para ese elemento o abre uno nuevo; el de la calavera es un desafío con cofre. Aparecen misiones cortas que dan oro.
+- **Enemigos de apoyo**: chamán (cura), guardián (protege), limo madre (se divide) y calabomba (explota). Los lobos y similares te rodean.
+- **Jefes**: cada uno tiene 2 ataques propios (3 el final) con aviso en el suelo.
+- **Partidas**: de 30 o 15 minutos, 5 dificultades y modo sin fin después de ganar.
+- **Más control**: desterrar cartas, elegir el poder inicial y guardar un ítem en el pozo de los recuerdos para otra partida.
+- **Desbloqueos**: en partidas nuevas, clases, mapas y mejoras fijas se abren con logros. Las guardadas de antes conservan todo abierto.
+- **Pantalla**: opacidad de los poderes, enemigos y peligros más legibles, tamaño del texto, 10 lugares únicos para descubrir, apertura animada de cofres y pausa de impacto al vencer élites y jefes.
+- **Opciones**: español e inglés, teclas configurables, vida, daño y velocidad de los enemigos, exportar e importar la partida.
+- **Celular**: interfaz acomodada para pantallas chicas, verticales y apaisadas.
+
 Todo el arte y el sonido son propios: no se agregó ningún archivo de terceros.
 
 ## Pendiente
 
 - Probar en un celular real y en el envoltorio de escritorio.
+- Medir con el simulador el balance de lo nuevo de la 0.5.0 (altares, dificultades, partida de 15 minutos).
 - Música con archivos.
