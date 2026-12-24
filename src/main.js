@@ -20,6 +20,7 @@ import { updatePickups, updateOrbSpawner } from './pickups.js';
 import { generateOptions, applyOption, generateChestOptions, chestBonus, optionKey } from './levelup.js';
 import { checkEvolutions } from './synergies.js';
 import { updateEvents, updateHazards, eventMods } from './events.js';
+import { resetPlaces, updatePlaces } from './places.js';
 import { resetAltars, updateAltars } from './altars.js';
 import { render } from './render.js';
 import { loadAssets } from './assets.js';
@@ -102,7 +103,8 @@ class Game {
     this.spawnAcc = 0; this.orbTimer = 0; this.hordesSpawned = 0; this.currentSegment = 0; this.eliteTimer = 40; this.chestDelay = 0;
     this.bosses = []; this.bossesSpawned = 0; this.bossesKilled = 0; this.finalBoss = null; this.won = false;
     this.event = null; this.nextEventAt = 75; this.lastEventId = null;
-    resetAltars(this);
+    resetAltars(this); resetPlaces(this);
+    this.freezeT = 0; this.slowMoT = 0;
     this.newborn = []; this.specialTimer = CONFIG.specials.everySec;
     this.achievementTimer = 1;
     this.shake = 0; this.flashT = 0;
@@ -400,6 +402,7 @@ class Game {
   closeWell() { this.state = 'playing'; this.ui.hideOverlays(); }
 
   startChest() {
+    this.freezeT = this.slowMoT = 0;
     this.state = 'chest';
     this.overlayT = 0;
     const rarity = this.pendingChests.shift();
@@ -512,13 +515,25 @@ class Game {
       else if (this.state === 'well') this.closeWell();
     }
     this.handleShortcuts();
-    if (this.state === 'playing') this.update(dt);
+    if (this.state === 'playing') this.update(this.impactTime(dt));
     else if (this.state === 'dying') this.updateDying(dt);
     render(this);
     if (this.map && this.player && this.state !== 'menu') this.ui.updateHud(this);
     this.ui.tickPreviews(dt);
     this.input.endFrame();
     requestAnimationFrame((t) => this.loop(t));
+  }
+
+  // Peso de los golpes grandes: el tiempo se frena un instante (élites) o pasa en cámara lenta (jefes).
+  impact(freeze, slowMo = 0) {
+    if (!this.settings.hitStop) return;
+    this.freezeT = Math.max(this.freezeT, freeze);
+    this.slowMoT = Math.max(this.slowMoT, slowMo);
+  }
+  impactTime(dt) {
+    if (this.freezeT > 0) { this.freezeT -= dt; return dt * 0.04; }
+    if (this.slowMoT > 0) { this.slowMoT -= dt; return dt * 0.35; }
+    return dt;
   }
 
   // Atajos: 1/2/3/4 elige carta, R reroll, X saltar, Espacio habilidad (solo en juego), Enter reintenta.
@@ -577,7 +592,9 @@ class Game {
     updateSpawner(this, dt);
     updateOrbSpawner(this, dt);
     updateEvents(this, dt);
+    updatePlaces(this);
     updateAltars(this, dt);
+    if (this.state !== 'playing') return; // se abrió el pozo
     updateEnemies(this, dt);
     if (this.state !== 'playing') return;
     updateHazards(this, dt);

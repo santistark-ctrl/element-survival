@@ -262,5 +262,17 @@
     "naturaleza": {"file": "altars/naturaleza.png", "fw": 50, "fh": 53, "ax": 25, "ay": 25, "frames": 8, "fps": 9, "glow": true},
     "desafio": {"file": "altars/desafio.png", "fw": 50, "fh": 58, "ax": 25, "ay": 30, "frames": 8, "fps": 9, "glow": true},
     "pozo": {"file": "altars/pozo.png", "fw": 58, "fh": 62, "ax": 29, "ay": 37, "frames": 8, "fps": 9, "glow": true}
+  },
+  "places": {
+    "arbol_gigante": {"file": "places/arbol_gigante.png", "fw": 258, "fh": 272, "ax": 129, "ay": 250, "frames": 1, "fps": 1, "glow": true},
+    "ruinas": {"file": "places/ruinas.png", "fw": 244, "fh": 181, "ax": 122, "ay": 151, "frames": 1, "fps": 1, "glow": true},
+    "mausoleo": {"file": "places/mausoleo.png", "fw": 200, "fh": 203, "ax": 100, "ay": 183, "frames": 1, "fps": 1, "glow": true},
+    "angel": {"file": "places/angel.png", "fw": 154, "fh": 177, "ax": 77, "ay": 163, "frames": 1, "fps": 1, "glow": true},
+    "crater": {"file": "places/crater.png", "fw": 315, "fh": 175, "ax": 156, "ay": 150, "frames": 1, "fps": 1, "glow": true},
+    "dragon_muerto": {"file": "places/dragon_muerto.png", "fw": 314, "fh": 175, "ax": 144, "ay": 151, "frames": 1, "fps": 1, "glow": true},
+    "barco_helado": {"file": "places/barco_helado.png", "fw": 309, "fh": 225, "ax": 153, "ay": 201, "frames": 1, "fps": 1, "glow": true},
+    "trono_hielo": {"file": "places/trono_hielo.png", "fw": 191, "fh": 234, "ax": 95, "ay": 214, "frames": 1, "fps": 1, "glow": true},
+    "portal": {"file": "places/portal.png", "fw": 164, "fh": 210, "ax": 82, "ay": 190, "frames": 1, "fps": 1, "glow": true},
+    "monolitos": {"file": "places/monolitos.png", "fw": 260, "fh": 181, "ax": 128, "ay": 167, "frames": 1, "fps": 1, "glow": true}
   }
 }

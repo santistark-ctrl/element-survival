@@ -9,6 +9,7 @@ import { ASSETS } from './assets.js';
 import { drawIcon, iconId } from './icons.js';
 import { auraTexture } from './fxtex.js';
 import { drawHazards, drawHazardRims, DANGER } from './events.js';
+import { drawPlaces } from './places.js';
 import { drawAltarZones, drawAltars, drawMarks, altarLabel, altarSprite } from './altars.js';
 import { powerSprite, putAimed, ringSprites } from './fxsprites.js';
 
@@ -61,6 +62,7 @@ function addStaticLights(game, vis) {
   for (const pw of p.allPowers()) if (pw.def.kind === 'aura') lighting.add(p.x, p.y, pw.stats.radius * 1.4, pw.color, 0.4);
   if (game.map.lights) game.map.lights(game.cam, game.time, lighting);
   for (const a of game.altars) if (vis(a.x, a.y, 200)) lighting.add(a.x, a.y - 10, 200, a.color, 0.7);
+  for (const l of game.placesVisible || []) if (vis(l.x, l.y, 400)) lighting.add(l.x, l.y - 60, 420, l.color, 0.6);
   for (const b of game.aliveBosses) lighting.add(b.x, b.y, b.size * 5, b.color, 0.5);
 }
 
@@ -78,6 +80,7 @@ export function render(game) {
   ctx.translate(-cam.x, -cam.y);
   ASSETS.glowQueue = [];
   game.map.draw(ctx, cam, game.time);
+  drawPlaces(ctx, game, vis, false);
 
   // capa de suelo: zonas, trampas, sombras
   const fx = powerOpacity(game);
@@ -108,6 +111,7 @@ export function render(game) {
   for (const pr of game.projectiles) if (vis(pr.x, pr.y)) pr.draw(ctx);
   unfade(ctx);
   drawPlayer(ctx, game);
+  drawPlaces(ctx, game, vis, true);
   fade(ctx, fx);
   for (const ef of game.effects) if (!ef.additive) ef.draw(ctx, Math.min(1, ef.t / ef.dur));
   unfade(ctx);
@@ -213,6 +217,7 @@ function drawIndicators(ctx, game, w, h) {
   if (p.hp / p.stats.maxHp < 0.5) for (const h of game.hearts) targets.push({ x: h.x, y: h.y, color: '#ff4d6d', icon: '❤️', spr: ASSETS.get('ui', 'heart') });
   for (const b of game.aliveBosses) targets.push({ x: b.x, y: b.y, color: '#ff1744', icon: '👑' });
   for (const a of game.altars) targets.push({ x: a.x, y: a.y, color: a.color, spr: altarSprite(a), icon: '✨' });
+  for (const l of game.placesVisible || []) if (!game.placesFound.has(l.key)) targets.push({ x: l.x, y: l.y - 40, color: l.color, icon: '🗺️' });
   if (game.mission && game.mission.kind === 'presa') for (const e of game.mission.targets) targets.push({ x: e.x, y: e.y, color: game.mission.color, icon: '🎯' });
   const m = 34;
   for (const t of targets) {

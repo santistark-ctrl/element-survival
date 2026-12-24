@@ -161,6 +161,8 @@ export function killEnemy(game, e) {
   if (game.particles.list.length < game.particles.max * 0.85 || big) {
     game.particles.emit(x, y, big ? 40 : 7, { colors: [e.color, shade(e.color, 0.45)], speed: big ? 260 : 120, life: [0.3, 0.7], size: [2, big ? 6 : 4], grav: 120, drag: 2, shape: 'square', jitter: e.size * 0.4 });
   }
+  if (e.boss) { game.impact(0.12, 0.7); game.shakeScreen(16); game.flash('#ffd9a0', 0.35); }
+  else if (e.elite) { game.impact(0.07); game.shakeScreen(6); }
   if (big) { game.addRing(x, y, e.size, e.size * 3, e.color, 0.5); game.audio.play(e.boss ? 'bossDead' : 'eliteDead'); }
 }
 

@@ -36,6 +36,7 @@ export const CONFIG = {
     weights: { azul: 70, morado: 22, dorado: 8 }, // rojo: solo jefes
     values: { azul: 4, morado: 14, dorado: 45, rojo: 250 },
   },
+  places: { cell: 2000, chance: 0.6, coins: 4 }, // lugares únicos del mapa: tamaño de la grilla y probabilidad por celda
   specials: { everySec: 7, perMinute: 0.2, minSec: 2.5 }, // cada cuánto aparece un enemigo de apoyo (menos segundos por minuto jugado)
   // Pozo de los recuerdos: guarda un ítem de la partida; después se puede empezar con él pagando oro
   stash: { max: 8, wellAt: 210, cost: { gris: 80, verde: 120, azul: 200, morado: 400, dorado: 700, rojo: 1200, blanco: 2500 } },

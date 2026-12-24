@@ -108,7 +108,7 @@ export class UI {
     bind('opt-master', 'master'); bind('opt-music', 'music'); bind('opt-sfx', 'sfx');
     bind('opt-fx', 'fxOpacity'); bind('opt-text', 'textScale');
     bind('opt-ehp', 'enemyHp'); bind('opt-edmg', 'enemyDmg'); bind('opt-espd', 'enemySpeed');
-    bind('opt-chest', 'chestAnim', true); bind('opt-dmg', 'damageNumbers', true); bind('opt-shake', 'screenShake', true); bind('opt-fps', 'showFps', true); bind('opt-pixel', 'pixel', true); bind('opt-light', 'lighting', true); bind('opt-bloom', 'bloom', true);
+    bind('opt-stop', 'hitStop', true); bind('opt-chest', 'chestAnim', true); bind('opt-dmg', 'damageNumbers', true); bind('opt-shake', 'screenShake', true); bind('opt-fps', 'showFps', true); bind('opt-pixel', 'pixel', true); bind('opt-light', 'lighting', true); bind('opt-bloom', 'bloom', true);
     this.$('btn-test-sound').onclick = () => game.audio.play('levelup');
     for (const tab of this.$('opt-tabs').children) tab.onclick = () => { this.showOptTab(tab.dataset.tab); game.audio.play('select'); };
     this.setupKeys();
