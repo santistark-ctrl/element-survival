@@ -16,6 +16,7 @@ export const CONFIG = {
   },
   enemies: {
     maxAlive: 900,        // tope de enemigos vivos (enjambres grandes)
+    maxShots: 90,         // con tantos disparos en el aire, los enemigos comunes esperan (élites y jefes no)
     contactCooldown: 1.0,
     despawnDist: 2200,    // si un enemigo queda más lejos, se reubica cerca del jugador
     rotationSec: 150,     // cada cuántos segundos cambia el par de enemigos (2,5 min)
@@ -40,8 +41,10 @@ export const CONFIG = {
   specials: { everySec: 7, perMinute: 0.2, minSec: 2.5 }, // cada cuánto aparece un enemigo de apoyo (menos segundos por minuto jugado)
   // Pozo de los recuerdos: guarda un ítem de la partida; después se puede empezar con él pagando oro
   stash: { max: 8, wellAt: 210, cost: { gris: 80, verde: 120, azul: 200, morado: 400, dorado: 700, rojo: 1200, blanco: 2500 } },
+  // Eventos, altares y misiones: uno de cada tipo cada 2,5 minutos, con el primero corrido para que no caigan juntos
+  events: { firstAt: 150, everySec: 150 },
   altars: {
-    firstAt: 45, everySec: 80,         // segundos: primer altar y cada cuánto aparece otro
+    firstAt: 45, everySec: 150,        // segundos: primer altar y cada cuánto aparece otro
     maxAlive: 2,
     minDist: 620, maxDist: 950,        // a qué distancia del jugador aparecen
     despawnDist: 3200,
@@ -52,7 +55,7 @@ export const CONFIG = {
     challengeFirstAt: 150, challengeEverySec: 210,
     challengeRadius: 80, challengeChargeSec: 2.5, challengeEnemies: 12, challengeSec: 50,
   },
-  missions: { firstAt: 100, everySec: [80, 130], gold: 25, goldPerMinute: 4 },
+  missions: { firstAt: 100, everySec: 150, afterSec: 30, gold: 25, goldPerMinute: 4 },
   hearts: {
     dropChance: 0.005,    // probabilidad por enemigo común muerto
     spawnEvery: 45,       // segundos entre corazones que aparecen solos por el mapa

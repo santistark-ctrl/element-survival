@@ -18,7 +18,23 @@ En resumen: podés hacer y probar todo gratis. Solo pagás cuando decidís publi
 
 ## 1. Navegador (itch.io, gratis)
 
-Ver el README: zip con `index.html`, `styles.css`, `src/` y `assets/`, subir como juego HTML.
+1. Armá el paquete con `sh tools/paquete-web.sh`. Queda en `dist/element-survival-web.zip` (unos 3 MB) y funciona solo. En Windows también sirve comprimir a mano `index.html`, `styles.css`, `src/` y `assets/`, con `index.html` en la raíz del zip.
+2. En itch.io: **Upload new project**, y en *Kind of project* elegí **HTML**.
+3. Subí el zip y marcá **This file will be played in the browser**.
+4. En *Embed options*: tamaño **1280 × 720**, y activá **Fullscreen button** y **Mobile friendly** (orientación: cualquiera).
+5. Portada y capturas: están en `docs/itch/`.
+6. Guardalo como **Draft** y probalo desde *View page*: que cargue, que tenga sonido después del primer clic y que guarde la partida al recargar.
+7. Recién cuando te guste, cambiá la visibilidad a **Public**.
+
+Para actualizar el juego, volvé a armar el zip y reemplazá el archivo en la misma página: las partidas guardadas quedan en el navegador de cada jugador.
+
+**Texto para la página**
+
+> Sobreviví a las hordas dominando los elementos. Elegí un mago, combiná fuego, agua, rayo, luz y otros elementos, y armá sinergias para llegar vivo al jefe final. 6 clases, 5 mapas, partidas de 15 o 30 minutos y 5 dificultades. Se juega con teclado, control o en el celular.
+
+> Survive the hordes by mastering the elements. Pick a mage, combine fire, water, lightning, light and more, and build synergies to reach the final boss alive. 6 classes, 5 maps, 15 or 30 minute runs and 5 difficulties. Play with keyboard, gamepad or on your phone.
+
+Etiquetas: `survivors-like`, `bullet-heaven`, `roguelite`, `pixel-art`, `singleplayer`.
 
 ## 2. PC / Steam (Electron)
 
@@ -52,7 +68,7 @@ En Android Studio: Build > Generate Signed Bundle (AAB). Ese archivo se sube a G
 
 Para que se vea bien en celular:
 - El canvas ya ocupa toda la pantalla y escala a cualquier resolución.
-- Conviene activar "Modo píxel" en Opciones en celulares de gama baja (dibuja a mitad de resolución) si el rendimiento no llega a 60 fps.
+- Si el celular no llega a 45 fps, el juego baja la calidad solo, de a un paso por vez.
 - Los menús son HTML, así que funcionan con el dedo sin cambios.
 
 ## 4. Si más adelante querés migrar a un motor

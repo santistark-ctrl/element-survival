@@ -190,4 +190,64 @@ Un bot que esquiva los ataques marcados en el suelo jugó seis combinaciones de 
 | Pradera, Luz | 10:20 | 9:34 |
 | Volcán, Fuego | 10:06 | más de 10:02 |
 
-Si el bot no esquiva los ataques de los jefes, muere antes: hasta 6 minutos y medio menos. Falta medir las otras dificultades, la partida de 15 minutos y el efecto de los altares.
+Si el bot no esquiva los ataques de los jefes, muere antes: hasta 6 minutos y medio menos.
+
+**Corrección:** ese bot jugaba bastante peor que una persona, así que "se muere cerca del minuto 10" no describía la dificultad real. La versión siguiente se midió con uno mejor.
+
+## Versión 0.6.0: partidas completas
+
+`tools/simulador/` corre el juego real sin navegador, con dos jugadores:
+
+- **Bueno**: reacciona en 0,1 s, usa altares y elige las cartas con criterio.
+- **Nuevo**: reacciona en 0,3 s, ve menos lejos, elige cartas al azar y no usa altares. Igual es más constante que una persona que juega por primera vez.
+
+Son pocas partidas por caso (n), así que sirven para encontrar problemas, no para comparar diferencias chicas. Salvo donde se aclara, son en Normal y sin mejoras permanentes.
+
+### Qué se encontró y qué se cambió
+
+| Problema | Cambio |
+|---|---|
+| A los 22:30 de la Pradera entraban cientos de demonios juntos, con 3 balas cada uno. Casi todas las derrotas caían ahí | Demonio: vida 130 → 95, daño 24 → 19, disparo 12 → 9 |
+| Llegaba a haber más de 200 balas en el aire, imposibles de esquivar | Con 90 en el aire, los enemigos comunes esperan. Élites y jefes no tienen tope |
+| Aire no ganó ninguna de 3 partidas; Fuego, Tierra y Luz ganaron las 3 | Aire: daño de su rama +15% → +25% y 10 de vida más |
+| En la partida de 15 minutos la dificultad iba al doble pero la experiencia no | Experiencia ×1,6 → ×2, élites ×1,6 → ×1,8 |
+| Con el tope de balas el Abismo quedaba fácil | Daño de sus enemigos ×1,15 → ×1,2 |
+
+### Resultado
+
+| Caso | Jugador | Victorias antes | Victorias después | Tiempo mediano después |
+|---|---|---:|---:|---:|
+| Pradera, 30 min | bueno | 12 de 18 | 4 de 6 | 31:52 |
+| Pradera, 30 min | nuevo | 0 de 6 | 3 de 6 | 32:01 |
+| Abismo, 30 min | bueno | 0 de 3 | 3 de 6 | 31:19 |
+| Abismo, 30 min | nuevo | 0 de 3 | 0 de 6 | 15:16 |
+| Pradera, 15 min | bueno | 0 de 3 | 2 de 6 | 15:37 |
+| Pradera, 15 min | nuevo | 0 de 3 | 0 de 6 | 12:21 |
+
+Aire ganó 3 de 3 en una prueba aparte, hecha antes del tope de balas. La partida de 15 minutos sigue siendo más exigente que la de 30.
+
+Dificultades altas en la Pradera, jugador bueno, con los números finales (3 partidas por caso):
+
+| Dificultad | Mitad de las mejoras permanentes | Todas las mejoras |
+|---|---:|---:|
+| Experto | 3 de 3 | 3 de 3 |
+| Pesadilla | 2 de 3 | 2 de 3 |
+
+### Eventos, altares y misiones cada 2,5 minutos
+
+Con altares cada 80 segundos y misiones cada 1,5 a 2 minutos, siempre había algo dando poder. Ahora hay un evento, un altar y una misión cada 2,5 minutos, con el primero de cada tipo corrido para que no caigan juntos. Los desafíos siguen cada 3,5 minutos. Los tiempos son los mismos en la partida de 15 minutos. Un evento o una misión se atrasa si hay un jefe vivo.
+
+Las tablas de arriba son de antes de este cambio. Victorias después, 6 partidas por caso:
+
+| Caso | Jugador | Antes | Después |
+|---|---|---:|---:|
+| Pradera, 30 min | bueno | 4 | 5 |
+| Pradera, 30 min | nuevo | 3 | 1 |
+| Abismo, 30 min | bueno | 3 | 2 |
+| Pradera, 15 min | bueno | 2 | 3 |
+
+Falta medir aparte cuánto ayudan los altares, y repetir Cripta, Volcán y Glaciar con los números finales.
+
+```bash
+node tools/simulador/medir.mjs salida.jsonl mapas=pradera clases=fuego,luz perfiles=bueno,nuevo semillas=2
+```

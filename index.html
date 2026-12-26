@@ -39,6 +39,7 @@
         <div class="track"><div class="fill"></div></div>
       </div>
       <div id="announce"></div>
+      <div id="tip" class="hidden"></div>
       <div id="badges">
         <div id="event-badge" class="hidden"></div>
         <div id="mission" class="hidden"><div class="ms-head"><span class="ms-name"></span><span class="ms-time"></span></div><div class="ms-desc"></div><div class="ms-bar"><i></i></div></div>
@@ -63,7 +64,8 @@
           <button id="btn-upgrades" class="btn"><i class="ico" data-i="estrella">⭐</i> Mejoras permanentes</button>
           <button id="btn-achievements" class="btn"><i class="ico" data-i="trofeo">🏆</i> Logros y estadísticas</button>
         </div>
-        <p class="hint">Flechas o <kbd data-key="up">W</kbd><kbd data-key="left">A</kbd><kbd data-key="down">S</kbd><kbd data-key="right">D</kbd> para moverte · <kbd data-key="skill">Espacio</kbd> habilidad · <kbd>ESC</kbd> pausa · los ataques son automáticos</p>
+        <p class="hint only-touch">Arrastrá el dedo para moverte · el botón redondo es tu habilidad · los ataques son automáticos</p>
+        <p class="hint only-keys">Flechas o <kbd data-key="up">W</kbd><kbd data-key="left">A</kbd><kbd data-key="down">S</kbd><kbd data-key="right">D</kbd> para moverte · <kbd data-key="skill">Espacio</kbd> habilidad · <kbd>ESC</kbd> pausa · los ataques son automáticos</p>
       </div>
     </div>
 
@@ -137,6 +139,7 @@
           <div class="opt-row"><label for="opt-fx">Opacidad de tus poderes</label><input id="opt-fx" type="range" min="0.2" max="1" step="0.05" /><span id="opt-fx-val"></span></div>
           <div class="opt-row"><label for="opt-text">Tamaño del texto</label><input id="opt-text" type="range" min="0.8" max="1.5" step="0.05" /><span id="opt-text-val"></span></div>
           <div class="opt-row"><label for="opt-stop">Pausa de impacto al vencer élites y jefes</label><input id="opt-stop" type="checkbox" /><span></span></div>
+          <div class="opt-row"><label for="opt-tips">Avisos para empezar (al activarlos se vuelven a mostrar)</label><input id="opt-tips" type="checkbox" /><span></span></div>
           <div class="opt-row"><label for="opt-chest">Animación al abrir cofres</label><input id="opt-chest" type="checkbox" /><span></span></div>
           <div class="opt-row"><label for="opt-dmg">Números de daño</label><input id="opt-dmg" type="checkbox" /><span></span></div>
           <div class="opt-row"><label for="opt-shake">Vibración de pantalla</label><input id="opt-shake" type="checkbox" /><span></span></div>
@@ -188,7 +191,7 @@
     <div id="levelup" class="overlay hidden">
       <div class="panel wide">
         <h2 id="levelup-title" class="glow-title">¡Nivel 2!</h2>
-        <p class="subtitle">Elegí una mejora</p>
+        <p class="subtitle" id="levelup-sub">Elegí una mejora</p>
         <div id="levelup-cards" class="cards"></div>
         <div class="row">
           <button id="btn-reroll" class="btn">Reroll</button>

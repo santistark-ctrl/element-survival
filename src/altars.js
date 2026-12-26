@@ -33,12 +33,12 @@ function pickElement(game) {
 export function updateAltars(game, dt) {
   const p = game.player, t = game.time;
   if (t >= game.nextAltarAt) {
-    game.nextAltarAt = t + C.everySec / game.mode.pace;
+    game.nextAltarAt = t + C.everySec;
     const element = game.altars.filter((a) => a.kind === 'elemental').length < C.maxAlive ? pickElement(game) : null;
     if (element) place(game, { kind: 'elemental', element, r: C.radius, need: C.chargeSec, color: ELEMENTS[element].color });
   }
   if (t >= game.nextShrineAt) {
-    game.nextShrineAt = t + C.challengeEverySec / game.mode.pace;
+    game.nextShrineAt = t + C.challengeEverySec;
     if (!game.finalBoss && !game.altars.some((a) => a.kind === 'desafio')) place(game, { kind: 'desafio', element: null, r: C.challengeRadius, need: C.challengeChargeSec, color: '#ff5a6a' });
   }
 
@@ -142,6 +142,7 @@ function updateMission(game, dt) {
   const m = game.mission, t = game.time;
   if (!m) {
     if (t < game.nextMissionAt || game.boss || game.finalBoss) return;
+    game.nextMissionAt = t + CONFIG.missions.everySec;
     startMission(game);
     return;
   }
@@ -149,7 +150,7 @@ function updateMission(game, dt) {
   const done = missionValue(game, m) >= m.goal;
   if (!done && m.t < m.dur) return;
   game.mission = null;
-  game.nextMissionAt = t + rand(CONFIG.missions.everySec[0], CONFIG.missions.everySec[1]) / game.mode.pace;
+  game.nextMissionAt = Math.max(game.nextMissionAt, t + CONFIG.missions.afterSec); // un respiro después de una misión o un desafío
   if (m.targets) for (const e of m.targets) e.marked = false;
   if (!done) { game.ui.announce(m.kind === 'desafio' ? 'Desafío perdido' : 'Misión fallida', '#b0a4b8', 2); game.audio.play('denied'); return; }
   const p = game.player, min = game.prog / 60;

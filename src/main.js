@@ -22,6 +22,7 @@ import { checkEvolutions } from './synergies.js';
 import { updateEvents, updateHazards, eventMods } from './events.js';
 import { resetPlaces, updatePlaces } from './places.js';
 import { resetAltars, updateAltars } from './altars.js';
+import { resetTips, updateTips } from './tips.js';
 import { render } from './render.js';
 import { loadAssets } from './assets.js';
 import { installIcons } from './icons.js';
@@ -29,10 +30,20 @@ import { powerSprite, oneShot, tileLine } from './fxsprites.js';
 import { setupTouch } from './touch.js';
 import { dist2, rand } from './utils.js';
 
+// Escalones de la calidad automática, del más liviano al completo.
+// scale: con cuántos píxeles se dibuja (1 = todos).
+const QUALITY = [
+  { bloom: false, light: false, scale: 0.6 },
+  { bloom: false, light: false, scale: 0.75 },
+  { bloom: false, light: true, scale: 0.75 },
+  { bloom: false, light: true, scale: 1 },
+  { bloom: true, light: true, scale: 1 },
+];
+
 class Game {
   constructor() {
     this.canvas = document.getElementById('canvas');
-    this.ctx = this.canvas.getContext('2d');
+    this.ctx = this.canvas.getContext('2d', { alpha: false }); // sin transparencia: el navegador no lo mezcla con la página
     this.save = new Save();
     this.input = new Input(this.save.data.keys);
     this.settings = this.save.data.settings;
@@ -50,7 +61,7 @@ class Game {
     this.menuT = 0;
     this.flashT = 0; this.flashDur = 1; this.flashColor = '#ffb74d';
     this.fps = 0; this.fpsAcc = 0; this.fpsFrames = 0;
-    this.fxLevel = 2; // 2: luz + resplandor, 1: solo luz, 0: sin efectos de posprocesado
+    this.fxLevel = QUALITY.length - 1;
     this.event = null; this.hazards = [];
     this.resize();
     window.addEventListener('resize', () => this.resize());
@@ -64,18 +75,22 @@ class Game {
     requestAnimationFrame((t) => this.loop(t));
   }
 
+  get quality() { return QUALITY[this.fxLevel]; }
+
   resize() {
     document.documentElement.style.setProperty('--fs', this.settings.textScale);
     const s = this.settings.pixel ? 0.5 : 1;
-    this.canvas.width = Math.round(window.innerWidth * s);
-    this.canvas.height = Math.round(window.innerHeight * s);
+    // el mundo visible (cam) no cambia con la calidad: solo se dibuja con menos píxeles y se agranda
+    const w = Math.round(window.innerWidth * s), h = Math.round(window.innerHeight * s);
+    const q = this.settings.pixel ? 1 : this.quality.scale;
+    this.canvas.width = Math.round(w * q); this.canvas.height = Math.round(h * q);
     this.canvas.classList.toggle('pixel', !!this.settings.pixel);
     this.ctx.imageSmoothingEnabled = !this.settings.pixel;
-    this.cam.w = this.canvas.width; this.cam.h = this.canvas.height;
+    this.cam.w = w; this.cam.h = h;
   }
 
   onSettingsChanged() {
-    this.fxLevel = 2; this.slowT = 0;
+    this.fxLevel = QUALITY.length - 1; this.slowT = 0;
     this.audio.applyVolumes();
     this.resize();
     this.save.write();
@@ -102,8 +117,8 @@ class Game {
     this.pendingLevelUps = 0; this.pendingChests = [];
     this.spawnAcc = 0; this.orbTimer = 0; this.hordesSpawned = 0; this.currentSegment = 0; this.eliteTimer = 40; this.chestDelay = 0;
     this.bosses = []; this.bossesSpawned = 0; this.bossesKilled = 0; this.finalBoss = null; this.won = false;
-    this.event = null; this.nextEventAt = 75; this.lastEventId = null;
-    resetAltars(this); resetPlaces(this);
+    this.event = null; this.nextEventAt = CONFIG.events.firstAt; this.lastEventId = null;
+    resetAltars(this); resetPlaces(this); resetTips(this);
     this.freezeT = 0; this.slowMoT = 0;
     this.newborn = []; this.specialTimer = CONFIG.specials.everySec;
     this.achievementTimer = 1;
@@ -501,11 +516,10 @@ class Game {
     this.fpsAcc += dt; this.fpsFrames++;
     if (this.fpsAcc >= 0.5) {
       this.fps = Math.round(this.fpsFrames / this.fpsAcc); this.fpsAcc = 0; this.fpsFrames = 0;
-      // calidad automática: si la máquina no llega a ~45 cuadros por 3 s seguidos, se apaga
-      // primero el resplandor y después la iluminación (solo en esta sesión)
+      // calidad automática: si la máquina no llega a ~45 cuadros por 3 s seguidos, baja un escalón (solo en esta sesión)
       if (this.state === 'playing' && this.fxLevel > 0) {
         this.slowT = this.fps < 45 ? (this.slowT || 0) + 0.5 : 0;
-        if (this.slowT >= 3) { this.fxLevel--; this.slowT = 0; }
+        if (this.slowT >= 3) { this.fxLevel--; this.slowT = 0; this.resize(); }
       }
     }
     this.input.pollGamepad();
@@ -623,6 +637,7 @@ class Game {
     const bossOn = !!this.boss;
     if (this.audio.bossMode !== bossOn) this.audio.setBossMode(bossOn);
 
+    updateTips(this, dt);
     this.achievementTimer -= dt;
     if (this.achievementTimer <= 0) { this.achievementTimer = 2; this.checkAchievements(); }
 

@@ -310,7 +310,6 @@ export class Lighting {
   // Multiplica la luz sobre la escena (en coordenadas de pantalla).
   apply(ctx, w, h) {
     ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalCompositeOperation = 'multiply';
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(this.canvas, 0, 0, w, h);
@@ -345,7 +344,6 @@ export class Bloom {
     bx.filter = 'none';
     bx.globalCompositeOperation = 'source-over';
     ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha = strength;
     ctx.imageSmoothingEnabled = true;
@@ -359,7 +357,6 @@ export class Bloom {
 export function colorGrade(ctx, w, h, grade) {
   if (!grade) return;
   ctx.save();
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalCompositeOperation = 'soft-light';
   const g = ctx.createLinearGradient(0, 0, w * 0.4, h);
   g.addColorStop(0, grade.top);

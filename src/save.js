@@ -6,7 +6,7 @@ const APP = 'element-survival';
 
 const DEFAULT_SETTINGS = {
   master: 0.8, music: 0.4, sfx: 0.8, damageNumbers: true, screenShake: true, hitStop: true, showFps: false, chestAnim: true, pixel: false, lighting: true, bloom: true,
-  lang: '', fxOpacity: 1, textScale: 1, enemyHp: 1, enemyDmg: 1, enemySpeed: 1,
+  tips: true, lang: '', fxOpacity: 1, textScale: 1, enemyHp: 1, enemyDmg: 1, enemySpeed: 1,
 };
 
 const defaults = () => ({
@@ -17,6 +17,7 @@ const defaults = () => ({
   keys: { ...DEFAULT_KEYS },
   lastClass: 'fuego', lastMap: 'pradera', lastStarter: {},
   stash: {}, lastStash: '',  // ítems guardados en el pozo { id: fecha } y el elegido para empezar
+  tips: {},                  // avisos de la primera partida ya mostrados { id: 1 }
   unlockAll: false,          // partidas guardadas antes de los desbloqueos: se quedan con todo abierto
   maxDifficulty: 0, lastDifficulty: 0, lastMode: 'normal', winsByDifficulty: {},
 });
@@ -27,6 +28,7 @@ const okId = (s) => typeof s === 'string' && /^[\w-]{0,40}$/.test(s);
 const okValue = (v) => (typeof v === 'number' ? Number.isFinite(v) && v >= 0 : typeof v === 'boolean' || okId(v));
 function merge(data, saved) {
   if (!saved || typeof saved !== 'object') return data;
+  if (saved.tips === undefined && saved.runs > 0) data.settings.tips = false; // quien ya venía jugando no los necesita
   if (saved.unlockAll === undefined && saved.runs > 0) { data.unlockAll = true; if (saved.wins > 0) data.maxDifficulty = 1; }
   for (const k in data) {
     const v = saved[k], d = data[k];

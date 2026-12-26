@@ -639,10 +639,13 @@ export class GameMap {
     // alineado a píxeles enteros: sin costuras ni suelo borroso al caminar
     const smooth = ctx.imageSmoothingEnabled;
     ctx.save(); ctx.translate(cam.x - Math.round(cam.x), cam.y - Math.round(cam.y));
-    ctx.imageSmoothingEnabled = false;
+    // con menos píxeles (calidad automática) sí se suaviza: sin eso la textura del suelo hace dibujos raros
+    const low = ctx.canvas.width < cam.w ? 1 : 0;
+    ctx.imageSmoothingEnabled = !!low;
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const ch = this.chunk(i, j, tile);
-      ctx.drawImage(ch.canvas, ch.ox, ch.oy);
+      if (low) ctx.drawImage(ch.canvas, ch.ox, ch.oy, ch.canvas.width + low, ch.canvas.height + low); // se pisan apenas, para que no se vea la unión
+      else ctx.drawImage(ch.canvas, ch.ox, ch.oy);
     }
     ctx.imageSmoothingEnabled = smooth;
     // adelanta un trozo vecino cada dos cuadros para que no haya tirones al caminar

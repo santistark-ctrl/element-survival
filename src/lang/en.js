@@ -13,6 +13,24 @@ para moverte · | to move ·
 habilidad · | skill ·
 pausa · los ataques son automáticos | pause · attacks are automatic
 Controles | Controls
+Arrastrá el dedo para moverte · el botón redondo es tu habilidad · los ataques son automáticos | Drag your finger to move · the round button is your skill · attacks are automatic
+Movete con | Move with
+o las flechas | or the arrow keys
+Arrastrá el dedo por la pantalla para moverte | Drag your finger on the screen to move
+Los ataques salen solos | You attack automatically
+Juntá las gemas de colores para subir de nivel | Collect the colored gems to level up
+Las sueltan los enemigos y también aparecen por el mapa | Enemies drop them, and they also appear around the map
+Zona roja: salí antes de que explote | Red zone: get out before it blows up
+Te queda poca vida: los corazones curan | You're low on health: hearts heal you
+Las flechas del borde marcan dónde están | The arrows at the screen edge show where they are
+usa tu habilidad: | uses your skill:
+Tocá el botón de abajo a la derecha para usar tu habilidad: | Tap the bottom right button to use your skill:
+Un enemigo de élite soltó un cofre: pasá por encima para abrirlo | An elite enemy dropped a chest: walk over it to open it
+Seguí la flecha del borde hasta el altar | Follow the arrow at the screen edge to the altar
+Quedate # segundos en el círculo y ganás una bendición | Stay in the circle for # seconds to earn a blessing
+Tocá una carta para quedarte con esa mejora | Tap a card to take that upgrade
+Elegí una mejora con un clic o con | Pick an upgrade with a click or with
+Avisos para empezar (al activarlos se vuelven a mostrar) | Beginner hints (turning this on shows them again)
 o flechas para moverte. Los ataques son automáticos. | or arrow keys to move. Attacks are automatic.
 usa la habilidad de tu clase. | uses your class skill.
 pausa. | pauses.
@@ -629,7 +647,7 @@ Abismo del Vacío | Void Abyss
 Casi sin luz, entre runas y estrellas muertas. El mapa más difícil. Dificultad ★★★ | Almost no light, among runes and dead stars. The hardest map. Difficulty ★★★
 # minutos | # minutes
 La partida completa: cuatro jefes y el jefe final. Al ganar podés seguir sin fin. | The full run: four bosses and the final boss. After winning you can keep going endlessly.
-Todo pasa al doble de velocidad y con +#% de experiencia. Un jefe cada # minutos. | Everything happens twice as fast and with +#% experience. A boss every # minutes.
+Todo pasa al doble de velocidad y con el doble de experiencia. Un jefe cada # minutos. | Everything happens twice as fast, with double experience. A boss every # minutes.
 Bola de fuego | Fireball
 Lanza una bola de fuego al enemigo más cercano que lo deja ardiendo. | Hurls a fireball at the nearest enemy and sets it ablaze.
 Anillo de fuego | Ring of fire
