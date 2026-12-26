@@ -117,7 +117,7 @@ class Game {
     this.pendingLevelUps = 0; this.pendingChests = [];
     this.spawnAcc = 0; this.orbTimer = 0; this.hordesSpawned = 0; this.currentSegment = 0; this.eliteTimer = 40; this.chestDelay = 0;
     this.bosses = []; this.bossesSpawned = 0; this.bossesKilled = 0; this.finalBoss = null; this.won = false;
-    this.event = null; this.nextEventAt = 75; this.lastEventId = null;
+    this.event = null; this.nextEventAt = CONFIG.events.firstAt; this.lastEventId = null;
     resetAltars(this); resetPlaces(this); resetTips(this);
     this.freezeT = 0; this.slowMoT = 0;
     this.newborn = []; this.specialTimer = CONFIG.specials.everySec;

@@ -20,7 +20,6 @@ export function updateEvents(game, dt) {
     if (ev.t >= ev.dur) {
       game.event = null;
       game.lastEventId = ev.id;
-      game.nextEventAt = game.time + rand(95, 150);
     }
     return;
   }
@@ -41,6 +40,7 @@ export function startEvent(game, id) {
   if (id === 'meteoros') ev.data.timer = 0.8;
   if (id === 'lluvia_gemas') ev.data.timer = 0;
   game.event = ev;
+  game.nextEventAt = game.time + CONFIG.events.everySec; // de comienzo a comienzo
   const label = id === 'oleada' ? `Oleada de ${ev.data.name}` : def.name;
   game.ui.announce(label, def.color, 3, def.icon);
   game.audio.play('event');

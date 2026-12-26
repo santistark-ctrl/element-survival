@@ -210,7 +210,7 @@ Son pocas partidas por caso (n), así que sirven para encontrar problemas, no pa
 | A los 22:30 de la Pradera entraban cientos de demonios juntos, con 3 balas cada uno. Casi todas las derrotas caían ahí | Demonio: vida 130 → 95, daño 24 → 19, disparo 12 → 9 |
 | Llegaba a haber más de 200 balas en el aire, imposibles de esquivar | Con 90 en el aire, los enemigos comunes esperan. Élites y jefes no tienen tope |
 | Aire no ganó ninguna de 3 partidas; Fuego, Tierra y Luz ganaron las 3 | Aire: daño de su rama +15% → +25% y 10 de vida más |
-| En la partida de 15 minutos la dificultad iba al doble pero la experiencia no | Experiencia ×1,6 → ×2, élites y altares ×1,6 → ×1,8 |
+| En la partida de 15 minutos la dificultad iba al doble pero la experiencia no | Experiencia ×1,6 → ×2, élites ×1,6 → ×1,8 |
 | Con el tope de balas el Abismo quedaba fácil | Daño de sus enemigos ×1,15 → ×1,2 |
 
 ### Resultado
@@ -232,6 +232,19 @@ Dificultades altas en la Pradera, jugador bueno, con los números finales (3 par
 |---|---:|---:|
 | Experto | 3 de 3 | 3 de 3 |
 | Pesadilla | 2 de 3 | 2 de 3 |
+
+### Eventos, altares y misiones cada 2,5 minutos
+
+Con altares cada 80 segundos y misiones cada 1,5 a 2 minutos, siempre había algo dando poder. Ahora hay un evento, un altar y una misión cada 2,5 minutos, con el primero de cada tipo corrido para que no caigan juntos. Los desafíos siguen cada 3,5 minutos. Los tiempos son los mismos en la partida de 15 minutos. Un evento o una misión se atrasa si hay un jefe vivo.
+
+Las tablas de arriba son de antes de este cambio. Victorias después, 6 partidas por caso:
+
+| Caso | Jugador | Antes | Después |
+|---|---|---:|---:|
+| Pradera, 30 min | bueno | 4 | 5 |
+| Pradera, 30 min | nuevo | 3 | 1 |
+| Abismo, 30 min | bueno | 3 | 2 |
+| Pradera, 15 min | bueno | 2 | 3 |
 
 Falta medir aparte cuánto ayudan los altares, y repetir Cripta, Volcán y Glaciar con los números finales.
 

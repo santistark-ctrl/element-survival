@@ -98,7 +98,7 @@ survival/
 - **Curación**: no hay regeneración base. Se cura con **corazones** (los sueltan a veces los enemigos, siempre los élites y los jefes, y aparece uno por el mapa cada 45 s; curan 15 más 8% de la vida máxima) o con los pocos ítems y mejoras que dan vida por segundo, que son muy bajos según rareza (Tomate 0,1 por nivel, Pluma de fénix 0,5). Números en `CONFIG.hearts`.
 - **Habilidad activa** (Espacio, botón A del gamepad o botón táctil): una por clase con recarga: Estallido ígneo, Marea curativa, Ráfaga (dash), Muralla de piedra, Destello cegador y Paso sombrío. Definidas en `src/data/classes.js`, lógica en `Player.useSkill()`.
 - **Final a los 30 minutos**: aparece el Avatar de la Ruina; si lo derrotás ganás la partida con una recompensa grande de oro. Los jefes normales entran en **fase 2** al 50% de vida: más rápidos, más daño, disparos en anillo, doble invocación.
-- **Eventos de mapa** (`src/data/events.js`, lógica en `src/events.js`): cada 1,5 a 2,5 minutos: lluvia de meteoros, niebla, hora dorada, oleada de un solo enemigo, lluvia de gemas o frenesí. Se muestran con una insignia bajo el reloj.
+- **Eventos de mapa** (`src/data/events.js`, lógica en `src/events.js`): cada 2,5 minutos: lluvia de meteoros, niebla, hora dorada, oleada de un solo enemigo, lluvia de gemas o frenesí. Se muestran con una insignia bajo el reloj.
 - **Élites con modificadores**: veloz, blindado, explosivo (deja una zona que estalla), invocador y regenerador, con etiqueta y color propio. Dos modificadores a partir del minuto 12.
 - **Evoluciones finales** (`src/data/evolutions.js`): poder al nivel máximo + un ítem concreto = versión definitiva que reemplaza al poder en su slot. 16 evoluciones; la carta del poder dice con qué ítem evoluciona y el compendio tiene su pestaña.
 - **Sinergias de ítems** (`src/data/itemSynergies.js`): 14 pares de ítems con efecto extra (Prisma + Pólvora = Metralla, etc.). Pestaña "Ítems" del compendio.
@@ -153,7 +153,7 @@ La revisión del código, con los problemas encontrados, está en `docs/REVISION
 
 ## Versión 0.5.0 (24/12/2026)
 
-- **Altares y misiones**: cargar un altar da una bendición para ese elemento o abre uno nuevo; el de la calavera es un desafío con cofre. Aparecen misiones cortas que dan oro.
+- **Altares y misiones**: cargar un altar da una bendición para ese elemento o abre uno nuevo; el de la calavera es un desafío con cofre. Aparecen misiones cortas que dan oro. Desde la 0.6.0, eventos, altares y misiones salen cada 2,5 minutos cada uno (se cambia en `src/config.js`).
 - **Enemigos de apoyo**: chamán (cura), guardián (protege), limo madre (se divide) y calabomba (explota). Los lobos y similares te rodean.
 - **Jefes**: cada uno tiene 2 ataques propios (3 el final) con aviso en el suelo.
 - **Partidas**: de 30 o 15 minutos, 5 dificultades y modo sin fin después de ganar.
