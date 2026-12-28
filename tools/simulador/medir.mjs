@@ -1,5 +1,6 @@
 // Corre muchas partidas en paralelo y resume.
 //   node tools/simulador/medir.mjs salida.jsonl semillas=2 clases=fuego,agua mapas=pradera perfiles=bueno,nuevo dificultades=0 modos=normal mejoras=0
+// Para sumar partidas a un archivo que ya existe: desde=3 arranca en la semilla 3.
 import { spawn } from 'node:child_process';
 import { appendFileSync, readFileSync, existsSync } from 'node:fs';
 import { cpus } from 'node:os';
@@ -15,7 +16,8 @@ if (salida === '--uno') { // proceso hijo: recibe partidas de a una
   process.send('listo');
 } else if (!salida) { console.log('Falta el archivo de salida'); process.exit(1); } else {
   const casos = [];
-  for (let s = 1; s <= Number(op.semillas || 1); s++) for (const mapa of lista('mapas', 'pradera')) for (const perfil of lista('perfiles', 'bueno,nuevo')) for (const dificultad of lista('dificultades', '0').map(Number)) for (const modo of lista('modos', 'normal')) for (const mejoras of lista('mejoras', '0').map(Number)) for (const clase of lista('clases', 'fuego,agua,aire,tierra,luz,oscuridad')) casos.push({ semilla: s * 1000 + 7, mapa, perfil, dificultad, modo, mejoras, clase, hasta: Number(op.hasta || 2400) });
+  const desde = Number(op.desde || 1);
+  for (let s = desde; s < desde + Number(op.semillas || 1); s++) for (const mapa of lista('mapas', 'pradera')) for (const perfil of lista('perfiles', 'bueno,nuevo')) for (const dificultad of lista('dificultades', '0').map(Number)) for (const modo of lista('modos', 'normal')) for (const mejoras of lista('mejoras', '0').map(Number)) for (const clase of lista('clases', 'fuego,agua,aire,tierra,luz,oscuridad')) casos.push({ semilla: s * 1000 + 7, mapa, perfil, dificultad, modo, mejoras, clase, hasta: Number(op.hasta || 2400) });
   const antes = existsSync(salida) ? readFileSync(salida, 'utf8').split('\n').filter(Boolean).map(JSON.parse) : [];
   const res = [];
   let i = 0;
