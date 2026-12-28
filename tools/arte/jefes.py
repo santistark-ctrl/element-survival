@@ -19,68 +19,6 @@ def corona(c, x, y, w, h, R=ORO, joya=ROJO, i=0):
     c.p(joya, E(*q(0, -.2), w * .13), R=3, luz=.2, brilla=True)
 
 
-@jefe(250, 260)
-def coloso_espectral(c, s, t, a):
-    R = R5('241650 5038a0 8a6ae0 bca4ff ece0ff'); A = rampa('5a5490'); b = onda(t); y = 4 * b - 6
-    p = [(-44, -34 + y), (-26, -50 + y), (26, -50 + y), (46, -34 + y), (54, 10 + y), (50, 46 + y)]
-    for i in range(13): p.append((50 - i * 8.4 - 6 * onda(t), y + (98 if i % 2 else 66) + 7 * onda(t, i * .13) - abs(i - 6) * 2))
-    c.p(R, B(*p, (-54, 44 + y), (-54, 8 + y), n=4), R=34, tex=.1)
-    for x in (-26, -8, 12, 30): c.l(R, [(x, 10 + y), (x * 1.1 - 2 * b, 40 + y), (x * 1.2 - 5 * b, 66 + y)], 2.2, 1, dentro=R)
-    for i in range(3): c.l(R5('3a3a5a 6a6a8a 9a9ac0 d0d0f0 ffffff'), curva((-40, -14 + y + i * 13), (4, 6 + y + i * 16), (44, -14 + y + i * 13)), 3, 2 if i % 2 else 3, dentro=R)
-    def mano(l):
-        m = V(l * (74 + a * 14) + 4, 12 + y + 6 * b * l - a * 44); c.p(R, T(curva((l * 44, -26 + y), (l * 74, -20 + y), m), 14, 10), R=11, tex=.1); c.p(A, T([m + V(-l * 5, -14), m + V(-l * 1, -3)], 13, 11.5), R=9, luz=.1)
-        for j in range(4): d = rot((0, 1), (j - 1.5) * .42 * (1 + a) - l * .2); c.p(R, T([m + d * 7, m + d * 18, m + d * 27 + V(-l * 2, 0)], 4.6, 1.6), R=4, luz=.15)
-    mano(-1)
-    for l in (-1, 1): c.p(A, B((l * 24, -42 + y), (l * 42, -58 + y), (l * 63, -42 + y), (l * 62, -22 + y), (l * 40, -22 + y)), R=11, tex=.12, luz=.05); [c.p(A, P((l * (34 + j * 11) - 5, -48 + y + j * 3), (l * (40 + j * 12), -70 + y + j * 5), (l * (34 + j * 11) + 6, -46 + y + j * 3)), R=4) for j in range(3)]
-    o = V(3, -4 + y); c.p(A, P(*[pol(17, i * pi / 4 + .39, o) for i in range(8)]), R=6); c.p(VIOL, E(*o, 10 + 1.5 * b), R=9, luz=a * .4, brilla=True); c.p(INK, P((-2, y - 7), (2, y - 4), (8, y - 7), (5, y + 3), (1, y + 3)), tono=0, linea=False)
-    h = -64 + y; c.p(HUESO, [E(5, h + 23 + a * 7, 15, 9)], R=6, luz=-.1); c.p(HUESO, [E(3, h, 26, 23), C((5, h + 13), (14, h + 14), 10)], R=18, luz=.08, tex=.1)
-    for x, r in ((-5, 8.6), (16, 7.6)): c.p(INK, E(x, h + 2, r, r * 1.05)); c.p(VIOL, E(x + 1, h + 2, 4 + a * 2), R=4, luz=.35, brilla=True)
-    c.p(INK, P((6, h + 11), (10, h + 11), (8, h + 17)), tono=0); colmillos(c, 7, h + 19, 13, 6, 6); colmillos(c, 6, h + 27 + a * 7, 11, 5, -5); c.l(HUESO, [(-16, h - 14), (-10, h - 7), (-13, h - 1)], 2, 1, dentro=HUESO)
-    corona(c, 3, h - 17, 25, 26, R5('2a2a4a 5a5a90 9090d0 c8c8ff ffffff'), VIOL); mano(1)
-
-
-@jefe(280, 240)
-def orbe_primordial(c, s, t, a):
-    A = R5('8a4a08 e0941a ffd24a fff0a0 ffffff'); s_ = s * .8
-    puas(c, s_, rampa('d07010'), 14, TAU * t / 14, 1.42 + .05 * onda(t) + a * .16, .17); puas(c, s_, LAVA, 14, TAU * t / 14 + pi / 14, 1.22 + a * .2, .13)
-    anillo(c, s, A, -.32, t, False, gros=4); anillo(c, s * .9, A, .5, 1 - t, False, gros=3)
-    O = rampa('eda21e'); c.p(O, E(0, 0, s_), R=s_, tex=.14)
-    for i in range(12): g_ = TAU * i / 12; c.l(O, [pol(s_ * .82, g_), pol(s_ * .93, g_ + .1), pol(s_ * .82, g_ + .2)], 2.4, 1, dentro=O)
-    # máscara solar
-    m = V(8, 2); K = rampa('fbe39a'); c.p(K, B(m + V(-36, -22), m + V(0, -36), m + V(36, -22), m + V(35, 10), m + V(16, 34), m + V(0, 38), m + V(-16, 34), m + V(-35, 10)), R=20, luz=-.02)
-    c.p(LAVA, P(m + V(0, -36), m + V(8, -22), m + V(0, -10), m + V(-8, -22)), R=5, luz=a * .3, brilla=True); c.l(K, [m + V(0, -10), m + V(-3, 10), m + V(4, 11)], 2.2, 1, dentro=K)
-    for l in (-1, 1): c.p(INK, B(m + V(l * 6, -5), m + V(l * 18, -14), m + V(l * 30, -9), m + V(l * 18, 1))); c.p(LAVA, E(*(m + V(l * 17 + 2, -7)), 6 + a * 2, 5), R=5, luz=.2 + a * .3, brilla=True); c.p(ORO, B(m + V(l * 4, -10), m + V(l * 18, -23), m + V(l * 34, -14), m + V(l * 18, -17)), R=3); c.l(ORO, curva(m + V(l * 26, 4), m + V(l * 18, 14), m + V(l * 24, 24)), 2.4, 1, dentro=K)
-    c.p(INK, B(m + V(-14, 19), m + V(0, 16), m + V(14, 19), m + V(9, 24 + a * 6), m + V(-9, 24 + a * 6))); c.p(LAVA, B(m + V(-9, 20), m + V(0, 19), m + V(9, 20), m + V(5, 22 + a * 6), m + V(-5, 22 + a * 6)), tono=3, brilla=True, linea=False)
-    corona(c, 6, -s_ + 9, 24, 24, ORO, ROJO, .06); anillo(c, s * .9, A, .5, 1 - t, True, gros=3); anillo(c, s, A, -.32, t, True, gros=4)
-
-
-@jefe(300, 230, fps=9)
-def dragon_igneo(c, s, t, a):
-    f = lerp(onda(t), .6, a); R, M, V_, D = rampa('dc4420'), rampa('8a1c2c'), rampa('ffc068'), rampa('7a1c1c'); y = 8 - f * 6
-    ala(c, D, M, 10, y - 18, 86, f, 1, 5)
-    cola = curva((-26, y + 12), (-70, y + 30), (-98, y - 2 + 9 * onda(t, .2)), 14); c.p(R, T(cola, 13, 2.5), R=10, tex=.16); q = cola[-1]; c.p(LAVA, B(q + V(5, 6), q + V(-4, 6), q + V(-15, -4), q + V(-10, -7), q + V(-14, -19 - 3 * onda(t * 2)), q + V(-1, -10), q + V(5, -4)), R=8, luz=.1, brilla=True)
-    for i in range(1, 12): u = cola[i]; c.p(D, P(u + V(4, -10 + i * .7), u + V(-4, -20 + i * .9), u + V(-5, -9 + i * .7)), R=3)
-    def pata(x, l, at):
-        X = D if at else R; b = onda(t, l) * 3; c.p(X, [C((x, y + 20), (x - 6, y + 36 + b), 11, 7), C((x - 6, y + 36 + b), (x + 3, y + 52 + b), 6.4, 5)], R=8, tex=.12)
-        for j in range(3): c.p(DIENTE, P((x + 2 + j * 5, y + 52 + b), (x + 6 + j * 5, y + 52 + b), (x + 8 + j * 6, y + 60 + b)), tono=3)
-    pata(-8, .3, 1); pata(30, .1, 1)
-    c.p(R, B((-34, y + 2), (-14, y - 16), (16, y - 20), (38, y - 12), (42, y + 12), (26, y + 32), (-4, y + 34), (-30, y + 22)), R=24, tex=.18)
-    ab = R4 if (R4 := a * 8) else 0; cu = curva((28, y - 4), (62, y - 14), (58, y - 46), 9); c.p(R, T(cu, 19, 11), R=13, tex=.14)
-    c.p(V_, B((40, y + 10), (54, y - 4), (62, y - 22), (64, y - 40), (70, y - 36), (72, y - 18), (60, y + 6), (42, y + 24), (16, y + 33), (-2, y + 33), (16, y + 26)), R=9, dentro=R, linea=False)
-    for i in range(7): u = i / 6; p = V(lerp(68, 10, u), lerp(y - 30, y + 32, u ** .8)); c.l(V_, [p, p + V(-10, -5)], 1.6, 1, dentro=V_)
-    for i in range(9): p = V(*[lerp(v, w, 0) for v, w in zip(cu[i], cu[i])]); c.p(D, P(p + V(-14 + i * .7, -8), p + V(-25 + i, -17), p + V(-15 + i * .7, 2)), R=3)
-    for x, b in ((-16, -14), (-2, -18), (12, -20)): c.p(D, P((x - 6, y + b + 2), (x - 5, y + b - 13), (x + 6, y + b + 1)), R=3)
-    pata(-20, .8, 0); pata(20, .6, 0); ala(c, R, M, -4, y - 14, 92, f, -1, 5)
-    h = V(64, y - 56)
-    for l in (0, 1): cuerno(c, h + V(-8 + l * 9, -8), h + V(-26 + l * 9, -14), h + V(-38 + l * 12, -30), 5)
-    c.p(R, B(h + V(6, 6), h + V(22, 9 + ab), h + V(38, 11 + ab * 1.5), h + V(34, 17 + ab * 1.5), h + V(14, 18 + ab), h + V(-4, 13)), R=6, luz=-.1); 
-    if a > 0:
-        g = 24 * a; o = h + V(36, 9 + ab * .6); c.p(LAVA, B(o + V(-12, -2), o + V(4, -6 * a), o + V(g * .8, -14 * a), o + V(g + 10, -5), o + V(g + 14, 6), o + V(g * .8, 14 * a), o + V(4, 6 * a)), R=14, luz=.1, brilla=True); c.p(LAVA, B(o + V(-10, 0), o + V(g * .6, -6 * a), o + V(g, 2), o + V(g * .6, 7 * a)), tono=4, linea=False, brilla=True)
-    c.p(R, B(h + V(-15, -2), h + V(-6, -14), h + V(9, -15), h + V(22, -7), h + V(39, -4), h + V(43, 3), h + V(38, 9), h + V(18, 9), h + V(-2, 14), h + V(-14, 8)), R=11, tex=.12, luz=.06)
-    colmillos(c, h[0] + 28, h[1] + 8, 12, 4, 6); c.p(D, E(*(h + V(38, 0)), 2, 1.6)); c.p(AMBAR, E(*(h + V(10, -4)), 5, 4, .2), tono=3, brilla=True); c.d(h[0] + 10, h[1] - 8, INK[0], 2, 8); c.l(D, [h + V(1, -11), h + V(17, -5)], 3.4, 1)
-    for j in range(3): c.p(D, P(h + V(-10 - j * 2, 2 + j * 5), h + V(-24 - j, 4 + j * 7), h + V(-9, 8 + j * 4)), R=3)
-
-
 @jefe(270, 260)
 def gigante_escarcha(c, s, t, a):
     k = onda(t); R, F, I = R5('0f3a66 2f78b4 62b8e8 b0ecff ffffff'), rampa('e4f2ff'), HIELO; P_ = rampa('4a78b8'); y = 4 - abs(k) * 2

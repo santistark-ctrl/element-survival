@@ -40,6 +40,7 @@ def ala3(c, R, M, x, y, lado, a, f, g, garra=HUESO, joya=None, vena=1):
     for k in pun: c.p(R, T([mu, lerp(mu, k, .5) + V(0, -1.4 * g * .4), k], .62 * g, .3 * g), R=1.6, linea=False, luz=.02)
     c.p(R, T([H, codo, mu], 1.5 * g, .95 * g), R=1.4 * g, luz=.06, tex=.1); u = q(1.5, 1); u = u / max(1e-6, np.hypot(*u)); n = V(-u[1], u[0]); c.p(garra, P(mu - n * g * .8, mu + n * g * .8, mu + u * g * 4.4 + V(lado * g * .8, 0)), R=2)
     if joya: c.p(ORO, T([lerp(codo, mu, .42), lerp(codo, mu, .6)], 1.7 * g, 1.5 * g), R=3); c.p(joya, E(*lerp(codo, mu, .51), .8 * g), R=2, luz=.2, brilla=True)
+    return pun, filo
 def anillo_luz(c, o, r, g, R, tono=3, ap=1.):
     if g > .3: c.p(R, [E(*o, r, r * ap), ('-', E(*o, max(.1, r - g), max(.1, (r - g) * ap)))], tono=tono, linea=False, brilla=True)
 

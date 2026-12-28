@@ -641,7 +641,7 @@ function enemyTransform(ctx, e, p, t) {
 function drawEmissive(ctx, game, vis) {
   const p = game.player, t = game.time;
   for (const e of game.enemies) {
-    if (e.dead || !vis(e.x, e.y, e.size * 2 + 40)) continue;
+    if (e.dead || !vis(e.x, e.y, e.size * (e.boss ? 3 : 2) + 40)) continue;
     if (ASSETS.get(e.boss ? 'bosses' : 'enemies', e.type)) continue;
     const em = getEnemyEmissive(e);
     if (!em) continue;
@@ -710,7 +710,7 @@ function enemyPose(e, asset, t) {
 function drawEnemies(ctx, game, vis) {
   const p = game.player, t = game.time;
   for (const e of game.enemies) {
-    if (e.dead || !vis(e.x, e.y, e.size * 2 + 40)) continue;
+    if (e.dead || !vis(e.x, e.y, e.size * (e.boss ? 3 : 2) + 40)) continue;
     const st = e.status;
     const asset = ASSETS.get(e.boss ? 'bosses' : 'enemies', e.type);
     const sp = asset ? null : getEnemySprite(e, false);
@@ -731,7 +731,7 @@ function drawEnemies(ctx, game, vis) {
       const k = ((e.size * 2.4 * asset.scale) / asset.fh) * (0.5 + spawnK * 0.5) * (e.flash > 0 ? 1 + e.flash * 0.6 : 1);
       const [row, fr] = enemyPose(e, asset, t);
       ASSETS.put(ctx, asset, fr, { k, row });
-      if (e.flash > 0) { ctx.globalAlpha = Math.min(1, e.flash / 0.06); ASSETS.putTint(ctx, asset, fr, row, k, e.flashColor); }
+      if (e.flash > 0) { ctx.globalAlpha = Math.min(1, e.flash / 0.06) * (e.boss ? 0.5 : 1); ASSETS.putTint(ctx, asset, fr, row, k, e.flashColor); }
     } else {
       const pop = e.flash > 0 ? 1 + e.flash * 1.8 : 1; // el enemigo "salta" un instante al recibir un golpe
       ctx.scale(scale * (0.5 + spawnK * 0.5) * pop, scale * (0.5 + spawnK * 0.5) * pop);
