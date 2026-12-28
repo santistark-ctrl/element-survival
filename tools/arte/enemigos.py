@@ -64,16 +64,6 @@ def puas(c, s, R, n, giro, largo, base=.2, y=0):
     for i in range(n):
         a = giro + TAU * i / n; c.p(R, P(pol(s * .85, a - base, (0, y)), pol(s * largo, a, (0, y)), pol(s * .85, a + base, (0, y))), R=2.5)
 
-@enemigo(68, 52, fps=9)
-def esfera_gemela(c, s, t):  # dos mitades que orbitan unidas por energía
-    a = TAU * t; q = [(cos(a + k * pi) * 13, sin(a + k * pi) * 6) for k in (0, 1)]; ord_ = sorted((0, 1), key=lambda k: q[k][1])
-    for k in ord_:
-        x, y = q[k]; col = ('12b8cc', 'f0608a')[k]; R = rampa(col)
-        if k == ord_[1]: c.p(HIELO, T([q[1 - k], (0, 1.5 * onda(t * 3)), q[k]], 1.6, 1.6), tono=4, brilla=True, linea=False)
-        c.p(R, E(x, y, 11), R=11, tex=.06); c.p(R, T(curva((x - 4, y - 9), (x, y - 17), (x + (5 if k else -7), y - 15)), 2, .8), R=2)
-        for u in (0, 5.6): c.ojo(x + 1 + u, y - .5, 2.6, R, (.6, .1))
-        c.l(INK, [(x + 2, y + 5), (x + 4, y + (6.4 if k else 4.4)), (x + 6, y + 5)], 1.2)
-
 
 # ─── Monstruos ───
 def gelatina(c, w, h, y, R, puntas=5, t=0, luz=0):
@@ -306,73 +296,8 @@ def gema(c, x, y, w, h, R, inc=0, brilla=False):
 def cuerno(c, a, b, d, r, R=HUESO): c.p(R, T(curva(a, b, d), r, .6), R=r, luz=.05)
 
 # ─── Volcán ───
-@enemigo(68, 44, n=8, fps=14)
-def salamandra(c, s, t):
-    R, V_ = rampa('ff6a3a'), rampa('ffd07a'); D = rampa('8a2418'); o = [(-30 + i * 3.4, 5 + 3.4 * onda(t, -i * .1) * (1 - i / 10)) for i in range(10)]
-    for h, p, at in cuadrupedo(t, -7, 8, 7, 8, 14, 5)[:2]: c.p(D, [C(h, p, 2.2, 1.6), C(p, (p[0] + 2, p[1]), 1.5)], R=2)
-    for i in range(6): x = -13 + i * 4.4; f = 5 + 2.4 * onda(t, i * .27); c.p(LAVA, B((x - 2.6, 1), (x - 2.4, -2 - f * .5), (x - 3 - f * .3, -4 - f), (x + 1.6, -1 - f * .5), (x + 2.6, 1)), R=6, luz=.05, brilla=True)
-    c.p(R, T(o + [(6, 5)], 1, 5.6), R=5); c.p(R, B((-14, 1), (0, -1), (11, 0), (12, 8), (0, 10), (-13, 9)), R=5); c.l(V_, [(-11, 9), (0, 10), (10, 8.4)], 2, 2, dentro=R)
-    for x in (-9, -2, 5): c.p(D, E(x, 2.4, 2, 1.4), linea=False, tono=2, dentro=R)
-    for h, p, at in cuadrupedo(t, -7, 8, 7, 8, 14, 5)[2:]: c.p(R, [C(h, p, 2.6, 1.8), C(p, (p[0] + 2.4, p[1]), 1.6)], R=2)
-    c.p(R, B((8, -1), (14, -7), (22, -5), (28, 1), (26, 5), (16, 7), (9, 6)), R=6, luz=.1); c.p(AMBAR, E(18.6, -2.6, 2.7), tono=3, brilla=True); c.d(19, -5, INK[0], 1, 4); c.l(D, [(18, 4), (27, 2.4)], 1.1, 0)
-@enemigo(60, 60, fps=8)
-def magmoide(c, s, t):
-    k = onda(t); R = rampa('5a4a5c'); y = s * .82; w, h = s * (1.16 + .07 * k), s * (1.42 - .13 * k); q = lambda a, b: (a * w, y - b * h)
-    for i, x in enumerate((-.72, -.3, .2, .66)): f = 3 + 2.5 * onda(t, i * .3); c.p(LAVA, B(q(x - .2, .1), (x * w - 3, y + f), (x * w + 3, y + f), q(x + .2, .1)), R=4, brilla=True)
-    for x, b, r, l in ((-.62, .62, -.5, 13), (-.2, .9, -.15, 15), (.3, .9, .25, 12)): p = V(*q(x, b)); c.p(R, P(p + rot((-6, 5), r), p + rot((0, -l), r), p + rot((6, 5), r)), R=4, tex=.2, luz=.1); c.l(LAVA, [p + rot((0, -l * .6), r), p + rot((1, 0), r)], 1.2, 2, brilla=True)
-    c.p(R, B(q(-1, .06), q(-.96, .5), q(-.5, .94), q(.12, 1.02), q(.7, .86), q(1, .42), q(1, .05), q(.4, -.04), q(-.4, -.04)), R=12, tex=.26)
-    for L_ in ([(-.98, .4), (-.66, .5), (-.5, .3), (-.16, .4), (-.1, .8), (-.24, 1)], [(-.5, .3), (-.56, .04)], [(-.16, .4), (-.06, .1)], [(.98, .3), (.8, .22), (.72, .02)], [(-.66, .5), (-.6, .8)]): c.l(LAVA, [q(*p) for p in L_], 2.2, 2 + (k > 0), brilla=True, dentro=R)
-    for x in (.16, .62): c.p(INK, E(*q(x, .6), 4.6, 4)); c.p(AMBAR, E(q(x, .6)[0] + .8, q(x, .6)[1], 2.6), tono=3, brilla=True, linea=False)
-    enojo(c, q(.1, .78)[0], q(.1, .78)[1], 4.4, R); enojo(c, q(.68, .78)[0], q(.68, .78)[1], 4.4, R, -1)
-    c.p(INK, B(q(.08, .32), q(.4, .36), q(.76, .32), q(.42, .1 - .05 * k))); c.p(LAVA, B(q(.16, .28), q(.4, .3), q(.68, .28), q(.42, .14 - .05 * k)), tono=3, brilla=True, linea=False)
-@enemigo(68, 60, n=8, fps=12)
-def diablillo(c, s, t, col='ff5a26'):
-    a = onda(t); R, M, D = rampa(col), rampa('8a1a2c'), rampa('4a2a3a'); y = -2 - a * 2
-    for l in (-1, 1): ala(c, R, M, l * 4 - 2, y - 1, 17, a, l, 3)
-    c.p(R, T(curva((-3, y + 11), (-16, y + 18), (-17, y + 5 + a * 2)), 1.6, 1), R=1.6); c.p(M, P((-20, y + 6 + a * 2), (-17, y - 1 + a * 2), (-13.6, y + 6 + a * 2)), R=2)
-    for l, u in ((-1, a), (1, -a)): c.p(R, [C((l * 3, y + 10), (l * 4 + u, y + 17), 2.6, 1.8)], R=2.4); c.p(D, C((l * 4 + u, y + 18), (l * 4 + 2 + u, y + 18.6), 1.8), R=2)
-    c.p(R, B((-6, y + 1), (6, y + 1), (6, y + 10), (0, y + 13), (-6, y + 10)), R=5); c.p(rampa('ffb070'), E(1.6, y + 7, 3.2, 3.8), R=3, linea=False, dentro=R)
-    m = V(14, y + 5 + a); c.p(D, T([m + V(-3, 13), m + V(2, -13)], 1.1, 1.1), R=1.4, luz=.2); c.p(AMBAR, [*T([m + V(-2, -13), m + V(-1.6, -18), m + V(-1.4, -20)], 1, .6), *T([m + V(2, -13), m + V(3, -21)], 1, .6), *T([m + V(6, -13), m + V(7.6, -18), m + V(7.4, -20)], 1, .6), *T([m + V(-2, -13), m + V(6, -12.6)], 1, 1)], R=1.4, brilla=True)
-    c.p(R, [C((5, y + 3), m, 2.4, 2)], R=2.4)
-    for l in (-1, 1): cuerno(c, (l * 6 + 1, y - 13), (l * 10 + 1, y - 17), (l * 9 + 2, y - 23), 2.2)
-    for l in (-1, 1): c.p(R, P((l * 8 + 1, y - 8), (l * 16 + 1, y - 12), (l * 8 + 1, y - 3)), R=2)
-    c.p(R, E(1, y - 6.4, 9.4, 8.4), R=8, luz=.08)
-    for x, l in ((0, 1), (7, -1)): c.p(AMBAR, P((x - 2.6, y - 9 - l), (x + 2.6, y - 9 + l), (x + .6 * l, y - 5)), tono=4, brilla=True)
-    boca(c, 4, y - 1.8, 4.4, 1.9, 4)
 
 # ─── Glaciar ───
-@enemigo(48, 48, n=8, fps=10)
-def pinguino(c, s, t):
-    k = onda(t); R, B_, N = rampa('2f7ec4'), BLANCO, AMBAR; y = abs(k) * -1.4; i = k * .12; g = lambda x, yy: V(0, 13) + rot((x, yy - 13), i) + V(0, y)
-    for l, u in ((-1, k), (1, -k)): c.p(N, C((l * 4.4, 14 - max(0, u) * 3), (l * 4.4 + 3, 14.6 - max(0, u) * 3), 2.2, 1.8), R=2)
-    c.p(R, T([g(-9, 0), g(-13 - k, 5 - 2 * k), g(-14 - k * 2, 9 - 4 * k)], 3, 1.2), R=2.5, luz=-.15)
-    c.p(R, B(g(-10, 4), g(-9.6, -5), g(-5, -14), g(3, -16), g(9, -11), g(10, 0), g(9.4, 9), g(3, 14), g(-7, 13)), R=9)
-    c.p(B_, B(g(-1, -6), g(4, -11), g(9, -8), g(9.4, 4), g(6, 12), g(-1, 11), g(-4, 3)), R=6, linea=False, dentro=R)
-    for x in (1, 7): q = g(x, -8); c.d(q[0], q[1], (16, 30, 70), 2, 4); c.d(q[0], q[1], (255, 255, 255))
-    c.p(N, P(g(3.6, -4), g(10.6, -2.6), g(4, -.8)), R=2); c.p(R, T([g(4, 0), g(9 + k, 5 + k * 2), g(9 + k * 2, 9 + 3 * k)], 2.8, 1.2), R=2.5, luz=.1)
-    for x, h, w in ((-5, 6, 2.4), (0, 10, 2.6), (5, 6.6, 2.4)): c.p(HIELO, P(g(x - w, -13), g(x, -14 - h), g(x + w, -13)), R=2, luz=.1, brilla=True)
-@enemigo(56, 60, fps=8)
-def espiritu_hielo(c, s, t):
-    R = R5('14507e 4aa4cc 98e0f0 d8faff ffffff'); b = onda(t); fantasma(c, s * .82, t, R, y=2)
-    for x, y, w, h, i in ((-9, -14, 3.4, 9, -.6), (9, -15, 3.4, 9, .5), (-3, -19, 4, 11, -.2), (4, -20, 4, 12, .16)): gema(c, x, y, w, h, HIELO, i, True)
-    for l in (-1, 1): gema(c, l * 19 + 1, 2 + 2.6 * b * l, 3.4, 7, HIELO, .5 * l, True)
-    for x in (0, 8.4): c.p(R5('0a2a5a 0a2a5a 14407e 2060b0 3a8ae0'), P((x - 3, -6), (x, -9.6), (x + 3, -6), (x, -1.6)), tono=1); c.d(x, -6, (240, 255, 255), 1, 2, True)
-    c.l(R, [(1, 4), (3, 5.4), (5, 4), (7, 5.4)], 1.2, 0)
-@enemigo(96, 84, n=8, fps=8)
-def yeti(c, s, t):
-    k = onda(t); R, F = R5('4a5a86 8a9cc4 c4d2ea ecf4ff ffffff'), rampa('5f8fc0'); y = -abs(k) * 1.8 + 1
-    def pel(p, R_=7, luz=0): c.p(R, B(*p, n=3), R=R_, tex=.3, luz=luz)
-    def br(l, u):
-        m = V(l * 29 + 3 + u * 5, 12 + y - abs(u) * 2); c.p(R, [C((l * 20, -10 + y), (l * 29, 1 + y), 9, 8), C((l * 29, 1 + y), m, 8, 8.6)], R=7, tex=.3); c.p(F, E(m[0], m[1] + 6, 5.6, 4.6), R=4)
-        for j in (-1, 0, 1): c.p(HIELO, P((m[0] + j * 3.6 - 1.3, m[1] + 9), (m[0] + j * 3.6 + 1.3, m[1] + 9), (m[0] + j * 4, m[1] + 13)), tono=4)
-    br(-1, -k)
-    for l, u in ((-1, k), (1, -k)): c.p(R, C((l * 10, 18), (l * 11 + u * 3, 26 - max(0, u) * 4), 8, 7), R=6, tex=.3); c.p(F, E(l * 11 + 3 + u * 3, 31 - max(0, u) * 4, 7, 3), R=3)
-    pel([(-24, -10 + y), (-14, -26 + y), (0, -31 + y), (16, -26 + y), (25, -8 + y), (22, 12 + y), (13, 24 + y), (8, 20 + y), (3, 26 + y), (-3, 20 + y), (-10, 25 + y), (-20, 14 + y)], 14)
-    c.p(R, B((-3, 2 + y), (7, -1 + y), (16, 4 + y), (13, 15 + y), (4, 17 + y), (-3, 11 + y)), R=7, linea=False, luz=.25, tex=.15, dentro=R)
-    for l in (-1, 1): cuerno(c, (l * 13 + 3, -24 + y), (l * 25 + 3, -26 + y), (l * 21 + 4, -38 + y), 3.6, rampa('8fb4d8'))
-    c.p(F, B((-6, -16 + y), (0, -23 + y), (7, -20 + y), (14, -23 + y), (20, -15 + y), (16, -4 + y), (7, -1 + y), (-2, -5 + y)), R=7)
-    for x in (2, 12): c.p(HIELO, E(x, -14 + y, 2.8, 2.2), tono=3, brilla=True); c.d(x + 1, -15 + y, INK[0], 1, 2)
-    enojo(c, 1.4, -18 + y, 4.6, R); enojo(c, 13, -18 + y, 4.6, R, -1); boca(c, 7, -6 + y, 6.4, 2.6 + .5 * k, 0); colmillos(c, 7, -4.6 + y, 5, 2, -4.4); br(1, k)
 
 # ─── Abismo ───
 @enemigo(68, 60, n=8, fps=10)
