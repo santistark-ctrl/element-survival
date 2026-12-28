@@ -84,7 +84,7 @@ export function boom(g, pw, x, y, r, dmg, { spr = null, kb = 0, skip = null, sta
 export function hitFx(g, pw, e, a, k = 0.9) {
   if (g.effects.length > 110 || g.time - (pw.fxT || 0) < 0.035) return;
   pw.fxT = g.time;
-  oneShot(g, 'imp_' + pw.def.element, e.x - Math.cos(a) * e.size * 0.4, e.y - Math.sin(a) * e.size * 0.4, { k, angle: a });
+  oneShot(g, pw.imp, e.x - Math.cos(a) * e.size * 0.4, e.y - Math.sin(a) * e.size * 0.4, { k, angle: a });
 }
 
 // ─── Tiempo ────────────────────────────────────────────────
@@ -117,17 +117,17 @@ export function onDeath(g, e, key, dur, fn) { (e.marks || (e.marks = new Map()))
 
 // ─── Zonas del piso ────────────────────────────────────────
 // Mancha que lastima cada tanto a los que la pisan. `o`: { id, spr, radius, dmg, tick, dur, status, kb, glow, tick0,
-// once (el dibujo corre una sola vez en vez de repetirse), step, end }
+// once (el dibujo corre una sola vez en vez de repetirse), high (va arriba de los enemigos: vapor, estatuas), hit(e), step, end }
 export class Patch {
   constructor(pw, x, y, o) {
     this.power = pw; this.id = o.id; this.spr = o.spr; this.x = x; this.y = y; this.r = o.radius; this.dmg = o.dmg; this.every = o.tick || 0.5;
     this.t = this.dur = o.dur; this.tick = o.tick0 ?? this.every; this.spin = rand(0, 6); this.plain = !o.status; this.kb = o.kb || 0;
     this.glow = o.glow ?? 0.12; this.step = o.step || null; this.end = o.end || null; this.born = o.born || 0.2; this.style = o.style || 'lava'; this.once = !!o.once;
-    this.dead = false; this.color = pw.color;
+    this.high = !!o.high; this.onHit = o.hit || null; this.dead = false; this.color = pw.color;
   }
   update(dt, g) {
     this.t -= dt; this.tick -= dt; this.spin += dt;
-    if (this.tick <= 0) { this.tick += this.every; if (this.dmg) splash(g, this.power, this.x, this.y, this.r * 0.85, this.power.stats.damage * this.dmg, { plain: this.plain, kb: this.kb }); }
+    if (this.tick <= 0) { this.tick += this.every; if (this.dmg) splash(g, this.power, this.x, this.y, this.r * 0.85, this.power.stats.damage * this.dmg, { plain: this.plain, kb: this.kb, cb: this.onHit }); }
     if (this.step) this.step(this, dt, g);
     if (this.t <= 0) { this.dead = true; if (this.end) this.end(this, g); }
   }
@@ -219,23 +219,25 @@ export class RingZone {
   }
 }
 
-export const isGround = (z) => z instanceof Patch || z instanceof Strip;
+export const isGround = (z) => (z instanceof Patch && !z.high) || z instanceof Strip;
 
 // ─── Cosas que vuelan o van pegadas a un enemigo (se dibujan arriba de los enemigos) ───
 const MAX_SHOTS = 230; // con la pantalla llena, las características dejan de sumar proyectiles
 export const room = (g) => g.projectiles.length < MAX_SHOTS;
 
-// Proyectil secundario: esquirlas, gotas, almas. `o`: { speed, life, r, dmg, pierce, turn, k, spin, plain, skip, kb, hit, end, drag, glow }
+// Proyectil secundario: esquirlas, gotas, almas. `o`: { speed, life, r, dmg, pierce, turn, k, spin, plain, skip, kb, hit, end, drag, glow,
+// fly(s, dt, g) (lo mueve o lo cambia en cada cuadro), upright (se dibuja derecho, sin girar con el rumbo) }
 export class Shard {
   constructor(pw, spr, x, y, a, o = {}) {
     this.power = pw; this.spr = spr; this.x = x; this.y = y; this.a = a;
-    this.speed = o.speed || 320; this.life = this.dur = o.life || 0.5; this.r = o.r || 8; this.dmg = o.dmg ?? 0.3; this.pierce = o.pierce || 0;
+    this.speed = o.speed ?? 320; this.life = this.dur = o.life || 0.5; this.r = o.r || 8; this.dmg = o.dmg ?? 0.3; this.pierce = o.pierce || 0;
     this.turn = o.turn || 0; this.k = o.k || 1; this.spin = o.spin || 0; this.rot = 0; this.plain = o.plain !== false; this.kb = o.kb || 0; this.drag = o.drag || 0;
-    this.onHit = o.hit || null; this.onEnd = o.end || null; this.glow = o.glow ?? 2.4; this.seekT = 0; this.target = null; this.range = o.range || 380;
+    this.onHit = o.hit || null; this.onEnd = o.end || null; this.fly = o.fly || null; this.upright = !!o.upright; this.glow = o.glow ?? 2.4; this.seekT = 0; this.target = null; this.range = o.range || 380;
     this.hit = new Set(o.skip instanceof Set ? o.skip : o.skip ? [o.skip.id] : []); this.dead = false; this.color = pw.color; this.time = rand(0, 1); this.child = true;
   }
   update(dt, g) {
     this.life -= dt; this.time += dt; this.rot += this.spin * dt;
+    if (this.fly) this.fly(this, dt, g);
     if (this.turn) {
       this.seekT -= dt;
       if (this.seekT <= 0 || (this.target && this.target.dead)) { this.seekT = 0.15; this.target = g.nearestEnemy(this.x, this.y, this.range, this.hit); }
@@ -264,7 +266,7 @@ export class Shard {
     const spr = powerSprite(this.spr), fade = Math.min(1, this.life / 0.12, (this.dur - this.life) / 0.05 + 0.3);
     ctx.save(); ctx.translate(this.x, this.y); ctx.globalAlpha = fade;
     if (spr) {
-      if (this.spin) { ctx.rotate(this.rot); ASSETS.put(ctx, spr, ASSETS.frame(spr, this.time), { k: this.k, glow: 0.4 }); }
+      if (this.spin || this.upright) { ctx.rotate(this.rot); ASSETS.put(ctx, spr, ASSETS.frame(spr, this.time), { k: this.k, glow: 0.4 }); }
       else putAimed(ctx, spr, ASSETS.frame(spr, this.time), this.a, { k: this.k, glow: 0.4 });
     } else {
       ctx.rotate(this.a); ctx.fillStyle = this.color; ctx.beginPath(); ctx.ellipse(0, 0, this.r * 1.3, this.r * 0.6, 0, 0, TAU); ctx.fill();

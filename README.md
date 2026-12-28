@@ -57,14 +57,14 @@ survival/
     ├── map.js          mapa infinito procedural (pasto, flores, charcos / lápidas, velas, huesos)
     ├── pickups.js      orbes de XP (gemas), monedas y cofres
     ├── levelup.js      cartas de subida de nivel (poder / elemento / ítem) y recompensas de cofres
-    ├── synergies.js    detección de sinergias -> poderes evolucionados
+    ├── synergies.js    cuándo se activa y cuándo mejora cada sinergia
     ├── ui.js           menú, clases, opciones, compendio, HUD, pausa, fin de partida
     ├── audio.js        efectos por elemento y música secuenciada (WebAudio)
     ├── input.js        teclado, gamepad y joystick táctil
     ├── touch.js        joystick virtual para pantallas táctiles
     ├── assets.js       cargador de sprites desde assets/ (con respaldo por código)
     ├── fxsprites.js    poderes con sprites: anillos, ondas, haces e impactos
-    ├── traits.js       lo que gana cada poder en los niveles 3 y 6
+    ├── traits.js       lo que gana cada poder en los niveles 3 y 6, y cada sinergia al mejorar
     ├── pieces.js       piezas que comparten: explosión, charco, esquirlas, onda, tramo
     ├── spatial.js      grilla espacial
     ├── save.js         progreso, ajustes y estadísticas en localStorage
@@ -74,7 +74,7 @@ survival/
         ├── powers.js     51 poderes base, 22 de sinergia y 16 evoluciones (11 tipos de comportamiento)
         ├── items.js      ~50 ítems: stats del personaje y modificadores de poderes
         ├── rarities.js   7 rarezas y colores de orbes
-        ├── synergies.js  16 sinergias entre elementos
+        ├── synergies.js  22 sinergias entre elementos
         ├── enemies.js    enemigos, enemigos de apoyo y jefes
         ├── difficulties.js  5 dificultades
         ├── modes.js      partida de 30 o de 15 minutos
@@ -87,7 +87,7 @@ survival/
 - **Elementos**: solo podés elegir poderes de elementos desbloqueados. Al subir de nivel aparecen cartas para desbloquear otro (máximo 4). Los subcontroles requieren el elemento padre.
 - **Compendio**: desde el menú, la pausa o la pantalla de subida de nivel: lista todos los elementos (con estado), todas las magias y todas las sinergias con su progreso.
 - **Poderes**: 11 tipos: proyectil, aura, órbita, impacto, cadena, onda, haz, errante, cuerpo a cuerpo, zona y trampa, cada uno con su animación y sonido por elemento. Estados: quemado, veneno, mojado, lento, aturdido, maldito.
-- **Sinergias**: un poder nivel 3+ de cada elemento requerido desbloquea un poder evolucionado sin ocupar slot.
+- **Sinergias**: un poder nivel 3+ de cada elemento requerido desbloquea un poder evolucionado sin ocupar slot. Cuando todos llegan a nivel 6 (5 en las de tres elementos), la sinergia mejora: gana una característica propia y cambia de aspecto. La carta avisa las dos cosas y la pausa dice cuánto falta.
 - **Experiencia**: matar da XP directa (poca por enemigo, son enjambres). Además hay gemas por el mapa: azul (chica), morada (mediana), dorada (grande) y roja (muy grande, solo jefes).
 - **Subida de nivel**: 3 cartas entre poderes (nuevos o mejoras), desbloqueo de elemento y **aumentos de stats** (`src/data/boosts.js`), con **Reroll** y **Saltar**. Nunca salen ítems.
 - **Ítems** (7 rarezas): de personaje y modificadores de poderes (por rama, por tipo, o que cambian su naturaleza). Solo se consiguen en cofres.
@@ -111,11 +111,11 @@ survival/
 
 - **Textos**: todo se escribe en español. Por cada texto nuevo, sumá su línea en `src/lang/en.js` (los números van como `#`). Lo que falte se ve en español y queda anotado en `missing`, de `src/i18n.js`.
 - **Poder**: entrada en `src/data/powers.js` con un `kind` existente. El estilo visual del proyectil sale del elemento (`VISUAL` en `powers.js`).
-- **Característica de un poder** (lo que gana en los niveles 3 y 6): lista `traits` en `src/data/powers.js`, con `at` (nivel), `id`, `name`, `desc` y sus números. Lo que hace va en `src/traits.js` con la clave `'<poder>.<id>'` y una función por momento (`fire`, `fly`, `hit`, `kill`, `jump`, `tick`, `land`, `end`, `hurt`). Las piezas que se repiten (explosión, charco, esquirlas, onda, tramo) están en `src/pieces.js`. La carta y el compendio la muestran solos. La tienen los 51 poderes, y las evoluciones la heredan con `de: '<poder>'`.
+- **Característica de un poder** (lo que gana en los niveles 3 y 6): lista `traits` en `src/data/powers.js`, con `at` (nivel), `id`, `name`, `desc` y sus números. Lo que hace va en `src/traits.js` con la clave `'<poder>.<id>'` y una función por momento (`fire`, `fly`, `hit`, `kill`, `jump`, `tick`, `land`, `end`, `hurt`). Las piezas que se repiten (explosión, charco, esquirlas, onda, tramo) están en `src/pieces.js`. La carta y el compendio la muestran solos. La tienen los 51 poderes, las 22 sinergias (una sola, con `at: 2`: la que ganan al mejorar) y las evoluciones, que la heredan con `de: '<poder>'`.
 - **Elemento / subcontrol**: `src/data/elements.js` (+ preset de partículas en `particles.js` y sonidos en `audio.js` si querés algo distinto a la familia).
 - **Clase**: `src/data/classes.js` (`look.feature`: flames | sash | staff | pads | halo | hood).
 - **Ítem**: `src/data/items.js` con `apply` (stats) o `powerMod` (modifica poderes).
-- **Sinergia**: `src/data/synergies.js` + su poder `evolved: true`.
+- **Sinergia**: `src/data/synergies.js` + su poder `evolved: true`. `minLevel` es el nivel que la activa y `upLevel` el que la mejora.
 - **Enemigo**: `src/data/enemies.js` (`shape` existente o nuevo en `sprites.js`) y sumarlo al `roster` de un mapa.
 - **Mapa**: `src/data/maps.js` (colores, `decorStyle` (`grass`, `stone`, `lava`, `ice` o `void`), `darkness`, `hpMult`/`dmgMult` opcionales, `roster`, `bosses`).
 - **Balance**: `src/config.js` y `Game.difficulty()` en `main.js`.
@@ -126,11 +126,11 @@ Las 6 clases, los enemigos, los jefes, los poderes, los disparos, las gemas, la 
 
 Los **íconos** de la interfaz se dibujan en `tools/arte/iconos.py` y van todos en `assets/icons/iconos.png`. Los datos siguen usando emojis en `icon`: `src/icons.js` los traduce al dibujo, y si un emoji no tiene dibujo se ve el emoji.
 
-Para retocar un sprite, editá su función en `tools/arte/` y regeneralo con `python3 tools/arte/generar.py <id>` (también acepta una categoría, como `decor`; sin nada genera todos; necesita `pillow`, `numpy` y `scipy`). La lista completa de lo que necesita, tamaños y formato está en `assets/README.md`. Los aspectos por nivel de los poderes, sus impactos y sus características se dibujan en `tools/arte/niveles*.py`, un archivo por grupo de elementos.
+Para retocar un sprite, editá su función en `tools/arte/` y regeneralo con `python3 tools/arte/generar.py <id>` (también acepta una categoría, como `decor`; sin nada genera todos; necesita `pillow`, `numpy` y `scipy`). La lista completa de lo que necesita, tamaños y formato está en `assets/README.md`. Los aspectos por nivel de los poderes, sus impactos y sus características se dibujan en `tools/arte/niveles*.py`, un archivo por grupo de elementos y otro para las sinergias.
 
 ## Campo de pruebas
 
-`sh tools/prueba/armar.sh` arma `dist/prueba/`: el juego como está ahora más un botón "Probar los poderes", para ver los 51 poderes en cada nivel, y su evolución, sin jugar una partida entera. Ese botón no está en el juego. Los dibujos por nivel van juntos en un `.json` por poder, porque el visor donde se sube admite hasta 512 archivos.
+`sh tools/prueba/armar.sh` arma `dist/prueba/`: el juego como está ahora más un botón "Probar los poderes", para ver los 51 poderes en cada nivel, su evolución y las 22 sinergias (activas y mejoradas) sin jugar una partida entera. Ese botón no está en el juego. Los dibujos por nivel van juntos en un `.json` por poder, porque el visor donde se sube admite hasta 512 archivos.
 
 ## Publicar (web, Steam, Play Store)
 
@@ -182,6 +182,7 @@ Todo el arte y el sonido son propios: no se agregó ningún archivo de terceros.
 ## Versión 0.7.0 (28/12/2026)
 
 - **Características**: cada uno de los 51 poderes gana algo propio en el nivel 3 y otra cosa en el nivel 6. La carta avisa "NUEVO" y dice qué hace, y el compendio las muestra. Las evoluciones de esos poderes las conservan.
+- **Sinergias**: las 22 mejoran cuando todos sus poderes llegan a nivel 6 (5 en las de tres elementos). Cada una gana algo propio y otro aspecto. La carta lo avisa, y la pausa y el compendio dicen cuánto falta.
 - **Aspecto**: cada poder se ve distinto en los niveles 1, 3 y 6. Hay un impacto por elemento y el enemigo golpeado destella con el color del poder, no en blanco.
 - **Enemigos**: limo, murciélago y hongo tienen dibujos nuevos, con ataque, golpe y muerte.
 - **Balance**: las características reemplazan parte del daño y de la cantidad que daba subir de nivel. Medido poder por poder; detalle en `docs/BALANCE.md`.

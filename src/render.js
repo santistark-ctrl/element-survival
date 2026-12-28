@@ -594,6 +594,12 @@ function drawFields(ctx, game) {
         if (len < 8) continue;
         ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.atan2(oy - p.y, ox - p.x)); tileLine(ctx, te, len, ASSETS.frame(te, game.time), 1, true); ctx.restore();
       }
+      // y los que unen a cada uno con el que sigue
+      const fe = pw.fence && ASSETS.get('powers', pw.fence);
+      if (fe && pw.orbs.length > 1) pw.orbs.forEach(([ax, ay], i) => {
+        const [bx, by] = pw.orbs[(i + 1) % pw.orbs.length];
+        ctx.save(); ctx.translate(ax, ay); ctx.rotate(Math.atan2(by - ay, bx - ax)); tileLine(ctx, fe, Math.hypot(bx - ax, by - ay), (ASSETS.frame(fe, game.time) + i) % fe.frames, 1, true); ctx.restore();
+      });
       for (let oi = 0; oi < pw.orbs.length; oi++) {
         const [ox, oy] = pw.orbs[oi];
         if (spr) {

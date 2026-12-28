@@ -14,6 +14,7 @@ import { ITEM_SYNERGIES } from './data/itemSynergies.js';
 import { ENEMY_TYPES, BOSSES } from './data/enemies.js';
 import { EVENTS } from './data/events.js';
 import { computeStats } from './powers.js';
+import { synergyChanges, synergyProgress } from './synergies.js';
 import { setLang, getLang, defaultLang, locale, tr } from './i18n.js';
 import { fmtTime, fmtNum } from './utils.js';
 import { drawSilhouette } from './character.js';
@@ -417,18 +418,15 @@ export class UI {
       }).join('');
     } else {
       body.innerHTML = SYNERGIES.map((syn) => {
-        const ev = POWERS[syn.grants];
-        const active = p && p.evolved.some((e) => e.def.id === syn.grants);
-        const parts = syn.elements.map((id) => {
+        const pw = POWERS[syn.grants], st = synergyProgress(p, syn), t = pw.traits && pw.traits[0];
+        const parts = st.have.map(({ el: id, level }) => {
           const el = ELEMENTS[id];
-          const best = p ? p.powers.filter((pw) => pw.def.element === id).reduce((m, pw) => Math.max(m, pw.level), 0) : 0;
-          const ok = best >= syn.minLevel;
-          return `<span class="syn-part ${ok ? 'ok' : ''}" style="--c:${el.color}">${icon(el.icon)} ${el.name}${p ? ` ${best}/${syn.minLevel}` : ` Nv.${syn.minLevel}`}</span>`;
+          return `<span class="syn-part ${level >= st.need ? 'ok' : ''}" style="--c:${el.color}">${icon(el.icon)} ${el.name}${p ? ` ${level}/${st.need}` : ` Nv.${st.need}`}</span>`;
         }).join('<span class="syn-plus">+</span>');
-        const state = active ? 'owned' : '';
-        return `<div class="comp-card ${state}" style="--c:${ELEMENTS[ev.element].color}">
-          <div class="comp-head"><span class="comp-icon">${icon(ELEMENTS[ev.element].icon)}</span><div><div class="comp-title">${syn.name}${active ? ` ${icon('✅')}` : ''}</div><div class="comp-sub">Otorga: ${ev.name} (${KIND_NAMES[ev.kind]})</div></div></div>
-          <div class="syn-req">${parts}</div><div class="comp-desc">${ev.desc}</div></div>`;
+        const trait = t ? `<div class="comp-trait ${st.up ? 'on' : ''}"><b>Todos a Nv.${syn.upLevel}</b> <strong>${t.name}</strong> <span>${t.desc}</span></div>` : '';
+        return `<div class="comp-card ${st.pw ? 'owned' : ''}" style="--c:${ELEMENTS[pw.element].color}">
+          <div class="comp-head"><span class="comp-icon">${icon(ELEMENTS[pw.element].icon)}</span><div><div class="comp-title">${syn.name}${st.pw ? ` ${icon('✅')}` : ''}</div><div class="comp-sub">Otorga: ${pw.name} (${KIND_NAMES[pw.kind]})</div></div></div>
+          <div class="syn-req">${parts}</div><div class="comp-desc">${pw.desc}</div>${trait}</div>`;
       }).join('');
     }
   }
@@ -471,7 +469,7 @@ export class UI {
     set('min', Math.floor(game.time / 60), (v) => { if (v > 0) { h.timer.classList.remove('tick'); void h.timer.offsetWidth; h.timer.classList.add('tick'); } });
     set('stats', `<span>${icon('☠️', 'calavera')} ${p.kills}</span><span>${icon('🪙')} ${p.gold}</span><span>${icon('👾')} ${game.enemies.length}</span>${game.settings.showFps ? `<span>${game.fps} fps</span>` : ''}`, (v) => { h.stats.innerHTML = v; });
 
-    const sig = p.powers.map((x) => x.def.id + x.level).join() + '|' + p.items.map((x) => x.id + x.level).join() + '|' + p.evolved.map((x) => x.def.id).join() + '|' + [...p.elements].join();
+    const sig = p.powers.map((x) => x.def.id + x.level).join() + '|' + p.items.map((x) => x.id + x.level).join() + '|' + p.evolved.map((x) => x.def.id + x.level).join() + '|' + [...p.elements].join();
     if (sig !== this.slotSignature) {
       this.slotSignature = sig;
       this.$('element-slots').innerHTML = [...p.elements].map((id) => {
@@ -485,7 +483,7 @@ export class UI {
         return `<div class="slot" style="--c:${r.color}" title="${d.name} Nv.${it.level}">${itemIcon(d)}<span class="lvl">${it.level}</span></div>`;
       }).join('');
       this.$('synergy-slots').innerHTML = p.evolved.map((pw) =>
-        `<div class="slot synergy" style="--c:${pw.color}">${icon(pw.element.icon)} ${pw.def.name}</div>`).join('');
+        `<div class="slot synergy${pw.level > 1 ? ' up' : ''}" style="--c:${pw.color}">${icon(pw.element.icon)} ${pw.def.name}</div>`).join('');
     }
 
     // evento activo
@@ -553,7 +551,7 @@ export class UI {
     const style = (c) => `style="--c:${c}; animation-delay:${i * 70}ms"`;
     if (opt.type === 'power') {
       const d = POWERS[opt.id], el = ELEMENTS[d.element];
-      const body = opt.isNew ? d.desc : newTraitHtml(d, opt.level) + levelDiffHtml(d, opt.level);
+      const body = opt.isNew ? d.desc : newTraitHtml(d, opt.level) + synergyHtml(this.game, d.id, opt.level) + levelDiffHtml(d, opt.level);
       const ev = evolutionOf(d.id);
       const evoTag = ev ? ` · evoluciona con ${itemIcon(ITEMS[ev.item])} ${ITEMS[ev.item].name}` : '';
       return `<div class="${cls}" ${style(el.color)}>
@@ -697,7 +695,10 @@ export class UI {
     const items = p.items.map((it) => `${itemIcon(ITEMS[it.id])} ${ITEMS[it.id].name} <b>Nv.${it.level}</b>`).join('<br>') || '—';
     const boosts = Object.entries(p.boosts).map(([id, n]) => `${icon(BOOSTS[id].icon)} ${BOOSTS[id].name} <b>×${n}</b>`).join(', ') || '—';
     const elements = [...p.elements].map((id) => `${icon(ELEMENTS[id].icon)} ${ELEMENTS[id].name}`).join(', ');
-    const evolved = p.evolved.map((pw) => `${icon(pw.element.icon)} ${pw.def.name}`).join(', ') || '—';
+    const evolved = p.evolved.map((pw) => {
+      const { up, need, have } = synergyProgress(p, SYNERGIES.find((x) => x.grants === pw.def.id));
+      return `${icon(pw.element.icon)} ${pw.def.name} ` + (up ? `<b>${pw.def.traits[0].name}</b>` : `<span class="muted">mejora con ${have.map((h) => `${icon(ELEMENTS[h.el].icon)} ${h.level}/${need}`).join(' ')}</span>`);
+    }).join('<br>') || '—';
     const bless = Object.entries(p.blessings).map(([id, n]) => `${icon(ELEMENTS[id].icon)} ${ELEMENTS[id].name} <b>×${n}</b>`).join(', ') || '—';
     const itemSyn = p.itemSynergies.map((s) => `${icon('🧩')} ${s.name}`).join(', ') || '—';
     const skill = p.skill ? `${icon(p.skill.icon, p.skill.id)} ${p.skill.name} <span class="muted">(${keyName(this.game.save.data.keys.skill)}, ${p.skill.cd}s)</span>` : '—';
@@ -742,6 +743,12 @@ function pct(v, add = false) { return `${Math.round((add ? v : v - 1) * 100)}%`.
 // Características del poder que se estrenan justo en ese nivel.
 const newTraitHtml = (def, level) => (def.traits || []).filter((t) => t.at === level)
   .map((t) => `<div class="card-new"><b>Nuevo</b><strong>${t.name}</strong><span>${t.desc}</span></div>`).join('');
+
+// Sinergias que se activan o mejoran si elegís esta carta.
+const synergyHtml = (game, id, level) => synergyChanges(game, id, level).map(({ syn, up }) => {
+  const pw = POWERS[syn.grants];
+  return `<div class="card-new syn"><b>${up ? 'Sinergia mejorada' : 'Sinergia'}</b><strong>${syn.name}</strong><span>${up ? pw.traits[0].desc : pw.desc}</span></div>`;
+}).join('');
 
 // Describe qué cambia entre el nivel anterior y el nuevo.
 function levelDiffHtml(def, level) {

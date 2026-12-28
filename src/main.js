@@ -347,7 +347,13 @@ class Game {
     const beforeItemSyn = new Set(p.itemSynergies.map((s) => s.id));
     const syn = applyOption(this, opt);
     if (opt.type === 'element') this.audio.play('element');
-    for (const s of syn) { this.ui.announce(`¡Sinergia: ${s.name}!`, '#ce93d8', 3); this.audio.play('synergy'); this.flash('#ce93d8', 0.4); }
+    for (const { syn: s, up } of syn) {
+      this.ui.announce(up ? `¡Sinergia mejorada: ${s.name}!` : `¡Sinergia: ${s.name}!`, '#ce93d8', 3);
+      this.audio.play('synergy'); this.flash('#ce93d8', 0.4);
+      if (!up) continue;
+      this.addRing(p.x, p.y, 20, 260, '#ce93d8', 0.7);
+      for (const el of s.elements) this.particles.emitElement(p.x, p.y, el, 22, { speed: 240 });
+    }
     const evos = checkEvolutions(this);
     for (const ev of evos) {
       this.ui.announce(`¡Evolución: ${ev.to.name}!`, '#ffd54f', 3.5);

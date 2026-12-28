@@ -335,6 +335,39 @@ Las evoluciones heredan las dos características, con menos daño de base:
 | Bosque viviente | 116 → 99 | 1969 → 2151 |
 | Plaga | 27 → 23 | 1309 → 1435 |
 
+### Sinergias que mejoran
+
+Una sinergia se activa como siempre, con sus poderes a nivel 3. Cuando todos llegan a nivel 6 (5 en las de tres elementos) mejora: gana algo propio y otro aspecto. La sinergia activa quedó igual que antes y la mejorada, entre un 11% y un 34% arriba (menos Jardín venenoso, que se explica abajo).
+
+| Sinergia | Al mejorar | Antes | Activa | Mejorada |
+|---|---|---:|---:|---:|
+| Tormenta ígnea | Remolinos de fuego | 701 | 591 | 783 |
+| Electrocución | Charcos electrificados | 522 | 497 | 584 |
+| Avalancha | Bola de nieve | 347 | 411 | 439 |
+| Eclipse | Sol negro | 443 | 435 | 552 |
+| Magma | Reguero de lava | 367 | 353 | 448 |
+| Ventisca | Granizada | 543 | 507 | 670 |
+| Lanza glacial | Surco helado | 582 | 599 | 663 |
+| Juicio | Sentencia | 481 | 447 | 610 |
+| Incendio forestal | Árbol caído | 777 | 786 | 995 |
+| Nube letal | Respira | 751 | 749 | 927 |
+| Pacto de sangre | Murciélagos de sangre | 252 | 258 | 279 |
+| Tormenta magnética | Cerca eléctrica | 394 | 389 | 462 |
+| Lodo | Manos de lodo | 603 | 666 | 700 |
+| Choque térmico | Vapor hirviente | 675 | 683 | 755 |
+| Ascensión | Plumas de luz | 649 | 618 | 822 |
+| Singularidad | Disco de acreción | 496 | 488 | 583 |
+| Apocalipsis | Cataclismo | 726 | 720 | 900 |
+| Pacto helado | Estatuas de sangre | 1203 | 1201 | 1363 |
+| Núcleo planetario | Lunas | 1163 | 1190 | 1559 |
+| Ascensión total | Anillos celestes | 1032 | 1097 | 1223 |
+| Fin de los tiempos | Campanadas | 1118 | 1137 | 1367 |
+| Jardín venenoso | Escupen veneno | 347 | 380 | 896 |
+
+Es el puntaje de arriba, con 6 repeticiones por caso. Jardín venenoso sube tanto porque antes casi no tocaba a un jefe solo (3 de daño por segundo) y ahora le escupe (42); contra oleadas quedó igual.
+
+Por qué 6 y 5: en 36 partidas simuladas de hasta 15 minutos, el jugador bueno armó 7 sinergias en 5 de 18 y el nuevo, 4 en 4 de 18. Las 11 eran de dos elementos y todas llegaron a mejorar: la mitad, antes del minuto 11:20 con el bueno y del 13 con el nuevo. De tres elementos no salió ninguna, así que piden un nivel menos. El bot no las busca; una persona que las arme a propósito las va a tener más seguido.
+
 ### Partidas enteras
 
 La dificultad quedó igual. Pradera, Normal, sin mejoras permanentes, las seis clases con 3 semillas cada una (18 partidas por caso):

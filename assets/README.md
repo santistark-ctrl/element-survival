@@ -51,7 +51,7 @@ Campos opcionales:
 - Auras y ondas: una figura que se repite en círculo. `forma` es `pie` (siempre derecha) o `radial` (apunta hacia afuera) y `paso` es la separación en píxeles.
 - Haces y cadenas: un tramo repetible a lo largo (`tramo`).
 - Con sufijo: `<id>_golpe` (impacto), `<id>_cae` (objeto que cae) y `<id>_punta` (extremos del haz).
-- Aspectos por nivel: `<id>_2` desde el nivel 3 y `<id>_3` desde el 6 (también `<id>_2_golpe`). Si falta uno se usa el anterior.
+- Aspectos por nivel: `<id>_2` desde el nivel 3 y `<id>_3` desde el 6 (también `<id>_2_golpe`). Si falta uno se usa el anterior. En las sinergias, `<id>_2` es el aspecto de la mejorada.
 - Características: `<id>_<característica>`, como `bola_fuego_explota` o `tornado_parte`. Con `_golpe` va su impacto y con `_marca`, el aviso en el piso.
 - Para todos: `imp_<elemento>` (impacto de un proyectil), `caida` (polvo cuando cae un enemigo que voló) y `estado_quemado` (llamas sobre un enemigo que se quema).
 - Habilidades de clase: `hab_estallido`, `hab_marea`, `hab_rafaga`, `hab_muralla`, `hab_destello`, `hab_sombra`.

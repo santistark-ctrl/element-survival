@@ -115,7 +115,7 @@ export function chestBonus(rarity) {
   return null;
 }
 
-// Aplica una opción elegida y devuelve las sinergias desbloqueadas (si hubo).
+// Aplica una opción elegida y devuelve las sinergias que se activaron o mejoraron: [{ syn, up }].
 export function applyOption(game, opt) {
   const p = game.player;
   if (opt.type === 'power') { p.addPower(opt.id); return checkSynergies(game); }

@@ -1,6 +1,7 @@
 import { ELEMENTS, familyOf } from './data/elements.js';
 import { CONFIG } from './config.js';
 import { ITEMS } from './data/items.js';
+import { SYNERGIES } from './data/synergies.js';
 import { rand, dist2, shuffle } from './utils.js';
 import { drawGlow, shade } from './sprites.js';
 import { hitEnemy, splash, lineHit, hitFx, lay, pieceOf, isGround as groundPiece } from './pieces.js';
@@ -56,6 +57,8 @@ export class PowerInstance {
     this.orbs = [];
     this.orbTrails = [];
     this.hitTimes = new Map();
+    this.els = SYNERGIES.find((s) => s.grants === def.id)?.elements || [def.element]; // de qué elementos está hecho
+    this.fxN = 0;
     // las láminas de los aspectos y de las características se piden recién cuando tenés el poder
     ASSETS.need(def.id);
     for (const t of def.traits || []) if (t.de) ASSETS.need(t.de);
@@ -64,6 +67,8 @@ export class PowerInstance {
   get element() { return ELEMENTS[this.def.element]; }
   get color() { return this.element.color; }
   get maxLevel() { return this.def.maxLevel || 8; }
+  // Dibujo del golpe: las sinergias alternan los de sus elementos.
+  get imp() { return 'imp_' + this.els[this.fxN++ % this.els.length]; }
 
   recompute() {
     const p = this.game.player;
@@ -105,7 +110,7 @@ export class PowerInstance {
       const does = TRAITS[`${t.de || this.def.id}.${t.id}`];
       if (does) for (const ev in does) (this.on[ev] || (this.on[ev] = [])).push([does[ev], c]);
     }
-    this.look = this.def.evolved ? 1 : 1 + active.length; // aspecto: cambia con cada característica
+    this.look = this.def.ultimate ? 1 : 1 + active.length; // aspecto: cambia con cada característica (un definitivo ya tiene el suyo)
     this.sprites = {}; // ver lookSprite
     this.stats = s;
   }
@@ -203,7 +208,7 @@ export class Projectile {
   impact(g) {
     if (g.effects.length >= 180) return;
     const ix = this.x, iy = this.y, col = this.light, sz = this.size, rot = this.spin;
-    if (oneShot(g, 'imp_' + this.power.def.element, ix, iy, { k: 0.5 + sz / 18, angle: Math.atan2(this.vy, this.vx) })) return;
+    if (oneShot(g, this.power.imp, ix, iy, { k: 0.5 + sz / 18, angle: Math.atan2(this.vy, this.vx) })) return;
     g.addEffect({ dur: 0.16, additive: true, draw(ctx, k) {
       ctx.globalAlpha = 1 - k; ctx.strokeStyle = col; ctx.lineWidth = 2.5 * (1 - k) + 0.5; ctx.lineCap = 'round';
       ctx.beginPath();
@@ -406,13 +411,14 @@ export class Projectile {
 
 // ─── Zonas transitorias ────────────────────────────────────
 export class Strike {
-  // `o` es para los que salen de una característica: { r, dmg, delay, plain, kb, spr (golpe), fall (lo que cae), mark (aviso en el piso), hit(e) }
+  // `o` es para los que salen de una característica: { r, dmg, delay, plain, kb, spr (golpe), fall (lo que cae), mark (aviso en el piso),
+  // bare (sin aviso: cosas chicas que caen seguido), hit(e), land(z, g) }
   constructor(pw, x, y, o = null) {
     const s = pw.stats;
     this.power = pw; this.x = x; this.y = y; this.child = !!o; o = o || {};
     this.delay = o.delay ?? s.delay; this.t = this.delay;
     this.r = o.r || s.radius; this.dmg = o.dmg ?? 1; this.plain = !!o.plain; this.kb = o.kb ?? (s.knockback || 0);
-    this.spr = o.spr || null; this.fall = o.fall || null; this.mark = o.mark || null; this.onHit = o.hit || null;
+    this.spr = o.spr || null; this.fall = o.fall || null; this.mark = o.mark || null; this.bare = !!o.bare; this.onHit = o.hit || null; this.onLand = o.land || null;
     this.dead = false; this.color = pw.color;
     const el = pw.def.element;
     this.style = (el === 'fuego' || el === 'lava') && s.delay >= 0.5 ? 'meteor'
@@ -471,6 +477,7 @@ export class Strike {
     g.audio.impact(el);
     this.dead = true;
     if (!this.child) pw.run('land', this);
+    else if (this.onLand) this.onLand(this, g);
   }
   draw(ctx, g) {
     const k = 1 - this.t / this.delay;
@@ -478,13 +485,16 @@ export class Strike {
     ctx.save();
     ctx.translate(this.x, this.y);
     const mark = this.mark && ASSETS.get('powers', this.mark);
-    if (mark) { ctx.globalAlpha = Math.min(1, k * 4); ASSETS.put(ctx, mark, ASSETS.frame(mark, g.time), { k: (this.r / mark.r) * (0.7 + 0.3 * k), glow: 0.3 }); ctx.restore(); ctx.globalAlpha = 1; return; }
-    ctx.strokeStyle = this.color; ctx.lineWidth = 2; ctx.globalAlpha = 0.75;
-    ctx.setLineDash([8, 6]); ctx.lineDashOffset = -g.time * 60;
-    ctx.beginPath(); ctx.arc(0, 0, this.r, 0, Math.PI * 2); ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.globalAlpha = 0.35 * k; ctx.fillStyle = this.color;
-    ctx.beginPath(); ctx.arc(0, 0, this.r * k, 0, Math.PI * 2); ctx.fill();
+    if (mark) { ctx.globalAlpha = Math.min(1, k * 4); ASSETS.put(ctx, mark, ASSETS.frame(mark, g.time), { k: (this.r / mark.r) * (0.7 + 0.3 * k), glow: 0.3 }); }
+    else if (this.bare) { ctx.globalAlpha = 0.1 + 0.25 * k; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(0, 0, this.r * 0.5 * k, this.r * 0.25 * k, 0, 0, Math.PI * 2); ctx.fill(); }
+    else {
+      ctx.strokeStyle = this.color; ctx.lineWidth = 2; ctx.globalAlpha = 0.75;
+      ctx.setLineDash([8, 6]); ctx.lineDashOffset = -g.time * 60;
+      ctx.beginPath(); ctx.arc(0, 0, this.r, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 0.35 * k; ctx.fillStyle = this.color;
+      ctx.beginPath(); ctx.arc(0, 0, this.r * k, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.globalAlpha = 1;
     ctx.restore();
     const fall = this.child ? this.fall && ASSETS.get('powers', this.fall) : lookSprite(this.power, '_cae');
@@ -874,6 +884,7 @@ export class Mine {
     const pw = this.power, s = pw.stats, R = s.radius * this.k, blast = s.blast * this.k;
     this.arm -= dt; this.spin += dt * 2;
     if (this.arm > 0) return;
+    if (!this.child && pw.on.tick) pw.run('tick', dt, this);
     let triggered = false;
     g.grid.query(this.x, this.y, R, (e) => {
       const r = R + e.size;
@@ -959,6 +970,7 @@ const KINDS = {
         else { const a = rand(0, Math.PI * 2), r = rand(60, 260); x = p.x + Math.cos(a) * r; y = p.y + Math.sin(a) * r; }
         g.zones.push(new Strike(pw, x, y));
       }
+      pw.run('fire');
     },
   },
   chain: {

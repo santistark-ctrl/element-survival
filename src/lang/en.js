@@ -43,11 +43,59 @@ Poderes y elementos | Powers and elements
 Cada nivel te ofrece poderes nuevos, mejoras de poderes o estadísticas. Hay # elementos base y # subelementos. | Each level offers new powers, power upgrades or stats. There are # base elements and # sub-elements.
 Con dos o tres poderes a nivel # o más que combinen, se desbloquea una | Two or three matching powers at level # or higher unlock a
 sinergia | synergy
-: un poder evolucionado que no ocupa espacio. | : an evolved power that takes no slot.
+: un poder evolucionado que no ocupa espacio. Si todos llegan a nivel # (# en las de tres elementos), la sinergia mejora y gana algo nuevo. | : an evolved power that takes no slot. If they all reach level # (# for three-element ones), the synergy improves and gains something new.
 Cofres e ítems | Chests and items
 Los ítems solo salen de cofres (los sueltan élites y jefes). Hay # rarezas. | Items only come from chests (dropped by elites and bosses). There are # rarities.
 Un poder al máximo más el ítem correcto se transforma en su | A maxed power plus the right item turns into its
 definitivo | ultimate form
+Sinergia | Synergy
+Sinergia mejorada | Improved synergy
+mejora con | improves with
+Todos a Nv.# | All at Lv.#
+Remolinos de fuego | Fire whirls
+La tormenta suelta remolinos de fuego que salen girando y queman todo a su paso. | The storm throws off fire whirls that spiral outward and burn everything in their path.
+Charcos electrificados | Electrified puddles
+Los rayos dejan charcos electrificados que sacuden a los que los pisan. | The bolts leave electrified puddles that shock whoever steps on them.
+Bola de nieve | Snowball
+Cada bloque suelta una bola de nieve que rueda, crece y se lleva todo por delante. | Each block releases a snowball that rolls, grows and sweeps everything away.
+Sol negro | Black sun
+Después de la onda, un sol negro queda sobre el grupo más grande y dispara rayos dorados. | After the wave, a black sun hangs over the biggest group and fires golden rays.
+Reguero de lava | Lava trail
+Las rocas gotean lava y dejan un anillo de charcos que queman. | The rocks drip lava and leave a ring of burning puddles.
+Granizada | Hailstorm
+Dentro de la tormenta caen piedras de granizo que golpean fuerte. | Hard-hitting hailstones fall inside the storm.
+Surco helado | Frozen trail
+Cada lanza deja un camino de hielo que frena y lastima. | Each lance leaves a path of ice that slows and hurts.
+Sentencia | Sentence
+El haz marca a los que toca y, al apagarse, cae un rayo sobre cada uno. | The beam marks whoever it touches and, when it fades, lightning falls on each of them.
+Árbol caído | Fallen tree
+Un árbol en llamas cae sobre los enemigos y su tronco sigue ardiendo. | A burning tree falls on the enemies and its trunk keeps burning.
+Respira | It breathes
+La nube aspira a los que están cerca y después los cubre con una bocanada de veneno. | The cloud sucks in nearby enemies and then covers them with a gust of poison.
+Murciélagos de sangre | Blood bats
+Los enemigos que mueren sueltan un murciélago que muerde a otro y te trae su sangre. | Dying enemies release a bat that bites another one and brings you its blood.
+Cerca eléctrica | Electric fence
+Un arco eléctrico une cada cuchilla con la siguiente y golpea a los que lo cruzan. | An electric arc joins each blade to the next one and hits whoever crosses it.
+Manos de lodo | Mud hands
+Del pantano salen manos que agarran a los enemigos y no los dejan salir. | Hands rise from the swamp, grab enemies and won't let them go.
+Vapor hirviente | Scalding steam
+Donde la onda golpea sube una nube de vapor que sigue quemando. | Where the wave hits, a cloud of steam rises and keeps burning.
+Plumas de luz | Feathers of light
+El haz suelta plumas que vuelan solas hasta los enemigos. | The beam sheds feathers that fly to the enemies on their own.
+Disco de acreción | Accretion disk
+Tres esferas de energía giran alrededor del agujero y salen disparadas cuando se cierra. | Three energy spheres spin around the hole and shoot off when it closes.
+Cataclismo | Cataclysm
+Cada ocho lluvias de meteoros cae uno gigante, con rayos y un vendaval. | Every eight meteor showers a giant one falls, with lightning and a gale.
+Estatuas de sangre | Blood statues
+Los que mueren en el aura quedan como estatuas que estallan en astillas y te curan. | Those who die in the aura become statues that burst into shards and heal you.
+Lunas | Moons
+Cada planeta tiene dos lunas de metal que golpean a los que se acercan. | Each planet has two metal moons that hit whoever comes close.
+Anillos celestes | Celestial rings
+Anillos de energía recorren el haz y golpean también a los costados. | Energy rings run along the beam and also hit its sides.
+Campanadas | Tolling bell
+El abismo da campanadas que maldicen, cada una más fuerte que la anterior. | The abyss tolls and curses, each stroke stronger than the last.
+Escupen veneno | Venom spit
+Las flores escupen veneno a los enemigos que pasan cerca sin pisarlas. | The flowers spit venom at enemies that pass nearby without stepping on them.
 . Algunos ítems combinados dan sinergias extra. | . Some item combinations grant extra synergies.
 Hordas y jefes | Hordes and bosses
 Prestá atención a los de apoyo: el | Watch out for support enemies: the
@@ -1149,6 +1197,7 @@ export const PATTERNS = [
   [/^¡(.+) se enfurece!$/, (n) => `${n} is enraged!`],
   [/^Nuevos enemigos: (.+) y (.+)$/, (a, b) => `New enemies: ${a} and ${b}`],
   [/^¡Sinergia: (.+)!$/, (n) => `Synergy: ${n}!`],
+  [/^¡Sinergia mejorada: (.+)!$/, (n) => `Improved synergy: ${n}!`],
   [/^¡Evolución: (.+)!$/, (n) => `Evolution: ${n}!`],
   [/^Oleada de (.+)$/, (n) => `${n} wave`],
   [/^(.+) te espera en el pozo$/, (n) => `${n} awaits you in the well`],
