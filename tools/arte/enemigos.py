@@ -66,9 +66,6 @@ def puas(c, s, R, n, giro, largo, base=.2, y=0):
 
 
 # ─── Monstruos ───
-def gelatina(c, w, h, y, R, puntas=5, t=0, luz=0):
-    """Cuerpo de limo apoyado en y."""
-    c.p(R, B((-w, y - 1), (-w * .92, y - h * .5), (-w * .5, y - h * .94), (w * .1, y - h * 1.02), (w * .62, y - h * .84), (w * .95, y - h * .42), (w, y - 1), (w * .5, y + 1.4), (0, y + .4), (-w * .5, y + 1.4)), R=w * .8, luz=luz)
 
 # Los que tienen `filas` traen cuatro animaciones: f(c, s, t, m) con m = 'mover', 'ataque', 'golpe' o 'muerte'
 # y t = avance 0..1 dentro de esa animación.
@@ -273,14 +270,6 @@ def hongo(c, s, t, m):  # sombrero pesado, láminas a la vista, ojos que brillan
         u = (i - 3) / 4
         for k in range(12): a = TAU * k / 12 + az(k) * .5; d = (12 + 17 * u) * (.7 + .4 * az(k, 2)); c.p(V_, E(-7 + cos(a) * d, 6 + sin(a) * d * .6 - 8 * u, max(.8, (2.5 - 1.5 * u) * (.7 + .5 * az(k, 4)))), R=3, luz=.05, brilla=True, linea=u < .4)
 
-def cuadrupedo(t, x0, x1, y, pata, piso, zanc):
-    """Trote: devuelve (cadera, pie) de las 4 patas, primero las de atrás del plano."""
-    out = []
-    for x, f, at in ((x0, .55, 1), (x1, .05, 1), (x0 - 1, 0, 0), (x1 - 1, .5, 0)):
-        u = (t + f) % 1
-        q = (x + zanc * (1 - 4 * u), piso) if u < .5 else (x + zanc * (-1 + 4 * (u - .5)), piso - pata * .42 * sin(pi * (u - .5) * 2))
-        out.append(((x, y), q, at))
-    return out
 
 def fantasma(c, s, t, R, y=0, w=1., h=1.):
     n = 5; p = [(-s * w, y - s * .15), (-s * .8 * w, y - s * .95 * h), (0, y - s * 1.35 * h), (s * .84 * w, y - s * .95 * h), (s * 1.02 * w, y - s * .1), (s * .98 * w, y + s * .7)]
@@ -294,36 +283,6 @@ def gema(c, x, y, w, h, R, inc=0, brilla=False):
     q = lambda a, b: V(x, y) + rot((a * w, b * h), inc); t, b, l, r, m = q(0, -1), q(0, 1), q(-1, -.1), q(1, -.25), q(.15, 0)
     c.p(R, P(t, r, b, l), tono=2, brilla=brilla); c.p(R, P(t, m, l), tono=3, linea=False, brilla=brilla); c.p(R, P(t, r, m), tono=4, linea=False, brilla=brilla); c.p(R, P(l, m, b), tono=1, linea=False, brilla=brilla); c.l(R, [q(-.25, -.6), q(-.5, -.12)], 1, 4)
 def cuerno(c, a, b, d, r, R=HUESO): c.p(R, T(curva(a, b, d), r, .6), R=r, luz=.05)
-
-# ─── Volcán ───
-
-# ─── Glaciar ───
-
-# ─── Abismo ───
-@enemigo(68, 60, n=8, fps=10)
-def devorador(c, s, t):
-    R = rampa('7a2ab4'); k = onda(t); ab = 9 + 3.4 * k
-    for i in range(5): a = pi * .72 + i * .28; c.p(R, T([pol(s * .8, a), pol(s * 1.25, a + .14 * onda(t, i * .2)), pol(s * 1.62, a + .3 * onda(t, i * .2 + .1))], 3.4, .8), R=3)
-    c.p(R, E(0, 0, s), R=s, tex=.16)
-    c.p(R5('10021c 24063c 3c0c5e 6a1a8a 9a3ac0'), B((-7, 3), (4, 3 - ab * .75), (17, -1 - ab * .5), (21, 3), (17, 4 + ab * .7), (4, 5 + ab * .85)), R=6, tono=1); c.p(VIOL, E(4, 4, 4, 3.4), R=3, brilla=True, linea=False)
-    for i in range(5): u = i / 4; x = -1 + u * 17; c.p(DIENTE, P((x - 2.2, 3 - ab * .74 * (1 - .35 * u) - .5), (x + 2.2, 3 - ab * .74 * (1 - .35 * u) - .5), (x + .6, 3 - ab * .74 * (1 - .35 * u) + 5)), tono=3); c.p(DIENTE, P((x - 2.2, 5 + ab * .8 * (1 - .25 * u)), (x + 2.2, 5 + ab * .8 * (1 - .25 * u)), (x + .6, ab * .8 * (1 - .25 * u))), tono=2)
-    c.ojo(1, -13, 5.4, VIOL, (.7, .2), rasga=True); c.ojo(11, -13.4, 3, VIOL, (.7, .2)); c.ojo(-9, -8, 2.6, VIOL, (.7, .2))
-@enemigo(76, 80, n=8, fps=8)
-def vacuo(c, s, t):
-    R = R5('0a0424 24126a 4426a8 7a52e4 c8b0ff'); k = onda(t); y = 1.6 * k
-    A = [TAU * (t + i / 4) for i in range(4)]
-    for a in A:
-        if sin(a) < 0: gema(c, cos(a) * 29, y + sin(a) * 11, 4, 8, R, a * .2)
-    c.p(R, P((0, -31 + y), (15, -14 + y), (18, 6 + y), (3, 31 + y), (-14, 12 + y), (-17, -8 + y)), tono=2); c.p(R, P((0, -31 + y), (2, -12 + y), (-17, -8 + y)), tono=3, linea=False); c.p(R, P((0, -31 + y), (15, -14 + y), (2, -12 + y)), tono=4, linea=False); c.p(R, P((-14, 12 + y), (3, 31 + y), (4, 12 + y)), tono=1, linea=False); c.p(R, P((18, 6 + y), (3, 31 + y), (4, 12 + y)), tono=1, linea=False)
-    c.p(INK, E(2, 0 + y, 11.4)); c.p(VIOL, [E(2, y, 9.6), ('-', E(2, y, 7.2))], tono=2, brilla=True, linea=False)
-    for i in range(3): c.l(VIOL, [pol(1 + j * 1.3, TAU * (i / 3 - t) + j * .5, (2, y)) for j in range(6)], 1.4, 3, brilla=True)
-    c.p(BLANCO, E(2, y, 2.4), tono=4, brilla=True, linea=False)
-    for a in A:
-        if sin(a) >= 0: gema(c, cos(a) * 29, y + sin(a) * 11, 4, 8, R, a * .2, True)
-
-
-# ─── De apoyo (cualquier mapa) ───
-
 
 def generar(id, SIZES):
     d = E_[id]; filas = d['filas'] or dict(mover=(d['n'], d['fps'])); cu = []
