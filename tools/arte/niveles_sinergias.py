@@ -554,7 +554,7 @@ def engranaje(c, x, y, r, n, giro, R=ORO2):
 def guadana(c, l, a, R=ORO2):
     """Aguja del reloj con forma de guadaña."""
     q = lambda u, v: rot((u * l, v * l), a); c.p(R, T([q(-.16, 0), q(.5, .015), q(.92, 0)], 4.4, 3), R=3, luz=.05); c.p(ACER_, B(q(.86, .03), q(.98, -.02), q(.94, -.2), q(.74, -.36), q(.5, -.4), q(.7, -.27), q(.82, -.13)), R=6, luz=.08); c.p(ACER_, T([q(.93, -.18), q(.74, -.345), q(.52, -.395)], 1.6, .6), tono=4, linea=False, brilla=True)
-@poder(596, 580, n=8, fps=8, lum=.28)
+@poder(596, 580, n=7, fps=7, lum=.28)  # con 8 cuadros la tira pasa los 4096 px de ancho, tope de algunos celulares
 def fin_de_los_tiempos_2(c, t, r=240):  # la muerte espera en el centro del reloj
     vortice(c, r, R5('0a0418 220c44 4a2488 8458cc d0b0ff'), t, 3, 6, .2, 4); x, y, a, d = disco(c, r, 0); g = S_(a * 3 + np.log(d + .05) * 6 + TAU * t + 2.2); campo(c, TOXO, 3.2 - d * 1.9 + g, (g > .62) & (d > .26) & (d < .97), True)
     for q, rr, n, s in (((-150, 118), 50, 12, 1), ((158, 104), 42, 10, -1), ((140, -140), 46, 11, 1)): engranaje(c, *q, rr, n, s * TAU / n * t, R5('2c1408 6a3c14 a8742c d8ac58 f8e4a8'))
@@ -562,7 +562,7 @@ def fin_de_los_tiempos_2(c, t, r=240):  # la muerte espera en el centro del relo
     for i in range(12):
         b = TAU * i / 12 - pi / 2; p = pol(r * .858, b); n = 3 if i % 3 == 0 else 1
         for j in range(n): m = (j - (n - 1) / 2) * 7; q = lambda u, v: V(*p) + rot((u, v + m), b); c.p(INK, C(q(-8, 0), q(8, 0), 2.6), linea=False, tono=0); c.p(TOXO, C(q(-6.4, 0), q(6.4, 0), 1.4), linea=False, tono=4, brilla=True)
-    guadana(c, 182, TAU * t - pi / 2); guadana(c, 128, .7 + TAU / 12 * t)
+    guadana(c, 182, TAU * t - pi / 2); guadana(c, 128, .7 + .26 * sin(TAU * t))
     c.p(NOCHE, B((0, -64), (-30, -50), (-44, -14), (-40, 30), (-56, 58), (-18, 50), (0, 64), (18, 50), (56, 58), (40, 30), (44, -14), (30, -50)), R=20, tex=.16, luz=.04); c.p(INK, E(0, -6, 30, 36), tono=0, linea=False)
     craneo(c, 0, -8, 24, HUESO, VEN, .4 + .5 * onda(t))
     for i in range(8): u = (t + i / 8) % 1; p = pol(205 * (1 - u) + 62, i * 2.4 + u * 2); c.p(TOXO if i % 2 else VIOL, E(*p, 5 * (1 - u) + 1), R=3, luz=.1, brilla=True)
