@@ -320,7 +320,7 @@ Cuando vuelven se quedan girando un momento a tu alrededor. | When they return t
 Bloqueo | Block
 Las placas frenan los disparos enemigos y los devuelven. | The plates stop enemy shots and send them back.
 Embestida | Charge
-Cada # segundos las placas salen de golpe hacia afuera y pegan mucho más fuerte. | Every # seconds the plates burst outward and hit much harder.
+Cada # segundos las placas salen de golpe hacia afuera y barren todo lo que te rodea. | Every # seconds the plates burst outward and sweep everything around you.
 Arrastre | Drag
 Se lleva a los enemigos livianos, que dan vueltas adentro. | It sweeps up light enemies, which spin around inside.
 Se agranda | Growing storm
@@ -349,6 +349,103 @@ Cauce | Riverbed
 Donde pasó el chorro queda un río de lava que sigue quemando. | Where the jet passed, a lava river remains and keeps burning.
 Un anillo de asteroides gigantes que salen disparados, y otro más lejos que gira para el otro lado. | A ring of giant asteroids that shoot out, and another one farther away spinning the other way.
 La tierra se abre bajo docenas de enemigos y los pinchos que quedan clavados revientan. | The earth opens under dozens of enemies, and the spikes left standing burst.
+Espiral | Spiral
+Las cuchillas giran en espiral y barren todo alrededor tuyo. | The blades spiral outward and sweep everything around you.
+Remolinos | Whirlwinds
+Al terminar su vuelo, cada cuchilla deja un remolino que sigue cortando. | When its flight ends, each blade leaves a whirlwind that keeps cutting.
+Choque | Collision
+Los enemigos que salen volando se golpean contra los de atrás. | Enemies sent flying crash into the ones behind them.
+Viento a favor | Tailwind
+Después de cada ráfaga corrés más rápido un momento y el viento desvía los disparos. | After each gust you run faster for a moment and the wind deflects shots.
+Espanto | Fright
+Los enemigos que atraviesa salen corriendo asustados. | Enemies it passes through run away in fear.
+Posesión | Possession
+El espíritu se mete en un enemigo, que pelea de tu lado # segundos y después revienta. | The spirit enters an enemy, which fights on your side for # seconds and then bursts.
+Grito | Scream
+Cada # segundos el lamento estalla en un grito que empuja y aturde. | Every # seconds the wail bursts into a scream that pushes and stuns.
+Almas en pena | Lost souls
+Del borde del aura salen almas que persiguen a los enemigos. | Souls leave the edge of the aura and chase enemies.
+Refracción | Refraction
+Al tocar al primer enemigo el haz se abre en dos rayos de colores. | On touching the first enemy, the beam splits into two coloured rays.
+Pilares de luz | Pillars of light
+Mientras dura el haz caen pilares de luz sobre los enemigos cercanos. | While the beam lasts, pillars of light fall on nearby enemies.
+Satélites | Satellites
+Dos estrellas giran alrededor de cada orbe y golpean lo que rozan. | Two stars circle each orb and hit whatever they graze.
+Se divide | It splits
+Al terminar, el orbe se rompe en tres estrellas que buscan enemigos. | When it ends, the orb breaks into three stars that seek enemies.
+Marca de luz | Mark of light
+Los enemigos alcanzados quedan marcados y la marca estalla un segundo después. | Enemies hit are marked, and the mark explodes one second later.
+Lanzas de luz | Lances of light
+El fogonazo lanza ocho lanzas de luz que atraviesan todo. | The flash fires eight lances of light that pierce everything.
+Carga creciente | Growing charge
+La descarga pega más fuerte con cada salto. | The discharge hits harder with every jump.
+Red eléctrica | Power grid
+El camino de la descarga queda encendido y lastima a los que lo cruzan. | The path of the discharge stays lit and hurts those who cross it.
+Arco eléctrico | Electric arc
+Un arco de energía te une al núcleo y lastima a los que quedan en el medio. | An arc of energy links you to the core and hurts those caught in between.
+Pulso | Pulse
+Cada # segundos el núcleo suelta una onda de energía. | Every # seconds the core releases a wave of energy.
+Acechan | They stalk
+Las dagas giran en el aire hacia el enemigo más cercano. | The daggers turn in mid-air toward the nearest enemy.
+Doble de sombra | Shadow double
+Tu sombra aparece al lado tuyo y lanza más dagas hacia adelante. | Your shadow appears beside you and throws more daggers forward.
+Tentáculos | Tentacles
+Cada segundo salen tentáculos del abismo que golpean y aturden. | Every second, tentacles rise from the abyss that hit and stun.
+Devora | It devours
+El abismo se traga a los enemigos comunes que están por morir. | The abyss swallows common enemies that are about to die.
+Contagio | Contagion
+Si un maldito muere, la maldición pasa a los que tiene cerca. | If a cursed enemy dies, the curse passes to those near it.
+Guadaña | Scythe
+Un segundo después una guadaña espectral corta en el mismo lugar. | One second later, a spectral scythe slashes the same spot.
+Al cerrarse, el agujero colapsa y estalla. | When it closes, the hole collapses and explodes.
+Púlsar | Pulsar
+Dos chorros de energía giran alrededor del agujero. | Two jets of energy spin around the hole.
+Garras | Claws
+De la grieta salen garras que atrapan a los que pasan cerca. | Claws come out of the rift and grab those who pass nearby.
+Fisura | Fissure
+La grieta queda abierta un momento, atrae a los enemigos y se cierra de golpe. | The rift stays open for a moment, pulls enemies in and slams shut.
+Brotes | Sprouts
+Donde azota la liana crecen brotes espinosos. | Thorny sprouts grow where the vine lashes.
+Flor carnívora | Carnivorous flower
+Cada cuatro azotes crece una flor carnívora que muerde a los enemigos cercanos. | Every four lashes, a carnivorous flower grows and bites nearby enemies.
+Se extienden | They spread
+Al activarse, las raíces corren por el piso hasta otros dos enemigos. | When triggered, the roots run along the ground to two more enemies.
+Siembra | Sowing
+Cada trampa que se activa deja tres semillas que plantan trampas más chicas. | Each trap that triggers leaves three seeds that plant smaller traps.
+Nubecita | Little cloud
+Al reventar, cada espora deja una nubecita venenosa. | When it bursts, each spore leaves a small poisonous cloud.
+Brotan | They sprout
+Los envenenados que mueren sueltan dos esporas más. | Poisoned enemies that die release two more spores.
+A la deriva | Adrift
+La nube se mueve de a poco hacia los enemigos. | The cloud slowly drifts toward enemies.
+El veneno pasa de los que están en la nube a los que tienen al lado. | The poison passes from those in the cloud to the ones next to them.
+Rebotan | They bounce
+Cada dardo rebota hacia otro enemigo. | Each dart bounces to another enemy.
+Sobredosis | Overdose
+El cuarto dardo que recibe un enemigo lo hace reventar en veneno. | The fourth dart an enemy takes makes it burst into poison.
+Alma suelta | Loose soul
+Los enemigos que mueren sueltan un alma que persigue a otro. | Enemies that die release a soul that chases another one.
+Eco | Echo
+Un momento después las almas vuelven por el mismo camino y golpean de nuevo. | A moment later the souls return along the same path and hit again.
+Rebote | Rebound
+El haz rebota en la punta y sale hacia otro enemigo. | The beam rebounds at its tip and heads for another enemy.
+Contrahaz | Backbeam
+Un segundo haz sale hacia el otro lado y te cubre la espalda. | A second beam fires the other way and covers your back.
+Portales | Portals
+Al terminar su vuelo, las dagas cruzan un portal y salen al lado de otro enemigo. | When their flight ends, the daggers cross a portal and come out beside another enemy.
+Implosión | Implosion
+El primer enemigo que tocan queda en el centro de un agujero que chupa a los demás y estalla. | The first enemy they touch becomes the centre of a hole that sucks in the others and explodes.
+Púas al vuelo | Flying spines
+Cada barrido lanza cinco púas venenosas. | Each sweep fires five poisonous spines.
+Erizo | Hedgehog
+Si te lastiman, las espinas salen de golpe en todas direcciones. | If you get hurt, the thorns burst out in every direction.
+Una tormenta de cuchillas que giran en espiral y dejan remolinos por todos lados. | A storm of blades that spiral outward and leave whirlwinds everywhere.
+Un haz colosal que se abre en rayos de colores mientras caen pilares de luz. | A colossal beam that splits into coloured rays while pillars of light fall.
+Docenas de estrellas con satélites que persiguen a los enemigos y se dividen. | Dozens of stars with satellites that chase enemies and split.
+Dagas de sombra que llueven en todas direcciones, doblan en el aire y no perdonan a nadie. | Shadow daggers that rain in every direction, turn in mid-air and spare no one.
+Un abismo que atrae a todo el mapa, lo golpea con tentáculos y se traga lo que queda. | An abyss that pulls in the whole map, strikes it with tentacles and swallows what is left.
+Lianas gigantes que azotan en círculo completo y dejan brotes y flores carnívoras. | Giant vines that lash in a full circle and leave sprouts and carnivorous flowers.
+Esporas letales que dejan nubes de veneno y brotan de cada enemigo que cae. | Lethal spores that leave poison clouds and sprout from every enemy that falls.
 Elegí un ítem | Choose an item
 Además: +# de oro | Plus: +# gold
 Además: vida completa y +# de oro | Plus: full health and +# gold

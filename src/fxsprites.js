@@ -38,7 +38,7 @@ export function ringSprites(ctx, entry, x, y, r, { t = 0, rot = 0, k = 1, n = 0,
     const f = Math.floor(t * e.fps + i * 2.6) % e.frames;
     ctx.save();
     ctx.translate(x + Math.cos(a) * r, y + Math.sin(a) * r);
-    if (entry.forma === 'pie') { if (i % 2) ctx.scale(-1, 1); } else ctx.rotate(a);
+    if (entry.forma === 'pie') { if (i % 2) ctx.scale(-1, 1); } else { ctx.rotate(a); if (entry.derecho && Math.cos(a) < 0) ctx.scale(1, -1); }
     ASSETS.put(ctx, e, f, { k, glow });
     ctx.restore();
   }

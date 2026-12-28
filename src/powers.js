@@ -290,7 +290,7 @@ export class Projectile {
     ctx.save();
     ctx.translate(this.x, this.y);
     if (spr) {
-      putAimed(ctx, spr, ASSETS.frame(spr, this.spin / 12), ang, { k: s / this.power.def.base.size });
+      putAimed(ctx, spr, ASSETS.frame(spr, this.spin / 12), spr.derecho ? 0 : ang, { k: s / this.power.def.base.size }); // `derecho`: no gira con el rumbo
       ctx.restore();
       const o = this.moons, m = o && ASSETS.get('powers', o.spr); // lo que gira alrededor del proyectil
       if (m) o.at.forEach(([x, y], i) => { ctx.save(); ctx.translate(x, y); ASSETS.put(ctx, m, ASSETS.frame(m, this.spin / 12, i * 0.7), { k: o.k, glow: 0.4 }); ctx.restore(); });
@@ -398,7 +398,8 @@ export class Projectile {
     }
     ctx.restore();
   }
-  drawGlow(ctx) { drawGlow(ctx, this.x, this.y, this.size * 3.2, this.color, 0.55); }
+  // `lum` en el sprite: cuánta luz tira (los de colores claros usan menos, para que no queden blancos)
+  drawGlow(ctx) { drawGlow(ctx, this.x, this.y, this.size * 3.2, this.color, lookSprite(this.power)?.lum ?? 0.55); }
 }
 
 // ─── Zonas transitorias ────────────────────────────────────

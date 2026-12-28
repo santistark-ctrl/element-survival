@@ -160,10 +160,10 @@ export const POWERS = {
   escudo_metal: P({ id: 'escudo_metal', element: 'metal', name: 'Escudo de metal', kind: 'orbit',
     desc: 'Placas pesadas que orbitan lento y empujan con fuerza.',
     base: { damage: 41, count: 1, radius: 60, size: 18, rotSpeed: 1.6, hitCd: 0.6, knockback: 200 },
-    growth: { damage: 11 }, milestones: { 3: { count: 1 }, 5: { size: 4 }, 7: { count: 1 } },
+    growth: { damage: 8 }, milestones: { 3: { count: 1 }, 5: { size: 4 }, 7: { count: 1 } },
     traits: [
       { at: 3, id: 'bloquea', name: 'Bloqueo', desc: 'Las placas frenan los disparos enemigos y los devuelven.', dmg: 0.6 },
-      { at: 6, id: 'embiste', name: 'Embestida', desc: 'Cada 4 segundos las placas salen de golpe hacia afuera y pegan mucho más fuerte.', every: 4, time: 0.8, reach: 2.6, dmg: 2 },
+      { at: 6, id: 'embiste', name: 'Embestida', desc: 'Cada 4 segundos las placas salen de golpe hacia afuera y barren todo lo que te rodea.', every: 4, time: 0.8, reach: 2.6, dmg: 0.6 },
     ] }),
 
   // ═══════════ ARENA (sub tierra) ═══════════
