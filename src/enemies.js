@@ -505,7 +505,7 @@ export function updateEnemies(game, dt) {
           if (n++ < 10) game.particles.emit(o.x, o.y - o.size, 2, { colors: ['#69f07a', '#c8ffb8'], speed: 20, life: [0.4, 0.7], size: [2, 4], grav: -80, add: true });
         });
         e.healCd = n ? h.every : 0.5;
-        if (n) game.addRing(e.x, e.y, 20, h.r, '#69f07a', 0.45);
+        if (n) { game.addRing(e.x, e.y, 20, h.r, '#69f07a', 0.45); e.atkT = 0.45; } // levanta el bastón (solo visual)
       }
     }
     // bomba: se enciende cuando te alcanza y explota donde está
