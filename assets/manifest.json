@@ -90,7 +90,7 @@
     "lanza_glacial": {"file": "powers/lanza_glacial.png", "fw": 101, "fh": 28, "ax": 48, "ay": 14, "frames": 6, "fps": 12, "glow": true},
     "dagas_del_vacio": {"file": "powers/dagas_del_vacio.png", "fw": 46, "fh": 18, "ax": 24, "ay": 9, "frames": 4, "fps": 12, "glow": true},
     "sol_naciente": {"file": "powers/sol_naciente.png", "fw": 80, "fh": 80, "ax": 40, "ay": 40, "frames": 8, "fps": 10, "glow": true},
-    "huracan_de_cuchillas": {"file": "powers/huracan_de_cuchillas.png", "fw": 58, "fh": 58, "ax": 29, "ay": 29, "frames": 4, "fps": 20, "glow": true},
+    "huracan_de_cuchillas": {"file": "powers/huracan_de_cuchillas.png", "fw": 58, "fh": 58, "ax": 29, "ay": 29, "frames": 4, "fps": 20, "lum": 0.2, "glow": true},
     "constelacion": {"file": "powers/constelacion.png", "fw": 49, "fh": 32, "ax": 30, "ay": 16, "frames": 8, "fps": 10, "glow": true},
     "tormenta_de_dagas": {"file": "powers/tormenta_de_dagas.png", "fw": 57, "fh": 22, "ax": 30, "ay": 11, "frames": 4, "fps": 12, "glow": true},
     "cero_absoluto": {"file": "powers/cero_absoluto.png", "fw": 89, "fh": 48, "ax": 42, "ay": 24, "frames": 8, "fps": 12, "glow": true},

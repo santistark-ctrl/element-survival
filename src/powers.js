@@ -183,7 +183,7 @@ export class Projectile {
     this.color = pw.color;
     this.light = shade(pw.color, 0.5);
     this.visual = VISUAL[pw.def.element] || 'orb';
-    this.spin = rand(0, Math.PI * 2);
+    this.spin = rand(0, Math.PI * 2); this.age = 0;
     this.trail = [];
     this.emitT = 0;
     this.boomT = 0;
@@ -229,7 +229,7 @@ export class Projectile {
     this.trail.push(this.x, this.y);
     if (this.trail.length > 14) this.trail.splice(0, 2);
     this.x += this.vx * dt; this.y += this.vy * dt;
-    this.life -= dt; this.spin += dt * 12;
+    this.life -= dt; this.age += dt; this.spin += dt * 12;
     this.emitT -= dt;
     if (this.emitT <= 0 && g.particles.list.length < g.particles.max * 0.6) {
       this.emitT = 0.06;
@@ -398,8 +398,9 @@ export class Projectile {
     }
     ctx.restore();
   }
-  // `lum` en el sprite: cuánta luz tira (los de colores claros usan menos, para que no queden blancos)
-  drawGlow(ctx) { drawGlow(ctx, this.x, this.y, this.size * 3.2, this.color, lookSprite(this.power)?.lum ?? 0.55); }
+  // `lum` en el sprite: cuánta luz tira (los de colores claros usan menos, para que no queden blancos).
+  // Al nacer tira menos: cuando salen varios juntos del mismo punto, las luces se suman.
+  drawGlow(ctx) { drawGlow(ctx, this.x, this.y, this.size * 3.2, this.color, (lookSprite(this.power)?.lum ?? 0.55) * Math.min(1, 0.15 + this.age * 4)); }
 }
 
 // ─── Zonas transitorias ────────────────────────────────────
@@ -431,11 +432,12 @@ export class Strike {
       }
     });
     const el = pw.def.element, color = this.color, x = this.x, y = this.y, r = this.r, style = this.style;
-    g.addRing(x, y, r * 0.3, r * 1.25, color, 0.35);
-    g.particles.emitElement(x, y, el, this.child ? 7 : 14, { speed: 180, jitter: r * 0.3 });
     const spr = (this.spr && ASSETS.get('powers', this.spr)) || lookSprite(pw, '_golpe');
-    if (spr && oneShot(g, spr, x, y, { k: spr.r ? r / spr.r : r / pw.def.base.radius, glow: pw.look > 1 ? 0.15 : 0.35 })) {
-      const big = pw.look > 1 ? 0.5 : 1; // los aspectos de nivel 3 y 6 ya brillan solos
+    const rico = pw.look > 1 || pw.def.evolved; // estos dibujos ya traen su onda y su luz
+    if (!spr || !(rico || this.child)) g.addRing(x, y, r * 0.3, r * 1.25, color, 0.35);
+    g.particles.emitElement(x, y, el, this.child ? 7 : 14, { speed: 180, jitter: r * 0.3 });
+    if (spr && oneShot(g, spr, x, y, { k: spr.r ? r / spr.r : r / pw.def.base.radius, glow: rico ? 0.15 : 0.35 })) {
+      const big = rico ? 0.5 : 1;
       if (style === 'column') g.addEffect({ dur: 0.28, additive: true, draw(ctx, k) { drawGlow(ctx, x, y, r * 1.6, color, 0.8 * big * (1 - k)); } });
       else g.addEffect({ dur: 0.25, additive: true, draw(ctx, k) { drawGlow(ctx, x, y, r * 1.8, color, 0.6 * big * (1 - k)); } });
     } else if (style === 'column') {

@@ -128,7 +128,7 @@ def sol_naciente(c, t, s=18):
     c.p(LUZ_, E(0, 0, 18), R=18, luz=.05, brilla=True); c.p(FUE, [E(0, 0, 14.4), ('-', E(0, 0, 12.8))], tono=2, linea=False, brilla=True)
     for x in (-3, 7): c.p(FUE, E(x, -2, 2, 3.4), tono=1, linea=False)
     c.l(FUE, curva((-4, 5), (2, 10), (9, 4.6)), 2, 1)
-@poder(68, 68, n=4, fps=20)
+@poder(68, 68, n=4, fps=20, lum=.2)
 def huracan_de_cuchillas(c, t, s=9):
     a = -TAU / 3 * t
     for i in range(3): b = a + TAU * i / 3; c.p(AIR, T([pol(26, b + .3 + j * .13) for j in range(8)], 2, .6), tono=3, linea=False, brilla=True); c.p(MET, B(pol(4, b - .7), pol(17, b - .5), pol(25, b + .25), pol(15, b + .2), pol(6, b + .7)), R=4, luz=.15)
