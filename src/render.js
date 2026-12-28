@@ -700,6 +700,7 @@ function enemyPose(e, asset, t) {
   const A = asset.anims;
   if (A && A.golpe && e.air) return [A.golpe.row, 0];
   if (A && A.ataque && e.fuseT > 0) return [A.ataque.row, Math.min(A.ataque.frames - 1, Math.floor((1 - e.fuseT / e.def.fuse.delay) * A.ataque.frames))]; // se infla hasta explotar
+  if (A && A.carga && e.castPose && !(e.dashT > 0)) return [A.carga.row, ASSETS.animFrame(A.carga, t)]; // el jefe prepara su ataque
   if (A && A.ataque && (e.atkT > 0 || e.dashT > 0)) return [A.ataque.row, e.dashT > 0 ? 1 + (Math.floor(t * 8) % 2) : ASSETS.animFrame(A.ataque, 0.45 - e.atkT)];
   if (A && A.golpe && t - e.hurtAt < HURT_POSE) return [A.golpe.row, ASSETS.animFrame(A.golpe, t - e.hurtAt)];
   const an = ASSETS.anim(asset, 'mover');

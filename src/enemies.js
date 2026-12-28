@@ -105,7 +105,7 @@ export function damageEnemy(game, e, dmg, element, source = null, silent = false
   e.hp -= dmg;
   e.flash = 0.1;
   if (ELEMENTS[element]) e.flashColor = ELEMENTS[element].color;
-  if (!silent && game.time - e.hurtAt > 0.5) e.hurtAt = game.time; // con daño continuo no se queda clavado en la pose
+  if (!silent && game.time - e.hurtAt > (e.boss ? 1.8 : 0.5)) e.hurtAt = game.time; // con daño continuo no se queda clavado en la pose
   if (source) game.damageByPower[source] = (game.damageByPower[source] || 0) + dmg;
   if (game.settings.damageNumbers && (crit || ((!silent || Math.random() < 0.2) && (e.boss || e.elite || Math.random() < 0.5)))) {
     const col = crit ? '#ffeb3b' : (ELEMENTS[element] || {}).color || '#fff';
@@ -162,7 +162,7 @@ export function killEnemy(game, e) {
   const flip = p.x < e.x ? -1 : 1;
   const big = e.boss || e.elite, tint = e.flashColor;
   const die = spr && spr.anims && spr.anims.muerte, z = e.air ? e.air.z : 0;
-  if (die) game.addEffect({ dur: die.frames / die.fps, low: true, draw(ctx, k) {
+  if (die) game.addEffect({ dur: die.frames / die.fps, low: !e.boss, draw(ctx, k) {
     const f = Math.min(die.frames - 1, Math.floor(k * die.frames));
     ctx.save(); ctx.translate(x, y - z * (1 - k)); ctx.scale(flip, 1);
     ctx.globalAlpha = Math.min(1, (1 - k) * 4);

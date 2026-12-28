@@ -1,9 +1,12 @@
 """Los 9 jefes: animación de movimiento (8 cuadros) y de ataque (4). a = fuerza del ataque 0..1."""
 from enemigos import *
+from enemigos import generar as de_enemigos
 
 J_ = {}
-def jefe(w, h, fps=8):
-    def deco(f): J_[f.__name__] = dict(f=f, w=w, h=h, fps=fps); return f
+# carga: se repite mientras prepara el ataque; ataque: el golpe y la vuelta
+FILAS_J = dict(mover=(8, 8), carga=(4, 9), ataque=(4, 9), golpe=(2, 10), muerte=(12, 10))
+def jefe(w, h, fps=8, filas=None, dy=0):
+    def deco(f): J_[f.__name__] = dict(f=f, w=w, h=h, fps=fps, filas=filas, dy=dy); return f
     return deco
 ORO = R5('6a3408 b8740e f0b428 ffe07a fffbe0')
 AZUL_O = rampa('34507e')
@@ -14,63 +17,6 @@ def corona(c, x, y, w, h, R=ORO, joya=ROJO, i=0):
     c.p(R, P(q(-1, 0), q(-1.16, -.8), q(-.56, -.42), q(-.3, -1.1), q(0, -.5), q(.3, -1.1), q(.56, -.42), q(1.16, -.8), q(1, 0), q(0, .16)), R=4, luz=.1)
     for a, b in ((-1.16, -.8), (-.3, -1.1), (.3, -1.1), (1.16, -.8)): c.p(R, E(*q(a, b - .06), w * .09), tono=4)
     c.p(joya, E(*q(0, -.2), w * .13), R=3, luz=.2, brilla=True)
-
-
-@jefe(210, 200)
-def titan_roca(c, s, t, a):
-    k = onda(t); R = rampa('8a96a0'); D = rampa('66707e'); M = rampa('6cae38'); y = 8 - abs(k) * 3 - a * 3; br = 26 * a
-    def brazo(l, u):
-        roca(c, l * 56 + 2, -26 + y - br * .5, 21, 20, R, 2 + l, n=9); roca(c, l * 66 + 2, 4 + y - br * 1.4, 15, 17, D, 4 + l)
-        m = V(l * 66 + 6 + u * 9, 34 + y - max(0, u) * 8 - br * 2.9); roca(c, *m, 23, 21, R, 5 + l, n=9)
-        for j in range(3): c.l(R, [m + V(-9 + j * 9, 6), m + V(-10 + j * 10, 17)], 2, 0, dentro=R)
-        for q in ((-10, -16, -.3), (0, -20, 0), (11, -15, .35)): gema(c, l * 56 + 2 + q[0], -34 + y - br * .5 + q[1] * .7, 5, 12, AMBAR, q[2], True)
-    brazo(-1, -k)
-    for l, u in ((-1, k), (1, -k)): roca(c, l * 24, 40 + y * .4, 17, 15, D, l); roca(c, l * 25 + u * 7, 62 - max(0, u) * 8, 22, 14, R, l + 2, n=9)
-    # pinito que creció en la espalda
-    for i in range(3): c.p(M, P((-34 - 10 + i * 2.4, -44 + y - i * 9), (-34 + k, -62 + y - i * 9), (-34 + 10 - i * 2.4, -44 + y - i * 9)), R=5, tex=.2)
-    roca(c, 0, 8 + y, 52, 40, R, 1, tex=.24, n=11)
-    for q in ([(-38, -6), (-26, 6), (-30, 22), (-20, 34)], [(-26, 6), (-14, 0)], [(38, 14), (28, 24), (32, 38)], [(30, -14), (36, -2)]): c.l(R, [(x, b + y) for x, b in q], 2, 0, dentro=R)
-    o = V(9, 12 + y); c.p(INK, P(*[pol(18, i * pi / 3, o) for i in range(6)])); c.p(AMBAR, P(*[pol(14 + k + a * 3, i * pi / 3, o) for i in range(6)]), R=10, luz=.1 + a * .3, brilla=True)
-    c.p(LAVA, P(*[pol(6 + a * 4, i * pi / 3 + .5, o) for i in range(6)]), tono=4, linea=False, brilla=True)
-    for g_ in (.3, 1.5, 2.6, 3.7, 5.2): c.l(AMBAR, [pol(18, g_, o), pol(27, g_ + .15, o), pol(34, g_ - .1, o), pol(40, g_ + .05, o)], 2, 2, brilla=True, dentro=R)
-    h = -36 + y; roca(c, 12, h, 29, 21, R, 3, n=9); roca(c, 14, h + 15 + a * 4, 22, 9, D, 6); c.p(INK, B((-7, h), (12, h - 7), (34, h - 1), (12, h + 8)))
-    for x in (7, 24): c.p(AMBAR, P((x - 6, h - 4 + (3 if x > 10 else -1)), (x + 6, h - 4 + (-1 if x > 10 else 3)), (x + 4, h + 4), (x - 4, h + 4)), tono=3 + (a > .5), brilla=True)
-    colmillos(c, 14, h + 13 + a * 2, 15, 4, -7, rampa('b8bcb8')); c.p(M, B((-14, h - 10), (2, h - 22), (24, h - 21), (38, h - 9), (24, h - 13), (16, h - 7), (8, h - 14), (-2, h - 5)), R=4, tex=.25)
-    c.p(M, B((-50, -6 + y), (-40, -20 + y), (-24, -24 + y), (-28, -12 + y), (-38, -2 + y)), R=5, tex=.25, dentro=R); brazo(1, k)
-
-
-@jefe(270, 190, fps=10)
-def reina_murcielago(c, s, t, a):
-    f = lerp(onda(t), .95, a); R, M, V_ = rampa('6a4450'), rampa('b03058'), rampa('d8b8a8'); y = 6 - f * 7
-    for l in (-1, 1): ala(c, R, M, l * 14, y - 10, 78, f, l, 5)
-    for l in (-1, 1): c.p(R, [C((l * 9, y + 38), (l * 11, y + 50), 6, 4)], R=5); [c.p(DIENTE, P((l * 11 + j * 5 - 2, y + 51), (l * 11 + j * 5 + 2, y + 51), (l * 11 + j * 6, y + 60)), tono=3) for j in (-1, 0, 1)]
-    c.p(R, B((-25, y - 6), (-14, y - 20), (14, y - 20), (25, y - 6), (22, y + 24), (10, y + 44), (-10, y + 44), (-22, y + 24)), R=18, tex=.3); c.p(V_, B((-10, y + 2), (4, y - 4), (17, y + 2), (14, y + 24), (4, y + 36), (-8, y + 24)), R=12, tex=.2, linea=False)
-    for i in range(9): u = -1 + i / 4; c.p(V_, P((u * 27 - 6, y - 6 + abs(u) * -5), (u * 27 + 6, y - 6 + abs(u) * -5), (u * 32, y + 8 - abs(u) * 8)), R=4, tex=.3)
-    c.p(ORO, P((4, y + 2), (10, y + 9), (4, y + 18), (-2, y + 9)), R=4); c.p(ROJO, E(4, y + 9, 3.6), R=3, luz=.2, brilla=True)
-    h = y - 24
-    for l in (-1, 1): c.p(R, B((l * 9 + 2, h - 10), (l * 17 + 2, h - 40), (l * 33 + 2, h - 46), (l * 28 + 2, h - 6)), R=7, tex=.2); c.p(M, B((l * 15 + 2, h - 14), (l * 20 + 2, h - 34), (l * 29 + 2, h - 40), (l * 25 + 2, h - 12)), R=5, linea=False)
-    c.p(R, B((-24, h - 4), (-14, h - 20), (4, h - 24), (20, h - 20), (29, h - 4), (22, h + 11), (4, h + 19), (-17, h + 11)), R=15, tex=.22, luz=.08); c.p(V_, B((-10, h + 6), (4, h - 2), (18, h + 6), (4, h + 17)), R=8, linea=False); c.p(INK, P((0, h - 1), (9, h - 1), (4.5, h + 3)))
-    for x, l in ((-8, 1), (16, -1)): c.p(INK, E(x, h - 6, 9, 7.5, l * .3)); c.p(ROJO, E(x + 1, h - 5.6, 6, 5, l * .3), R=6, luz=.3 + a * .3, brilla=True); c.d(x + 1, h - 9, INK[0], 2, 7); c.l(INK, [(x - 9 * l, h - 13), (x + 8 * l, h - 9)], 3)
-    g = 4 + a * 8; c.p(R5('2a0614 5a0f24 8a1a34 b83048 d85060'), B((-6, h + 7), (4, h + 5.6), (15, h + 7), (11, h + 9 + g), (4, h + 11 + g), (-2, h + 9 + g)), R=4); 
-    for x in (-3, 12): c.p(DIENTE, P((x - 3, h + 6), (x + 3, h + 6), (x, h + 18)), tono=3)
-    corona(c, 3, h - 19, 17, 19)
-
-
-@jefe(230, 230)
-def ojo_ancestral(c, s, t, a):
-    R, B_ = rampa('b8265e'), R5('6a3040 b88a90 f0dcd4 fff6ee ffffff')
-    for i in range(10):
-        g_ = TAU * i / 10 + .3; n = V(-sin(g_), cos(g_)); o = 7 * onda(t, i * .17); p2 = pol(s * (1.52 + .12 * (i % 2)) + a * 6, g_) - n * o
-        c.p(R, T(curva(pol(s * .85, g_), pol(s * 1.25, g_) + n * o * 1.4, p2), 7, 3.6), R=6, tex=.12); c.p(B_, E(*p2, 7.4), R=7); lo = V(cos(g_) * .3 + .5, sin(g_) * .5); c.p(AMBAR if i % 2 else VIOL, E(*(p2 + lo * 4), 4.2), R=4, brilla=True); c.p(INK, E(*(p2 + lo * 5), 1.2, 2.8), tono=0, linea=False)
-    c.p(B_, E(0, 0, s), R=s * .9, tex=.05)
-    for i in range(13): g_ = 1.3 + i * .37; c.l(ROJO, [pol(s * .99, g_), pol(s * .82, g_ + .08), pol(s * .7, g_ - .07), pol(s * .58, g_ + .05)], 2, 2, dentro=B_)
-    m = V(12 + 4 * onda(t) * (1 - a), 3 * onda(t, .25) * (1 - a)); c.p(rampa('8a1048'), E(*m, 33), R=20); c.p(R5('5a0a3a b81a5a ff3a7a ff9a8a ffe8b0'), E(*m, 29), R=24, luz=a * .3, brilla=True)
-    for i in range(22): g_ = TAU * i / 22; c.l(LAVA, [pol(13, g_, m), pol(23 + 4 * (i % 2), g_ + .05, m)], 1.6, 3 if i % 2 else 2, brilla=True)
-    c.p(INK, E(*m, 7 + a * 7, 19)); c.p(LAVA, E(*m, 2 + a * 6, 12), tono=3 + (a > .5), brilla=True, linea=False); c.p(BLANCO, E(m[0] - 13, m[1] - 14, 6, 4.4, -.6), tono=4, linea=False)
-    ce = 1 - a * .5; q = lambda x, yy: (x * s, yy * s)
-    c.p(R, B(q(-1.04, -.02), q(-.86, -.66), q(-.4, -1.03), q(.3, -1.06), q(.86, -.7), q(1.05, -.02), q(.7, -.3 * ce - .2), q(.1, -.5 * ce - .14), q(-.6, -.38 * ce - .14)), R=13, tex=.22)
-    c.p(R, B(q(-1.04, .06), q(-.6, .5), q(.1, .68), q(.7, .5), q(1.05, .06), q(.84, .7), q(.2, 1.06), q(-.5, .98), q(-.92, .58)), R=12, tex=.22, luz=-.05)
-    for i in range(7): x = -.72 + i * .24; b = -.62 - .32 * (1 - (x * 1.05) ** 2) ** .5; c.p(ORO, P(q(x - .055, b + .06), q(x, b - .08), q(x + .055, b + .06), q(x, b + .15)), R=3, brilla=True, luz=a * .3)
 
 
 @jefe(250, 260)
@@ -220,6 +166,7 @@ def avatar_ruina(c, s, t, a):
 ATAQUE = (.45, 1, 1, .5)
 def generar(id, SIZES):
     d = J_[id]; f1, f2 = [], []
+    if d['filas']: return de_enemigos(id, SIZES, J_)
     def uno(t, a):
         c = Lienzo(d['w'] + 120, d['h'] + 120); c.dith = .1; d['f'](c, SIZES[id], t, a); return c.contorno()
     f1 = [uno(i / 8, 0) for i in range(8)]; f2 = [uno(i / 8, a) for i, a in enumerate(ATAQUE)]

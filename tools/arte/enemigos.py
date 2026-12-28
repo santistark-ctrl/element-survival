@@ -284,8 +284,8 @@ def gema(c, x, y, w, h, R, inc=0, brilla=False):
     c.p(R, P(t, r, b, l), tono=2, brilla=brilla); c.p(R, P(t, m, l), tono=3, linea=False, brilla=brilla); c.p(R, P(t, r, m), tono=4, linea=False, brilla=brilla); c.p(R, P(l, m, b), tono=1, linea=False, brilla=brilla); c.l(R, [q(-.25, -.6), q(-.5, -.12)], 1, 4)
 def cuerno(c, a, b, d, r, R=HUESO): c.p(R, T(curva(a, b, d), r, .6), R=r, luz=.05)
 
-def generar(id, SIZES):
-    d = E_[id]; filas = d['filas'] or dict(mover=(d['n'], d['fps'])); cu = []
+def generar(id, SIZES, de=None):
+    d = (de or E_)[id]; filas = d['filas'] or dict(mover=(d['n'], d['fps'])); cu = []
     for m, (n, _) in filas.items():
         cu.append([])
         for i in range(n):
@@ -293,4 +293,4 @@ def generar(id, SIZES):
     w, h = recortar(cu); m = dict(fw=w, fh=h, scale=round(h / (SIZES[id] * 2.4), 4))
     if not d['filas']: return cu, dict(m, frames=d['n'], fps=d['fps'])
     alto = max(h / 2 - np.nonzero(c.im[..., 3].any(1))[0][0] for c in cu[0])  # del centro a la punta al moverse: ahí van la barra y el nombre
-    return cu, dict(m, alto=int(alto), anims={k: dict(row=j, frames=n, fps=f, loop=k == 'mover') for j, (k, (n, f)) in enumerate(filas.items())})
+    return cu, dict(m, alto=int(alto), anims={k: dict(row=j, frames=n, fps=f, loop=k in ('mover', 'carga')) for j, (k, (n, f)) in enumerate(filas.items())})
