@@ -251,3 +251,31 @@ Falta medir aparte cuánto ayudan los altares, y repetir Cripta, Volcán y Glaci
 ```bash
 node tools/simulador/medir.mjs salida.jsonl mapas=pradera clases=fuego,luz perfiles=bueno,nuevo semillas=2
 ```
+
+## Características por nivel (muestra: bola de fuego, cadena de rayos y tornado)
+
+Cada poder gana algo propio en el nivel 3 y en el 6. Para que no quede más fuerte que los demás, eso reemplaza parte de los números que daba subir de nivel:
+
+| Poder | Nivel 3 | Nivel 6 | Qué se sacó |
+|---|---|---|---|
+| Bola de fuego | Explota al pegar: 50% del daño alrededor | Suelo en llamas por 2,5 s, hasta 4 a la vez | Una de las dos bolas extra (la que queda llega en el nivel 8) y la perforación |
+| Cadena de rayos | Descarga del 15% en el último golpeado | El rayo se divide en dos | Dos saltos, y 6 de daño por nivel en vez de 6,5 |
+| Tornado | Levanta y tira a 2 enemigos por segundo | Se parte en dos tornados chicos por 2 s | Los tornados extra llegan un nivel más tarde y duran medio segundo menos |
+
+Puntaje (el mismo de arriba) de cada poder solo, antes → después:
+
+| Poder | Nivel 3 | Nivel 5 | Nivel 6 | Nivel 7 | Nivel 8 | Evolución |
+|---|---:|---:|---:|---:|---:|---:|
+| Bola de fuego | 95 → 98 | 146 → 160 | 165 → 205 | 284 → 234 | 477 → 474 | 1660 → 1715 |
+| Cadena de rayos | 146 → 158 | 215 → 252 | 311 → 304 | 337 → 345 | 440 → 437 | 1254 → 1245 |
+| Tornado | 148 → 166 | 299 → 302 | 331 → 351 | 429 → 438 | 461 → 515 | 1358 → 1330 |
+
+Son 3 repeticiones por caso: una diferencia de menos del 10% puede ser azar. Los jefes y los élites no se levantan por el aire.
+
+En partidas enteras la dificultad quedó igual (Pradera, Normal, sin mejoras permanentes): el jugador bueno ganó 9 de 12 antes y 9 de 12 después, y el nuevo 1 de 6 en los dos casos.
+
+```bash
+node tools/simulador/poder.mjs bola_fuego,tornado niveles=3,6,8 semillas=3
+```
+
+Con `cambio=traits.0.dmg:0.3` se prueba otro número sin tocar los datos, y con `items=polvora:1` se mide con ítems.
