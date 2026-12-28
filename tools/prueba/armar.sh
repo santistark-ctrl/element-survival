@@ -1,16 +1,45 @@
 #!/bin/sh
-# Arma dist/prueba/: el juego como está ahora más el botón "Probar los poderes" (tools/prueba/muestra.js).
+# Arma el link de prueba en dist/prueba/ (o en la carpeta que se le pase): el juego como está ahora
+# más el botón "Probar los poderes" (tools/prueba/muestra.js).
+# El visor del link admite hasta 512 archivos, así que los dibujos que el juego pide poder por poder
+# (`lazy` en el manifest) van juntos en un .json por poder.
 set -e
 cd "$(dirname "$0")/../.."
-mkdir -p dist/prueba
-tar -cf - --exclude='*.md' styles.css src assets | tar -xf - -C dist/prueba
-cp tools/prueba/muestra.js dist/prueba/
-python3 - <<'PY'
-import json
-s = open('index.html', encoding='utf-8').read()
-v = json.load(open('package.json', encoding='utf-8'))['version']
+python3 - "${1:-dist/prueba}" <<'PY'
+import base64, json, os, shutil, sys
+D = sys.argv[1]
+leer = lambda p: open(p, encoding='utf-8').read()
+def guardar(p, s):
+    with open(p, 'w', encoding='utf-8') as f: f.write(s)
+
+juntos = {}
+for cat in json.loads(leer('assets/manifest.json')).values():
+    for e in cat.values():
+        if e.get('lazy'):
+            with open('assets/' + e['file'], 'rb') as f:
+                juntos.setdefault(e['lazy'], {})[e['file']] = 'data:image/png;base64,' + base64.b64encode(f.read()).decode()
+sueltos = {os.path.basename(a) for g in juntos.values() for a in g}
+for d in ('src', 'assets'):
+    shutil.copytree(d, f'{D}/{d}', dirs_exist_ok=True, ignore=lambda _, l: [a for a in l if a.endswith('.md') or a in sueltos])
+for a in ('styles.css', 'tools/prueba/muestra.js'): shutil.copy(a, D)
+for g, d in juntos.items(): guardar(f'{D}/assets/powers/{g}.json', json.dumps(d, indent=0))
+
+s = leer('src/assets.js')
+a = "loadImage('assets/' + def.file)"
+assert s.count(a) == 1, 'cambió la carga de dibujos en src/assets.js: revisar tools/prueba/armar.sh'
+s = s.replace(a, "loadImage(def.lazy ? (await junto(def.lazy))[def.file] : 'assets/' + def.file)")
+s += '''
+// Solo en el link de prueba: los dibujos de cada poder vienen juntos en un archivo.
+const JUNTOS = {};
+const junto = (g) => JUNTOS[g] || (JUNTOS[g] = fetch(`assets/powers/${g}.json`).then((r) => r.json()).catch(() => ({})));
+'''
+guardar(f'{D}/src/assets.js', s)
+
+s = leer('index.html')
+v = json.loads(leer('package.json'))['version']
 desc = f'Element Survival, un juego de supervivencia en 2D para el navegador, en español e inglés. Elegís una clase de elemento, te movés, los ataques salen solos y vas subiendo de nivel y juntando cartas mientras llegan oleadas de enemigos y jefes. Pixel art con fondo oscuro. Se juega con teclado o tocando la pantalla. Es del estilo de Vampire Survivors y Magic Survival. Versión {v} de prueba.'
 s = s.replace('<title>Element Survival</title>', f'<title>Element Survival {v} (prueba)</title>\n  <meta name="claude:search" content="{desc}" />')
 s = s.replace('</body>', '  <script type="module" src="muestra.js"></script>\n</body>')
-open('dist/prueba/index.html', 'w', encoding='utf-8').write(s)
+guardar(f'{D}/index.html', s)
+print(D, sum(len(f) for _, _, f in os.walk(D)), 'archivos')
 PY

@@ -130,7 +130,7 @@ Para retocar un sprite, editá su función en `tools/arte/` y regeneralo con `py
 
 ## Campo de pruebas
 
-`sh tools/prueba/armar.sh` arma `dist/prueba/`: el juego como está ahora más un botón "Probar los poderes", para ver los 51 poderes en cada nivel, y su evolución, sin jugar una partida entera. Ese botón no está en el juego.
+`sh tools/prueba/armar.sh` arma `dist/prueba/`: el juego como está ahora más un botón "Probar los poderes", para ver los 51 poderes en cada nivel, y su evolución, sin jugar una partida entera. Ese botón no está en el juego. Los dibujos por nivel van juntos en un `.json` por poder, porque el visor donde se sube admite hasta 512 archivos.
 
 ## Publicar (web, Steam, Play Store)
 
