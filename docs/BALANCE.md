@@ -370,12 +370,16 @@ Por qué 6 y 5: en 36 partidas simuladas de hasta 15 minutos, el jugador bueno a
 
 ### Partidas enteras
 
-La dificultad quedó igual. Pradera, Normal, sin mejoras permanentes, las seis clases con 3 semillas cada una (18 partidas por caso):
+Pradera, Normal, sin mejoras permanentes. Las mismas 36 partidas en las tres versiones, las seis clases con 3 semillas cada una (18 por jugador):
 
-| Jugador | Ganó en la 0.6.0 | Ganó en la 0.7.0 |
-|---|---:|---:|
-| bueno | 10 | 12 |
-| nuevo | 7 | 6 |
+| Jugador | Ganó en la 0.6.0 | En la 0.7.0, antes de que mejoren las sinergias | En la 0.7.0 completa |
+|---|---:|---:|---:|
+| bueno | 14 | 18 | 18 |
+| nuevo | 7 | 7 | 7 |
+
+Las sinergias que mejoran no cambiaron ningún resultado: 19 de las 36 partidas tuvieron alguna y ganan y pierden las mismas que antes. Cada una hace en promedio el 9% del daño de la partida con el jugador bueno y el 17% con el nuevo, así que mejorarla suma poco al total.
+
+Contra la 0.6.0, al jugador nuevo le va igual y al bueno, un poco mejor. Otras 18 partidas por jugador, con otras semillas y antes de que mejoraran las sinergias, dieron lo mismo: el bueno pasó de 10 a 12 y el nuevo, de 7 a 6. Los jefes tardan en caer casi lo mismo (entre 18% menos y 7% más con el bueno).
 
 En los primeros 12 minutos, el jugador nuevo perdió 9 de 36 partidas en la 0.6.0 y 5 de 36 en la 0.7.0.
 
@@ -385,6 +389,8 @@ Falta repetir los otros mapas y las dificultades altas con estos números.
 
 Con 350 enemigos y seis poderes al nivel 8 a la vez, la lógica tarda 0,6 ms por cuadro (antes 0,45) y dibujar cuesta entre 18% y 30% más, medido sin placa de video. En los dos escalones más livianos de la calidad automática no se repite la capa de brillo: ahí se hacen tantos dibujos por cuadro como en la 0.6.0 y dibujar tarda un 12% más.
 
+Con 350 enemigos y seis sinergias mejoradas a la vez, dibujar cuesta entre lo mismo y un 20% más que con las seis sin mejorar.
+
 ### Cómo medirlo
 
 ```bash
@@ -392,3 +398,5 @@ node tools/simulador/poder.mjs bola_fuego,tornado niveles=3,6,8 semillas=3
 ```
 
 Con `cambio=traits.0.dmg:0.3` se prueba otro número sin tocar los datos, y con `items=polvora:1` se mide con ítems. Con `JUEGO=/ruta/a/otra/copia/` se mide otra versión.
+
+Cada partida y cada medición corre en su propio proceso: la misma semilla da siempre lo mismo, y dos versiones se pueden comparar partida por partida. Hasta la 0.7.0 varias compartían proceso y arrancaban con restos de la anterior, así que las tablas de más arriba sirven como promedio, no de a pares.
