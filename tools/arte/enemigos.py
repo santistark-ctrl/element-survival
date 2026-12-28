@@ -26,6 +26,30 @@ def boca(c, x, y, a, h, dientes=0, R=R5('2a0614 5a0f24 8a1a34 b83048 d85060')):
     c.p(R, E(x, y, a, h), R=3, tono=1)
     if dientes: colmillos(c, x, y - h * .75, a * .8, dientes, h * .9)
 def enojo(c, x, y, r, R=INK, d=1): c.l(R, [(x - r, y - r * .5 * d), (x + r, y + r * .5 * d)], max(1.4, r * .5), 0)
+def cerrado(c, e, l, k, cruz=False, inc=0):
+    """Ojo apretado de dolor (> <) o en cruz. l: -1 el de atrás, 1 el de adelante."""
+    g = lambda u, v: V(*e) + rot((u * k, v * k), inc)
+    if cruz: c.l(INK, [g(-.6, -.6), g(.6, .6)], max(1.2, k * .4)); c.l(INK, [g(.6, -.6), g(-.6, .6)], max(1.2, k * .4))
+    else: c.l(INK, [g(.6 * l, -.65), g(-.5 * l, 0), g(.6 * l, .65)], max(1.2, k * .42))
+def ojo_malo(c, e, l, k, G, modo='normal', inc=0, pup=True):
+    """Ojo rasgado que brilla en la oscuridad. modo: normal, furia, cerrados o cruz."""
+    if modo in ('cerrados', 'cruz'): return cerrado(c, e, l, k, modo == 'cruz', inc)
+    g = lambda u, v: V(*e) + rot((u * l * k, v * k), inc); f = modo == 'furia'
+    c.p(INK, B(g(-1, .15), g(-.6, -.5), g(.95, -1.15), g(1, 0), g(.4, .75), g(-.6, .7), n=3), tono=0, linea=False)
+    c.p(G, B(g(-.75, .22), g(-.4, -.28), g(.72, -.8), g(.75, 0), g(.25, .5), g(-.45, .47), n=3), R=3, linea=False, luz=.15 + .2 * f, brilla=True)
+    if pup and k > 2.4: p = g(.1 * l, -.1); c.d(p[0], p[1] - 1, INK[0], 1 if f or k < 3.4 else 2, 3 if k > 3 else 2)
+def ojo_vivo(c, e, l, r, R, modo='normal', mira=(.33, .15), iris=None, parp=1.):
+    """Ojo redondo con pupila y un párpado enojado del color del cuerpo. modo: normal, furia, grande (asustado), cerrados o cruz."""
+    x, y = e
+    if modo in ('cerrados', 'cruz'): return cerrado(c, e, l, r * .95, modo == 'cruz')
+    g = modo == 'grande'; r1 = r * (1.15 if g else 1); c.p(BLANCO, E(x, y, r1 * .94, r1 * 1.06), R=r, luz=.2)
+    if iris: c.p(iris, E(x + mira[0] * r, y + mira[1] * r, r * .62), R=r, linea=False, luz=.2, brilla=True, dentro=BLANCO)
+    k = .5 if g else 1; c.p(INK, E(x + mira[0] * r, y + mira[1] * r, r * .4 * k ** .4, r * .54 * k ** .5), tono=0, linea=False, corte=.4); c.d(x + mira[0] * r - r * .12, y + mira[1] * r - r * .42, (255, 255, 255))
+    if not g:
+        a, b = (r * 1.12, r * .3) if l > 0 else (r * .3, r * 1.12)  # el borde de adentro baja: mirada de enojo
+        if modo == 'furia': a, b = a * .72, b * .72
+        q = [BLANCO, INK, R] + ([iris] if iris else []); c.p(R, P((x - r * 1.25, y - r * 1.6), (x + r * 1.25, y - r * 1.6), (x + r * 1.1, y - a * parp), (x - r * 1.1, y - b * parp)), tono=2, linea=False, dentro=q)
+        c.l(R, [(x - r, y - b * parp), (x + r, y - a * parp)], max(1.3, r * .38), 0)
 
 
 # ─── Esferas ───
@@ -39,26 +63,6 @@ def puas(c, s, R, n, giro, largo, base=.2, y=0):
     for i in range(n):
         a = giro + TAU * i / n; c.p(R, P(pol(s * .85, a - base, (0, y)), pol(s * largo, a, (0, y)), pol(s * .85, a + base, (0, y))), R=2.5)
 
-@enemigo(40, 40)
-def orbe_azul(c, s, t):  # gota de agua viva
-    b = onda(t); R = rampa('2f7fff'); y = b
-    c.p(R, B((-s, 3 + y), (-s * .62, -s * .5 + y), (-s * .16 + b, -s * 1.1 + y), (1 + b * 1.5, -s * 1.5 + y), (s * .24 + b, -s * 1.02 + y), (s * .66, -s * .5 + y), (s, 3 + y), (s * .62, s * .86 + y), (0, s * 1.06 + y), (-s * .62, s * .86 + y)), R=s)
-    c.p(R, E(-s * .45, -s * .3 + y, 2.6, 1.6, -.8), tono=4, linea=False)
-    for x in (0, 7): c.ojo(x, 1 + y, 3, AMBAR if False else HIELO, (.6, .2))
-    c.p(INK, E(4, 6.6 + y, 1.8, 1.2 + .5 * b), tono=0); c.p(HIELO, E(*pol(s * 1.2, TAU * t, (0, y)), 1.3), tono=3, brilla=True)
-@enemigo(44, 52)
-def orbe_verde(c, s, t):  # brote con hojas
-    b = onda(t); R = esfera(c, s, '4cae4a'); H = rampa('8fd43a')
-    for k in (-1, 1): c.p(H, B((0, -s + 1), (k * 5, -s - 5 + b * k), (k * 12, -s - 6 + b * 2 * k), (k * 9, -s - .5 + b * k)), R=3)
-    c.p(H, T([(0, -s + 2), (.5, -s - 4)], 1.2, 1), R=1.5)
-    for a, k in (((-14, 4), (-4, 13)), ((-12, -9), (-15, 3))): c.l(R, curva(a, (-5, 4), k), 1.4, 1, dentro=R)
-    for x in (0, 8): c.ojo(x, -1, 3.4, H, (.7, .1))
-    enojo(c, 0, -4.4, 3); enojo(c, 8.6, -4.4, 3, d=-1); c.l(INK, [(1, 7), (4, 8.4), (8, 6.4)], 1.3); c.d(3, 8, (255, 250, 230), 1, 2)
-@enemigo(56, 56, fps=10)
-def orbe_rojo(c, s, t):  # erizo furioso que rueda sus púas
-    R = rampa('e8382f'); puas(c, s, rampa('8a1420'), 12, TAU * t / 12, 1.55 + .1 * onda(t), .2); c.p(R, E(0, 0, s), R=s, tex=.08)
-    for x in (0, 8.5): c.ojo(x, -2, 3.6, AMBAR, (.7, .2), rasga=True)
-    enojo(c, -.6, -5.6, 3.6); enojo(c, 9, -5.6, 3.6, d=-1); boca(c, 4, 7, 5.5, 3 + onda(t), 4)
 @enemigo(62, 46)
 def orbe_violeta(c, s, t):  # planeta vigía
     A = rampa('f0b0ff'); anillo(c, s, A, -.3, t, False); R = esfera(c, s, '9a34c4', o=(t * 85, 0), tex=.3)
@@ -144,7 +148,7 @@ def limo(c, s, t, m):  # gelatina con núcleo, burbujas y un hueso a medio diger
     # cara
     f = V(*q(.3, -.5)); e = 5.6
     for l, x in ((-1, f[0] - e + .6), (1, f[0] + e)):
-        if ojos == 'cerrados': c.l(INK, [(x - 2.6 * l - 1, f[1] - 2.6), (x + 1.4 * l - .5, f[1]), (x - 2.6 * l - 1, f[1] + 2.6)], 1.7)
+        if ojos == 'cerrados': cerrado(c, (x - .5 * l, f[1]), l, 4)
         else:
             r = 4.6 if ojos == 'grande' else 4; c.p(BLANCO, E(x, f[1], r * .92, r * 1.06), R=4, luz=.2); c.p(INK, E(x + 1.3, f[1] + .6, 1.7, 2.2), tono=0, linea=False, corte=.4); c.d(x + 1, f[1] - 1, (255, 255, 255))
             if ojos != 'grande': c.p(R, P((x - 5, f[1] - 6 - (l < 0)), (x + 5, f[1] - 6 - (l > 0)), (x + 4.4, f[1] - (4.4 if l > 0 else 1.4)), (x - 4.4, f[1] - (1.4 if l > 0 else 4.4))), tono=2, linea=False, dentro=[BLANCO, INK, R]); c.l(R, [(x - 4, f[1] - (1.6 if l > 0 else 4)), (x + 4, f[1] - (4 if l > 0 else 1.6))], 1.5, 0)
@@ -159,15 +163,6 @@ def limo(c, s, t, m):  # gelatina con núcleo, burbujas y un hueso a medio diger
     if m == 'golpe': gotas(c, R, 5, s * 1.5, .35 + .4 * t, y - h * .8, .4, 4)
     if m == 'mover' and abs(t - .625) < .13:
         for l in (-1, 1): c.p(R, E(l * (w + 4 + 30 * (t - .5)), y - 4 - 20 * (t - .5), 1.8), R=2)
-@enemigo(44, 32, fps=10)
-def larva(c, s, t):
-    R, P_ = rampa('c8d83a'), rampa('7a9a1a'); q = [(-14 + 6.6 * i - 1.4 * onda(t) * (2 - i) * .5, 5 - max(0, onda(t, -.14 * i)) * 4.6) for i in range(5)]
-    for i, (x, y) in enumerate(q):
-        c.p(P_, [C((x, y + 3), (x + .5, y + 6.4), 1.1)], R=1.5)
-        c.p(R if i % 2 == 0 else rampa('e4e868') if i < 4 else R, E(x, y, 4.8 + (i == 4) * 1.4, 4.6 + (i == 4) * 1.2), R=5)
-        if i < 4: c.p(P_, P((x - 1.5, y - 4), (x, y - 8), (x + 1.5, y - 4)), R=1.5)
-    x, y = q[4]; c.d(x + 1, y - 2, (30, 26, 20), 2, 3); c.d(x + 1, y - 2, (255, 255, 255)); c.d(x + 4, y - 2, (30, 26, 20), 1, 3); c.p(ROJO, E(x + 3, y + 2.6, 1.3, .8), tono=2, linea=False)
-    for k in (0, 3): c.l(P_, [(x - 1 + k, y - 5), (x + 1 + k, y - 9 + onda(t))], 1.1, 1); c.d(x + 1 + k, y - 10 + onda(t), P_[4], 2, 2)
 
 def ala(c, R, M, x, y, esc, a, lado, dedos=4):
     """Ala de membrana. a: -1 abajo .. 1 arriba."""
@@ -231,24 +226,13 @@ def murcielago(c, s, t, m):  # peludo, orejón y con colmillos
     c.p(R, B(q(-1.8, -3.6), q(2.4, -5.8), q(6.8, -3.4), q(5.4, -.8), q(2.4, .2), q(-.6, -.8)), linea=False, tono=3); n = q(2.6, -4.8); c.p(INK, E(*n, 1.7, 1.2), tono=0, linea=False)
     for l, x in ((-1, -3), (1, 7)):
         e = q(x + l * .4, -7)
-        if ojos == 'cerrados': c.l(INK, [e + V(-2, -1.4 * l), e + V(1.4 * l, .2), e + V(-2, 1.8 * l)] if l > 0 else [e + V(2, -1.6), e + V(-1.4, .2), e + V(2, 2)], 1.5); continue
+        if ojos == 'cerrados': cerrado(c, e, l, 3.6); continue
         g = lambda u, v, k=1: rot((u * l * k, v * k), inc) + e; f_ = ojos == 'furia'
         c.p(INK, B(g(-4, .6), g(-2.4, -2), g(3.8, -4.6), g(4, 0), g(1.6, 3), g(-2.4, 2.8), n=3), tono=0, linea=False)
         c.p(G, B(g(-3, .9), g(-1.6, -1.1), g(2.9, -3.2), g(3, 0), g(1, 2), g(-1.8, 1.9), n=3), R=3, linea=False, luz=.15 + .2 * f_, brilla=True); c.d(e[0] + (0 if f_ else .4), e[1] - 1.4, INK[0], 1 if f_ else 2, 3)
     b = q(2.4, .2); r = 1.4 + 3.6 * ab; c.p(O_, E(b[0], b[1] + r * .4, 2.6 + 1.6 * min(1, ab), r), R=3, tono=0)
     for l in (-1, 1): c.p(DIENTE, P((b[0] + l * 2.4 - 1, b[1] - 1.4), (b[0] + l * 2.4 + 1.2, b[1] - 1.4), (b[0] + l * 2.2, b[1] + 3.4)), tono=3, linea=False)
     if ab > .8: c.p(O_, E(b[0], b[1] + r * .95, 1.8, 1.4), tono=2, linea=False, dentro=O_)
-@enemigo(56, 44, fps=11)
-def arana(c, s, t):
-    R, D = rampa('5e3b34'), rampa('3a2430'); 
-    for l in (-1, 1):
-        for i in range(4):
-            u = onda(t, i * .25 + (l > 0) * .5); ang = -.95 + i * .62; x0 = l * 4 + 1; k = V(l * (13 + 2 * cos(ang * 1.4)), -9 + i * 5.2 - max(0, u) * 3); p = V(l * (17 + 3.5 * cos(ang)) + u * 2.4, 4 + i * 4 - max(0, u) * 3.2)
-            c.p(D, T([(x0, 0), k, p], 1.7, .7), R=1.8, luz=.12)
-    c.p(R, E(-4, -5, 10, 8.6), R=8, tex=.25); c.p(ROJO, P((-8, -9), (-1, -9), (-4.4, -5), (-1, -1), (-8, -1), (-4.4, -5)), linea=False, tono=2, brilla=True)
-    c.p(R, E(6, 2.5, 6.6, 5.6), R=6, tex=.2, luz=.1)
-    for x, y, r in ((4, 1.4, 1.5), (8.6, 1.4, 1.5), (2, -1.4, 1), (6.4, -1.8, 1.1), (10.6, -1, 1)): c.p(ROJO, E(x, y, r), tono=3, brilla=True)
-    for k in (4, 8.5): c.p(DIENTE, P((k - 1.3, 6), (k + 1.3, 6), (k + .4, 10 + onda(t * 2) * .8)), tono=3)
 @enemigo(72, 72, filas=dict(mover=(8, 9), ataque=(4, 9), golpe=(2, 12), muerte=(8, 14)))
 def hongo(c, s, t, m):  # sombrero pesado, láminas a la vista, ojos que brillan en la sombra y esporas alrededor
     T_ = R5('2e1a34 7a5a66 c8a894 f0dcb8 fff8e0'); H = R5('260a3e 5c1e86 a23cc8 dc7ae8 ffc8f4'); M = R5('4a2a66 a07ac0 ecd0f0 fff4ff ffffff'); L_ = R5('2a1030 5a3050 96607a d09a9a f0ccb8'); V_ = R5('2c5a10 7ab81c c8f03c f0ff90 ffffe0')
@@ -273,7 +257,7 @@ def hongo(c, s, t, m):  # sombrero pesado, láminas a la vista, ojos que brillan
         c.p(L_, P(b(-7.6, .6), b(7.8, .6), b(8.6, 3), b(5.6, 2.4), b(4, 4.6), b(1.4, 2.8), b(-1, 4.8), b(-3.4, 2.8), b(-6, 4.4), b(-8.4, 2.6)), R=2.4, luz=.15)
         for l, x in ((-1, -1.6), (1, 5.2)):
             e = b(x, 8)
-            if ojos == 'apretados': c.l(INK, [e + V(-2 * l, -1.6), e + V(1.2 * l, .2), e + V(-2 * l, 1.8)], 1.4)
+            if ojos == 'apretados': cerrado(c, e, l, 3.2)
             elif ojos == 'cruz': c.l(INK, [e + V(-1.7, -1.7), e + V(1.7, 1.7)], 1.3); c.l(INK, [e + V(1.7, -1.7), e + V(-1.7, 1.7)], 1.3)
             else:
                 c.p(INK, B(e + V(-2.8 * l, .2), e + V(-1 * l, -1.6), e + V(2.8 * l, -3), e + V(2.6 * l, 1), e + V(.6 * l, 2.8), e + V(-1.8 * l, 2.4), n=3), tono=0, linea=False); c.p(V_, B(e + V(-1.8 * l, .5), e + V(-.4 * l, -.8), e + V(1.9 * l, -1.7), e + V(1.8 * l, .6), e + V(.3 * l, 1.7), e + V(-1.1 * l, 1.5), n=3), R=2, linea=False, luz=.2 + (.3 if ojos == 'furia' else 0), brilla=True)
@@ -311,21 +295,6 @@ def cuadrupedo(t, x0, x1, y, pata, piso, zanc):
         q = (x + zanc * (1 - 4 * u), piso) if u < .5 else (x + zanc * (-1 + 4 * (u - .5)), piso - pata * .42 * sin(pi * (u - .5) * 2))
         out.append(((x, y), q, at))
     return out
-@enemigo(64, 48, n=8, fps=14)
-def lobo(c, s, t):
-    R, L_, D = rampa('8d93a8'), rampa('d6d8e4'), rampa('565a74'); b = onda(t * 2) * 1.3; y = -1 + b
-    P4 = cuadrupedo(t, -9, 9, y + 3, 13, 16, 6)
-    def pata(q):
-        (h, p, at) = q; k, p2 = ik(h, p, 7.4, 7.4, 1 if h[0] < 0 else -1); c.p(D if at else R, [C(h, k, 3.4, 2.2), C(k, p2, 2, 1.5), C(p2, p2 + V(2.2, .2), 1.5)], R=3, luz=-.1 * at)
-    for q in P4[:2]: pata(q)
-    c.p(R, B((-13, y - 2), (-20, y - 6 + b), (-28, y - 5 - b * 1.6), (-24, y - 1 - b), (-17, y + 2)), R=4, tex=.25); c.p(L_, P((-24, y - 4.5 - b), (-29, y - 5 - b * 1.6), (-24, y - 1.6 - b)), tono=3, linea=False)
-    c.p(R, B((-14, y - 4), (-4, y - 6), (8, y - 8), (14, y - 3), (12, y + 5), (2, y + 5), (-9, y + 5), (-14, y + 3)), R=7, tex=.22); c.p(L_, B((3, y + 1), (12, y), (12, y + 6), (4, y + 6)), R=4, linea=False, dentro=R)
-    for i in range(5): c.p(D, P((-10 + i * 4.6, y - 5), (-10 + i * 4.6, y - 9.5 - b * .3), (-6 + i * 4.6, y - 5.6)), R=2)
-    for q in P4[2:]: pata(q)
-    h = y - 6 - b * .6
-    c.p(D, P((9, h - 5), (9, h - 15), (15, h - 7)), R=3); c.p(R, B((7, h - 4), (12, h - 9), (18, h - 7), (28, h - 1), (28, h + 2.4), (19, h + 5), (10, h + 6)), R=6, tex=.12, luz=.08); c.p(R, P((12, h - 6), (13.6, h - 16), (18, h - 6)), R=3)
-    c.p(L_, B((18, h + 2), (27, h + 1.4), (27, h + 3.4), (18, h + 6), (12, h + 6)), R=3, linea=False); c.p(INK, E(28, h - .6, 1.7, 1.4)); c.p(ROJO, E(18.4, h - 2, 1.9, 1.4, .3), tono=3, brilla=True); c.l(INK, [(15.6, h - 4.6), (20.6, h - 2.8)], 1.3)
-    c.p(INK, P((19, h + 3.6), (27, h + 2.6), (25, h + 6)), tono=0); colmillos(c, 23.4, h + 3, 3, 3, 2.4)
 @enemigo(60, 48, n=8, fps=10)
 def serpiente(c, s, t):
     R, V_, N = rampa('3a9a3e'), rampa('e4d878'), rampa('1f5a34')
