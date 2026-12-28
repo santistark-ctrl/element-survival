@@ -7,7 +7,7 @@
 import json, os, re, sys
 from multiprocessing import Pool
 import personajes, enemigos, jefes, poderes as po, objetos, suelos, lugares, iconos
-import enemigos_pradera  # noqa: F401  (agregan a enemigos.E_ los que ya tienen las cuatro animaciones)
+import enemigos_pradera, enemigos_tardios  # noqa: F401  (agregan a enemigos.E_ los que ya tienen las cuatro animaciones)
 BASE = set(po.G_)
 import niveles, niveles_agua, niveles_tierra, niveles_aire, niveles_luz, niveles_osc, niveles_verde, niveles_sinergias  # noqa: E402  (agregan a po.G_ los aspectos y las piezas)
 from motor import guardar

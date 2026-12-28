@@ -64,14 +64,6 @@ def puas(c, s, R, n, giro, largo, base=.2, y=0):
     for i in range(n):
         a = giro + TAU * i / n; c.p(R, P(pol(s * .85, a - base, (0, y)), pol(s * largo, a, (0, y)), pol(s * .85, a + base, (0, y))), R=2.5)
 
-@enemigo(120, 96)
-def orbe_negro(c, s, t):  # núcleo agrietado con cuernos
-    A = R5('5a0818 b0142c ff3048 ff8a78 ffe0c8'); G = rampa('4b5562'); anillo(c, s, A, -.25, t, False, gros=2)
-    for k in (-1, 1): c.p(HUESO, T(curva((k * 17, -22), (k * 34, -26), (k * 27, -44)), 5.5, .8), R=4, luz=-.15)
-    c.p(G, E(0, 0, s), R=s * .9, tex=.22); f = 2 if onda(t) > 0 else 3
-    for L_ in ([(-30, -6), (-20, -2), (-16, 8), (-22, 18)], [(-20, -2), (-12, -10), (-13, -22)], [(-16, 8), (-6, 16), (-4, 28)], [(18, 22), (22, 12), (30, 8)]): c.l(A, L_, 2, f, brilla=True, dentro=G)
-    for x in (0, 16): c.p(INK, E(x, -4, 6.4, 5.4)); c.p(A, E(x + 1.5, -4, 3.8, 3.2), R=4, luz=.2, brilla=True)
-    enojo(c, -1, -10, 6.5, G); enojo(c, 17, -10, 6.5, G, -1); boca(c, 8, 13, 10, 4.6 + onda(t), 6); anillo(c, s, A, -.25, t, True, gros=2)
 @enemigo(68, 52, fps=9)
 def esfera_gemela(c, s, t):  # dos mitades que orbitan unidas por energía
     a = TAU * t; q = [(cos(a + k * pi) * 13, sin(a + k * pi) * 6) for k in (0, 1)]; ord_ = sorted((0, 1), key=lambda k: q[k][1])
@@ -315,23 +307,6 @@ def ojo(c, s, t):
     mx = 5 + 1.4 * onda(t); my = 1.2 * onda(t, .25)
     c.p(R, E(mx, my, 9.4), R=9, brilla=True); c.l(R, [pol(8, u, (mx, my)) for u in np.linspace(0, TAU, 24)], 1, 1); c.p(INK, E(mx + .8, my, 2.4, 6.4)); c.d(mx - 4, my - 5, (255, 255, 255), 3, 3)
     c.p(R, [B((-s * 1.02, -4), (-s * .7, -s * .85), (0, -s * 1.1), (s * .75, -s * .8), (s * 1.02, -3), (s * .5, -s * .52), (-s * .2, -s * .6))], R=5)
-@enemigo(68, 76, n=8, fps=8)
-def medusa(c, s, t):
-    k = onda(t); R, I = R5('0f4a6e 1f8aa8 36c8dc 90f0f0 f0ffff'), VIOL; w = s * (1 + .1 * k); y = -8 + 2 * k
-    for i in range(7):
-        x = (i - 3) * w * .27; L_ = [(x + 3.4 * onda(t, -j * .12 + i * .1) * j / 6, y + 4 + j * (4.4 + .4 * (i % 2 * 2) - .4 * k)) for j in range(8)]; c.p(R if i % 2 else I, T(L_, 2, .7), R=2, luz=-.05, brilla=i % 2 == 0)
-    c.p(R, B((-w, y + 4), (-w * .92, y - s * .5), (-w * .4, y - s * .98), (w * .4, y - s * .98), (w * .92, y - s * .5), (w, y + 4), (w * .6, y + 7), (w * .3, y + 4), (0, y + 7), (-w * .3, y + 4), (-w * .6, y + 7)), R=s * .7)
-    c.p(I, E(-4, y - s * .42, 7, 5), R=5, linea=False, brilla=True)
-    for x in (4, 13): c.d(x, y - 6, (10, 40, 70), 3, 5); c.d(x, y - 6, (255, 255, 255), 1, 2)
-    c.p(R, B((-w * .6, y - s * .55), (-w * .25, y - s * .84), (0, y - s * .84), (-w * .35, y - s * .6)), tono=4, linea=False)
-@enemigo(56, 56, n=8, fps=10)
-def estrella(c, s, t):
-    R = R5('8a4a08 dc9a14 ffd838 fff29a ffffff'); a = -pi / 2 + .22 * onda(t); q = []
-    for i in range(10): q.append(pol(s * (1.42 if i % 2 == 0 else .72), a + i * pi / 5))
-    c.p(R, B(*q, n=3), R=9, luz=.08, brilla=False)
-    for i in range(3): u = (t + i / 3) % 1; p = pol(s * (1.0 + u * .5), TAU * (i / 3 + .1) + u); c.d(p[0], p[1], R[4], 2, 2, True)
-    for x in (0, 7.4): c.d(x, -4, (70, 30, 20), 3, 5); c.d(x, -4, (255, 255, 255), 1, 2)
-    enojo(c, .6, -6, 3); enojo(c, 9, -6, 3, d=-1); c.p(ROJO, E(5, 4.4, 3, 1.8 + .6 * onda(t)), tono=1)
 
 def roca(c, x, y, rx, ry, R, k=0, tex=.2, n=8):
     c.p(R, P(*[(x + rx * cos(TAU * i / n + .3) * (1 + .12 * sin(i * 2.7 + k)), y + ry * sin(TAU * i / n + .3) * (1 + .12 * cos(i * 3.1 + k))) for i in range(n)]), R=min(rx, ry) * .55, tex=tex, o=(x, y))
@@ -351,30 +326,7 @@ def cristal(c, s, t):
     for i in range(5):
         a = TAU * (t + i / 5)
         if sin(a) >= 0: gema(c, cos(a) * 28, y + 4 + sin(a) * 9, 3, 6, R, .2, True)
-@enemigo(64, 60, fps=10)
-def sombra(c, s, t):
-    R = R5('0e0624 1e1044 33206e 5638a4 8a60dc'); b = onda(t); n = 6
-    p = [(9, -19), (15, -9), (13, 2)] + [((13 - i * 4.6) - (i * 1.2 if i % 2 else 0), (22 if i % 2 else 11) + 2 * onda(t, i * .2) - i * .6) for i in range(8)] + [(-16, 2), (-10, -12), (-1, -20)]
-    c.p(R, B(*p, n=4), R=12)
-    for l, q in ((-1, (-22, -4)), (1, (23, -1))):
-        m = V(q[0], q[1] + 3 * b * l); c.p(R, T(curva((l * 10, -4), (l * 18, 5), m), 3.4, 1.8), R=3)
-        for j in (-1, 0, 1): c.p(VIOL, T([m, m + rot((l * 6.5, -1.5), j * .5 * l)], 1.2, .4), tono=2, linea=False, brilla=True)
-    c.p(INK, E(5, -9, 8, 7.4)); 
-    for x, l in ((1, 1), (9, -1)): c.p(VIOL, P((x - 2.6, -11.5 - l), (x + 2.6, -11.5 + l), (x + 1 * l, -7.6)), tono=3, brilla=True)
-    c.l(VIOL, [(0, -4), (2, -5.4), (4, -3.6), (6, -5.4), (8, -3.6), (10, -5)], 1, 2, brilla=True)
 def cuerno(c, a, b, d, r, R=HUESO): c.p(R, T(curva(a, b, d), r, .6), R=r, luz=.05)
-@enemigo(92, 68, n=8, fps=10)
-def gargola(c, s, t):
-    a = onda(t); R, M = rampa('7f93a0'), rampa('55606e'); y = 1 - a * 3
-    for l in (-1, 1): ala(c, R, M, l * 8 - 2, y - 4, 31, a, l)
-    c.p(R, T(curva((-6, y + 13), (-20, y + 20), (-22, y + 8 + 2 * a)), 2.6, 1), R=2.4); c.p(R, P((-25, y + 9 + 2 * a), (-21, y + 1 + 2 * a), (-18, y + 9 + 2 * a)), R=2)
-    for l in (-1, 1): c.p(R, [C((l * 7, y + 10), (l * 9 + 2, y + 17), 4.4, 3), C((l * 9 + 2, y + 17), (l * 9 + 6, y + 19), 2.6)], R=4, tex=.2)
-    c.p(R, B((-11, y - 6), (0, y - 10), (12, y - 6), (10, y + 8), (0, y + 14), (-10, y + 8)), R=9, tex=.25); c.l(R, [(-6, y + 2), (-3, y + 6), (-5, y + 10)], 1.2, 0)
-    for l in (-1, 1): c.p(R, [C((l * 11, y - 2), (l * 15 + 1, y + 6), 3.4, 2.8), C((l * 15 + 1, y + 6), (l * 11 + 5, y + 11), 3)], R=3, tex=.2)
-    for l in (-1, 1): cuerno(c, (l * 6 + 2, y - 20), (l * 14 + 2, y - 22), (l * 11 + 3, y - 32), 2.8)
-    c.p(R, B((-7, y - 16), (2, y - 24), (11, y - 17), (12, y - 9), (4, y - 5), (-6, y - 8)), R=7, tex=.18, luz=.08)
-    for x, l in ((0, 1), (8, -1)): c.p(AMBAR, P((x - 3, y - 17 - l), (x + 3, y - 17 + l), (x + l, y - 12.4)), tono=3, brilla=True)
-    c.p(INK, E(4.5, y - 8.4, 4.6, 1.8)); colmillos(c, 4.5, y - 7.4, 4.2, 2, -3.6)
 
 # ─── Volcán ───
 @enemigo(68, 44, n=8, fps=14)
@@ -466,24 +418,6 @@ def vacuo(c, s, t):
     c.p(BLANCO, E(2, y, 2.4), tono=4, brilla=True, linea=False)
     for a in A:
         if sin(a) >= 0: gema(c, cos(a) * 29, y + sin(a) * 11, 4, 8, R, a * .2, True)
-@enemigo(108, 88, n=8, fps=9)
-def demonio(c, s, t):
-    a = onda(t); R, M, D = rampa('cc2c30'), rampa('6a1430'), rampa('3e2634'); y = 2 - abs(a) * 1.6
-    for l in (-1, 1): ala(c, D, M, l * 10 - 3, y - 12, 36, .4 + .45 * a, l)
-    c.p(R, T(curva((-6, y + 18), (-26, y + 30), (-30, y + 10 + a * 3)), 2.6, 1.2), R=2.4); c.p(D, P((-35, y + 11 + a * 3), (-30, y + 1 + a * 3), (-25, y + 12 + a * 3)), R=2.4)
-    for l, u in ((-1, a), (1, -a)): c.p(R, [C((l * 7, y + 16), (l * 10 + 1, y + 24), 6.4, 4.4), C((l * 10 + 1, y + 24), (l * 9 + u * 3, 34 - max(0, u) * 3), 4.2, 3)], R=5); c.p(D, C((l * 9 + u * 3, 35.6 - max(0, u) * 3), (l * 9 + 5 + u * 3, 36 - max(0, u) * 3), 3.2, 2.4), R=3)
-    c.p(R, B((-17, y - 10), (-6, y - 15), (6, y - 15), (18, y - 10), (15, y + 4), (10, y + 18), (-9, y + 18), (-14, y + 4)), R=10, tex=.06)
-    c.l(R, [(1, y - 8), (1.6, y + 12)], 1.4, 1, dentro=R); c.l(R, curva((-12, y - 1), (-5, y + 3), (1, y - 1)), 1.4, 1, dentro=R); c.l(R, curva((1, y - 1), (9, y + 3), (14, y - 1)), 1.4, 1, dentro=R)
-    c.p(D, B((-11, y + 13), (11, y + 13), (13, y + 21), (2, y + 26), (-12, y + 21)), R=5); c.p(AMBAR, E(1.4, y + 15.6, 2.8), R=2, brilla=True)
-    for l in (-1, 1):
-        m = V(l * 25 + 3, y + 11 + l * a * 3); c.p(R, [C((l * 17, y - 8), (l * 24 + 1, y + 2), 6.4, 5), C((l * 24 + 1, y + 2), m, 4.8, 4.4)], R=5); c.p(D, C((l * 24 + 1.4, y + 4), m + V(0, -3), 5), R=4, luz=.1)
-        for j in (-1, 0, 1): c.p(DIENTE, P(m + V(j * 3 - 1.2, 3), m + V(j * 3 + 1.2, 3), m + V(j * 3.6, 8)), tono=3)
-        f = 6 + 2 * onda(t * 2, l * .2)
-        c.p(LAVA, B(m + V(-3.6, 1), m + V(-3, -f * .8), m + V(l, -f * 1.6), m + V(3, -f * .8), m + V(3.6, 1), m + V(0, 3)), R=8, luz=.05, brilla=True)
-    for l in (-1, 1): cuerno(c, (l * 9 + 2, y - 27), (l * 24 + 2, y - 29), (l * 18 + 3, y - 43), 4)
-    c.p(R, B((-9, y - 23), (2, y - 33), (13, y - 24), (14, y - 15), (8, y - 9), (2, y - 7.6), (-6, y - 11)), R=9, luz=.08)
-    for x, l in ((-2, 1), (8, -1)): c.p(AMBAR, P((x - 4, y - 24 - l * 1.4), (x + 4, y - 24 + l * 1.4), (x + l, y - 18)), tono=4, brilla=True)
-    boca(c, 3.6, y - 12.6, 7, 2.9, 6)
 
 
 # ─── De apoyo (cualquier mapa) ───
