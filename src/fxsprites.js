@@ -14,7 +14,7 @@ export function lookSprite(pw, suf = '') {
   e = null;
   for (let n = pw.look; n > 1 && !e; n--) e = powerSprite(`${pw.def.id}_${n}${suf}`);
   e = e || powerSprite(pw.def.id + suf);
-  if (ASSETS.loaded) pw.sprites[suf] = e;
+  if (ASSETS.loaded && !ASSETS.lazy[pw.def.id]) pw.sprites[suf] = e;
   return e;
 }
 
@@ -44,9 +44,9 @@ export function ringSprites(ctx, entry, x, y, r, { t = 0, rot = 0, k = 1, n = 0,
   }
 }
 
-// Onda que se abre: usada por las novas y las habilidades de clase. `k` va de 0 a 1.
+// Onda que se abre: usada por las novas y las habilidades de clase. `k` va de 0 a 1; `id` puede ser el sprite ya elegido.
 export function waveSprites(ctx, id, x, y, maxR, k, t, spin = 0) {
-  const e = powerSprite(id);
+  const e = typeof id === 'string' ? powerSprite(id) : id;
   if (!e) return false;
   const alpha = ctx.globalAlpha;
   ctx.globalAlpha = alpha * Math.min(1, (1 - k) / 0.3);

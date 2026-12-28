@@ -28,11 +28,19 @@ export const POWERS = {
   anillo_fuego: P({ id: 'anillo_fuego', element: 'fuego', name: 'Anillo de fuego', kind: 'aura',
     desc: 'Un anillo de llamas te rodea y quema a todo lo que se acerca.',
     base: { damage: 10, tick: 0.5, radius: 110, status: { burn: { dps: 5, dur: 2 } } },
-    growth: { damage: 3.3, radius: 8 }, milestones: { 4: { tick: -0.1 }, 7: { tick: -0.1 } } }),
+    growth: { damage: 2.8, radius: 8 }, milestones: { 4: { tick: -0.1 }, 7: { tick: -0.1 } },
+    traits: [
+      { at: 3, id: 'brasas', name: 'Brasas al vuelo', desc: 'Cada tanto el anillo dispara brasas hacia afuera que prenden fuego al que tocan.', every: 2, n: 3, dmg: 0.6 },
+      { at: 6, id: 'corona', name: 'Corona de fuego', desc: 'Cada 4 segundos el anillo estalla en una onda de llamas que llega mucho más lejos.', every: 4, reach: 1.6, dmg: 0.7 },
+    ] }),
   meteoro: P({ id: 'meteoro', element: 'fuego', name: 'Meteoro', kind: 'strike', target: 'enemy',
     desc: 'Un meteoro cae sobre un enemigo con gran área de impacto.',
     base: { damage: 15.5, cooldown: 6.49, count: 1, radius: 95, delay: 0.8, knockback: 120, status: { burn: { dps: 1.7, dur: 3 } } },
-    growth: { damage: 3.4, radius: 5 }, milestones: { 3: { count: 1 }, 5: { cooldown: -0.81 }, 7: { count: 1 } } }),
+    growth: { damage: 3, radius: 5 }, milestones: { 3: { count: 1 }, 5: { cooldown: -0.81 }, 7: { count: 1 } },
+    traits: [
+      { at: 3, id: 'crater', name: 'Cráter en llamas', desc: 'Donde cae queda un cráter que sigue quemando unos segundos.', size: 0.65, dmg: 0.12, dur: 3, tick: 0.5, max: 4 },
+      { at: 6, id: 'fragmentos', name: 'Lluvia de fragmentos', desc: 'Al estallar se parte en cuatro pedazos que caen alrededor y vuelven a explotar.', n: 4, radius: 46, dmg: 0.2 },
+    ] }),
 
   // ═══════════ RAYO (sub fuego) ═══════════
   cadena_rayos: P({ id: 'cadena_rayos', element: 'rayo', name: 'Cadena de rayos', kind: 'chain',
@@ -46,7 +54,11 @@ export const POWERS = {
   rayo_celeste: P({ id: 'rayo_celeste', element: 'rayo', name: 'Rayo celeste', kind: 'strike', target: 'enemy',
     desc: 'Rayos caen del cielo sobre enemigos aleatorios.',
     base: { damage: 12, cooldown: 1.49, count: 1, radius: 38, delay: 0.15, status: { stun: { dur: 0.3 } } },
-    growth: { damage: 2.7 }, milestones: { 3: { count: 1 }, 5: { count: 1 }, 7: { count: 1 } } }),
+    growth: { damage: 2.3 }, milestones: { 3: { count: 1 }, 5: { count: 1 }, 7: { count: 1 } },
+    traits: [
+      { at: 3, id: 'salta', name: 'Rayo saltarín', desc: 'Al caer salta a dos enemigos cercanos.', n: 2, radius: 130, dmg: 0.35 },
+      { at: 6, id: 'rebote', name: 'Cae dos veces', desc: 'Un instante después cae otro rayo más grande en el mismo lugar.', wait: 0.5, size: 1.35, dmg: 0.4 },
+    ] }),
 
   // ═══════════ AGUA ═══════════
   latigo_agua: P({ id: 'latigo_agua', element: 'agua', name: 'Látigo de agua', kind: 'melee',
@@ -280,7 +292,11 @@ export const POWERS = {
   relampago_globular: P({ id: 'relampago_globular', element: 'rayo', name: 'Relámpago globular', kind: 'wanderer',
     desc: 'Una esfera de electricidad que vaga aturdiendo a todo lo que toca.',
     base: { damage: 6, cooldown: 5.12, count: 1, radius: 60, duration: 4, tick: 0.2, speed: 140, status: { stun: { dur: 0.3 } } },
-    growth: { damage: 2.4 }, milestones: { 3: { count: 1 }, 5: { radius: 15 }, 7: { count: 1 } } }),
+    growth: { damage: 2.1 }, milestones: { 3: { count: 1 }, 5: { radius: 15 }, 7: { count: 1 } },
+    traits: [
+      { at: 3, id: 'chispazo', name: 'Chispazos', desc: 'La esfera lanza chispazos a los enemigos que pasan cerca sin tocarla.', every: 0.8, n: 2, radius: 170, dmg: 1 },
+      { at: 6, id: 'estalla', name: 'Sobrecarga', desc: 'Al terminar estalla y aturde a todos los que están alrededor.', radius: 105, dmg: 2.5 },
+    ] }),
   carambanos: P({ id: 'carambanos', element: 'hielo', name: 'Carámbanos', kind: 'strike', target: 'enemy',
     desc: 'Estacas de hielo caen sobre los enemigos y los ralentizan.',
     base: { damage: 11.5, cooldown: 3.01, count: 2, radius: 50, delay: 0.5, status: { slow: { factor: 0.4, dur: 2 } } },
@@ -344,8 +360,9 @@ export const POWERS = {
     base: { damage: 46, cooldown: 1, speed: 380, count: 3, spread: 30, pierce: 99, size: 18, range: 900, knockback: 120, status: { burn: { dps: 10, dur: 4 } } },
     traits: [{ id: 'explota', de: 'bola_fuego', radius: 70, dmg: 0.4, every: 0.5 }, { id: 'llamas', de: 'bola_fuego', radius: 50, dmg: 0.05, dur: 2.5, tick: 0.5, max: 8 }] }),
   infierno: P({ id: 'infierno', element: 'fuego', kind: 'aura', evolved: true, ultimate: true, name: 'Infierno',
-    desc: 'Un anillo de fuego enorme y devastador.',
-    base: { damage: 73, tick: 0.3, radius: 260, status: { burn: { dps: 25, dur: 3 } } } }),
+    desc: 'Un anillo de fuego enorme que escupe brasas y estalla en ondas de llamas.',
+    base: { damage: 73, tick: 0.3, radius: 260, status: { burn: { dps: 25, dur: 3 } } },
+    traits: [{ id: 'brasas', de: 'anillo_fuego', every: 1.2, n: 8, dmg: 0.8 }, { id: 'corona', de: 'anillo_fuego', every: 2.5, reach: 1.5, dmg: 1.6 }] }),
   maremoto: P({ id: 'maremoto', element: 'agua', kind: 'melee', evolved: true, ultimate: true, name: 'Maremoto',
     desc: 'Latigazos de agua en todas direcciones.',
     base: { damage: 126, cooldown: 0.59, radius: 200, arc: 360, knockback: 200, status: { wet: { dur: 5 } } } }),

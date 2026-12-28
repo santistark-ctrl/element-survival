@@ -6,7 +6,9 @@
 """
 import json, os, re, sys
 from multiprocessing import Pool
-import personajes, enemigos, jefes, poderes as po, niveles, objetos, suelos, lugares, iconos
+import personajes, enemigos, jefes, poderes as po, objetos, suelos, lugares, iconos
+BASE = set(po.G_)
+import niveles  # noqa: E402  (agrega a po.G_ los aspectos y las piezas)
 from motor import guardar
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); SAL = os.path.join(RAIZ, 'assets')
@@ -20,6 +22,10 @@ DISPAROS = {
     'gigante_escarcha': D(po.HIELO, 'cristal', 8), 'heraldo_vacio': D(po.VAC, 'ojo', 8), 'avatar_ruina': D(po.SAN, 'craneo', 8),
     'furia': D(po.SAN, 'orbe', 7),
 }
+
+# aspectos y piezas de un poder: el juego los pide recién cuando tenés ese poder
+_ids = sorted(re.findall(r"^  (\w+): P\(", open(os.path.join(RAIZ, 'src/data/powers.js')).read(), re.M), key=len)
+PEREZOSAS = {i: p for i in po.G_ if i not in BASE for p in _ids if i.startswith(p + '_')}
 
 
 def tareas():
@@ -39,7 +45,9 @@ def uno(t):
     elif cat in ('orbs', 'ui', 'chests', 'altars'): filas, m = objetos.generar(cat, id)
     elif cat == 'places': filas, m = lugares.generar(id)
     elif cat in ('tiles', 'decor'): filas, m = suelos.generar(cat, id)
-    else: filas, m = po.generar(id)
+    else:
+        filas, m = po.generar(id)
+        if id in PEREZOSAS: m['lazy'] = PEREZOSAS[id]
     os.makedirs(os.path.join(SAL, cat), exist_ok=True); f = f'{cat}/{id}.png'
     if guardar(filas, os.path.join(SAL, f)): m['glow'] = True
     if len(filas) > 1: m['rows'] = len(filas)

@@ -45,6 +45,7 @@ export class Enemy {
     this.burnTick = 0; this.poisonTick = 0; this.spreadTick = 0;
     this.dead = false;
     this.air = null; // { z, rot... } mientras un tornado lo tiene en el aire
+    this.marks = null; // lo que tiene que pasar si muere (ver onDeath en src/pieces.js)
     this.wobble = rand(0, Math.PI * 2);
     this.summonDef = def.summon || null;
     this.summonTimer = this.summonDef ? this.summonDef.every : 0;
@@ -115,6 +116,7 @@ export function damageEnemy(game, e, dmg, element, source = null, silent = false
 export function killEnemy(game, e) {
   if (e.dead) return;
   e.dead = true;
+  if (e.marks) for (const m of e.marks.values()) if (m.until >= game.time) m.fn(game, e); // características que esperan esta muerte
   const p = game.player;
   const ev = game.eventMods();
   p.kills++;

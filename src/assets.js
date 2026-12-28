@@ -7,6 +7,18 @@ export const ASSETS = {
   loaded: false,
   data: {},          // { categoria: { id: entrada } }
   whites: new Map(), // versiones blancas (flash de daño)
+  lazy: {},          // { grupo: [[categoria, id, def]] } láminas que se piden recién cuando hacen falta (`lazy` en el manifest)
+
+  // Pide las láminas de un grupo (los aspectos y piezas de un poder). Mientras llegan se dibuja con lo que haya.
+  need(group) {
+    const l = this.lazy[group];
+    if (!l) return Promise.resolve();
+    return l.job || (l.job = (async () => {
+      const got = await Promise.all(l.map(([cat, id, def]) => loadSprite(cat, id, def)));
+      delete this.lazy[group];
+      await findAllBoxes(got.filter(Boolean));
+    })());
+  },
 
   get(cat, id) {
     const c = this.data[cat];
@@ -138,6 +150,28 @@ function loadImage(src) {
   });
 }
 
+async function loadSprite(cat, id, def) {
+  const img = await loadImage('assets/' + def.file);
+  if (!img) { console.warn(`[assets] no se pudo cargar ${def.file}`); return null; }
+  const fh = def.fh || img.height;
+  const fw = def.fw || fh;
+  return ASSETS.data[cat][id] = {
+    ...def, img, fw, fh, frames: def.frames || Math.max(1, Math.floor(img.width / fw)), fps: def.fps || 6, scale: def.scale || 1,
+    cols: Math.floor(img.width / fw), rows: def.rows || 1, ax: def.ax ?? fw / 2, ay: def.ay ?? fh / 2,
+  };
+}
+
+// Calcula las cajas de a poco, sin trabar el juego.
+async function findAllBoxes(list) {
+  let t = performance.now();
+  for (const e of list) {
+    if (e.fw > 512) continue;
+    try { e.boxes = findBoxes(e); } catch (_) { return false; }
+    if (performance.now() - t > 6) { await new Promise((r) => setTimeout(r)); t = performance.now(); }
+  }
+  return true;
+}
+
 export async function loadAssets() {
   let manifest;
   try {
@@ -150,29 +184,14 @@ export async function loadAssets() {
     ASSETS.data[cat] = {};
     for (const id in manifest[cat]) {
       const def = manifest[cat][id];
-      jobs.push(loadImage('assets/' + def.file).then((img) => {
-        if (!img) { console.warn(`[assets] no se pudo cargar ${def.file}`); return; }
-        const fh = def.fh || img.height;
-        const fw = def.fw || fh;
-        ASSETS.data[cat][id] = {
-          ...def, img, fw, fh, frames: def.frames || Math.max(1, Math.floor(img.width / fw)), fps: def.fps || 6, scale: def.scale || 1,
-          cols: Math.floor(img.width / fw), rows: def.rows || 1, ax: def.ax ?? fw / 2, ay: def.ay ?? fh / 2,
-        };
-      }));
+      if (def.lazy) (ASSETS.lazy[def.lazy] || (ASSETS.lazy[def.lazy] = [])).push([cat, id, def]);
+      else jobs.push(loadSprite(cat, id, def));
     }
   }
   await Promise.all(jobs);
   ASSETS.loaded = true;
   // las cajas se calculan de a poco mientras se ve el menú
-  (async () => {
-    let t = performance.now();
-    for (const cat in ASSETS.data) if (cat !== 'tiles' && cat !== 'icons') for (const e of Object.values(ASSETS.data[cat])) {
-      if (e.fw > 512) continue;
-      try { e.boxes = findBoxes(e); } catch (_) { return; }
-      if (performance.now() - t > 6) { await new Promise((r) => setTimeout(r)); t = performance.now(); }
-    }
-    ASSETS.boxed = true;
-  })();
+  findAllBoxes(Object.keys(ASSETS.data).filter((c) => c !== 'tiles' && c !== 'icons').flatMap((c) => Object.values(ASSETS.data[c]))).then((ok) => { if (ok) ASSETS.boxed = true; });
   const n = Object.values(ASSETS.data).reduce((a, c) => a + Object.keys(c).length, 0);
   if (n) console.log(`[assets] ${n} sprites cargados`);
 }

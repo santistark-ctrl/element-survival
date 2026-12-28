@@ -245,6 +245,23 @@ Por los aires | Airborne
 Levanta a los enemigos livianos y los lanza lejos: al caer se lastiman y golpean a otros. | Lifts light enemies and throws them far away: when they land they get hurt and hit others.
 Tornado doble | Double tornado
 Al terminar se parte en dos tornados más chicos. | When it ends it splits into two smaller tornadoes.
+Brasas al vuelo | Flying embers
+Cada tanto el anillo dispara brasas hacia afuera que prenden fuego al que tocan. | Every so often the ring shoots embers outward that set fire to whoever they touch.
+Corona de fuego | Crown of fire
+Cada # segundos el anillo estalla en una onda de llamas que llega mucho más lejos. | Every # seconds the ring bursts into a wave of flames that reaches much farther.
+Cráter en llamas | Burning crater
+Donde cae queda un cráter que sigue quemando unos segundos. | It leaves a crater where it lands that keeps burning for a few seconds.
+Lluvia de fragmentos | Rain of fragments
+Al estallar se parte en cuatro pedazos que caen alrededor y vuelven a explotar. | When it bursts it breaks into four pieces that fall around it and explode again.
+Rayo saltarín | Jumping bolt
+Al caer salta a dos enemigos cercanos. | When it lands it jumps to two nearby enemies.
+Cae dos veces | Strikes twice
+Un instante después cae otro rayo más grande en el mismo lugar. | A moment later a bigger bolt strikes the same spot.
+Chispazos | Sparks
+La esfera lanza chispazos a los enemigos que pasan cerca sin tocarla. | The sphere shoots sparks at enemies that pass nearby without touching it.
+Sobrecarga | Overload
+Al terminar estalla y aturde a todos los que están alrededor. | When it ends it bursts and stuns everyone around it.
+Un anillo de fuego enorme que escupe brasas y estalla en ondas de llamas. | A huge ring of fire that spits embers and bursts into waves of flames.
 Elegí un ítem | Choose an item
 Además: +# de oro | Plus: +# gold
 Además: vida completa y +# de oro | Plus: full health and +# gold

@@ -1,9 +1,10 @@
-import { ELEMENTS, ELEMENT_INTERACTIONS, familyOf } from './data/elements.js';
+import { ELEMENTS, familyOf } from './data/elements.js';
 import { CONFIG } from './config.js';
 import { ITEMS } from './data/items.js';
 import { rand, dist2, shuffle } from './utils.js';
-import { damageEnemy, applyStatus } from './enemies.js';
 import { drawGlow, shade } from './sprites.js';
+import { hitEnemy, splash, lineHit, hitFx, lay, pieceOf, isGround as groundPiece } from './pieces.js';
+import { TRAITS } from './traits.js';
 
 // Reflejo claro teñido del color del poder (sin blanco puro).
 const HL = new Map();
@@ -16,7 +17,7 @@ function ball(ctx, x, y, r, c) {
 }
 import { ASSETS } from './assets.js';
 import { poolTexture } from './fxtex.js';
-import { powerSprite, lookSprite, putAimed, waveSprites, oneShot, tileLine } from './fxsprites.js';
+import { lookSprite, putAimed, waveSprites, oneShot, tileLine } from './fxsprites.js';
 
 // Estilo visual de los proyectiles por elemento.
 const VISUAL = {
@@ -40,64 +41,6 @@ export function computeStats(def, level) {
 // así la carta que dice "NUEVO" siempre estrena algo.
 export const traitsAt = (def, level) => (def.traits || []).filter((t) => !t.at || level >= t.at);
 
-// ─── Golpe a un enemigo (daño + estados + empuje + interacciones) ──
-// `plain`: golpe secundario (explosiones, brasas, caídas), sin los estados del poder.
-export function hitEnemy(game, enemy, power, dmg, kbx = 0, kby = 0, kb = 0, plain = false) {
-  if (enemy.dead) return;
-  const el = power.def.element;
-  const fam = familyOf(el);
-  let mult = 1;
-  if ((el === 'rayo' || el === 'energia') && enemy.status.wet) mult *= ELEMENT_INTERACTIONS.rayoVsWet;
-  if ((fam === 'fuego' || el === 'lava') && enemy.status.stun) mult *= ELEMENT_INTERACTIONS.fuegoVsStun;
-  if (enemy.status.curse) mult *= ELEMENT_INTERACTIONS.curseMult;
-  // golpe crítico: 5% base + suerte
-  const crit = Math.random() < Math.min(0.5, 0.05 + game.player.stats.luck * 0.1);
-  if (crit) mult *= 2;
-  const dealt = damageEnemy(game, enemy, dmg * mult, el, power.def.id, false, crit);
-  const steal = (power.stats.lifesteal || 0) + game.player.stats.lifesteal;
-  if (steal > 0 && dealt > 0) game.player.leech(dealt * steal);
-  if (game.particles.list.length < game.particles.max * 0.7 && Math.random() < 0.6) {
-    game.particles.emitElement(enemy.x, enemy.y, el, 2, { speed: 90, jitter: enemy.size * 0.4 });
-  }
-  if (enemy.dead) return;
-  const st = plain ? null : power.stats.status;
-  if (st) for (const k in st) applyStatus(enemy, k, st[k]);
-  if (st && st.poison && game.player.stats.flags.poisonSlow) applyStatus(enemy, 'slow', { factor: 0.6, dur: st.poison.dur });
-  if (el === 'hielo' && enemy.status.wet) {
-    applyStatus(enemy, 'stun', { dur: ELEMENT_INTERACTIONS.hieloFreezeOnWet });
-    delete enemy.status.wet;
-  }
-  if (kb > 0 && !enemy.boss) { enemy.kx += kbx * kb; enemy.ky += kby * kb; }
-}
-
-// Daño en área alrededor de un punto. `skip` es el enemigo que ya recibió el golpe directo.
-export function splash(g, pw, x, y, r, dmg, { skip = null, kb = 0 } = {}) {
-  g.grid.query(x, y, r, (e) => {
-    if (e === skip) return;
-    const rr = r + e.size, d2 = dist2(x, y, e.x, e.y);
-    if (d2 > rr * rr) return;
-    const d = Math.sqrt(d2) || 1;
-    hitEnemy(g, e, pw, dmg, (e.x - x) / d, (e.y - y) / d, kb, true);
-  });
-}
-
-// Sprite de una característica: `<poder>_<característica>`. Las evoluciones usan el del poder del que salen (`de`).
-const pieceOf = (pw, tr) => `${tr.de || pw.def.id}_${tr.id}`;
-
-// Deja el piso en llamas. Si ya hay fuego de este poder casi en el mismo lugar lo reaviva en vez de sumar otro.
-function ignite(g, pw, x, y, tr) {
-  let n = 0, old = null;
-  for (const z of g.zones) {
-    if (!(z instanceof Embers) || z.power !== pw || z.dead) continue;
-    if (dist2(z.x, z.y, x, y) < z.r * z.r * 0.6) { z.t = Math.max(z.t, z.dur - 0.3); return; }
-    if (z.t <= 0.3) continue; // ya se está apagando
-    n++;
-    if (!old || z.t < old.t) old = z;
-  }
-  if (n >= tr.max) old.t = Math.min(old.t, 0.3); // el más viejo se apaga
-  g.zones.push(new Embers(pw, x, y, tr));
-}
-
 // ─── Instancia de poder del jugador ────────────────────────
 export const MAX_LEVEL_BONUS = 3;
 export const MIN_COOLDOWN_FACTOR = 0.4;
@@ -113,6 +56,9 @@ export class PowerInstance {
     this.orbs = [];
     this.orbTrails = [];
     this.hitTimes = new Map();
+    // las láminas de los aspectos y de las características se piden recién cuando tenés el poder
+    ASSETS.need(def.id);
+    for (const t of def.traits || []) if (t.de) ASSETS.need(t.de);
     this.recompute();
   }
   get element() { return ELEMENTS[this.def.element]; }
@@ -150,15 +96,24 @@ export class PowerInstance {
     // Tope de recarga: entre clase, ítems y mejoras, como mucho -60% (antes se apilaban hasta -75% o más).
     if (s.cooldown != null) s.cooldown = Math.max(0.12, cd0 * MIN_COOLDOWN_FACTOR, s.cooldown * ps.cooldownMult);
     s.traits = {};
+    this.on = {}; // lo que hace cada característica activa, por momento del poder (ver src/traits.js)
     const active = traitsAt(this.def, this.level), area = ps.areaMult * (bl ? 1 + CONFIG.altars.blessArea * bl : 1);
     for (const t of active) {
       const c = s.traits[t.id] = { ...t };
       if (c.radius) c.radius *= area;
       if (c.dur) c.dur *= ps.durationMult;
+      const does = TRAITS[`${t.de || this.def.id}.${t.id}`];
+      if (does) for (const ev in does) (this.on[ev] || (this.on[ev] = [])).push([does[ev], c]);
     }
     this.look = this.def.evolved ? 1 : 1 + active.length; // aspecto: cambia con cada característica
     this.sprites = {}; // ver lookSprite
     this.stats = s;
+  }
+
+  // Avisa a las características que pasó algo: fire, hit, kill, tick, land, end, hurt.
+  run(ev, a, b) {
+    const l = this.on[ev];
+    if (l) for (const [fn, tr] of l) fn(this.game, this, tr, a, b);
   }
 
   levelUp() {
@@ -221,6 +176,8 @@ export class Projectile {
     this.homing = !!pw.def.homing;
     this.kb = s.knockback || 0;
     this.isSplit = !!opts.isSplit;
+    this.child = this.isSplit || !!opts.child; // salió de otra característica: no dispara las suyas
+    this.range = this.life;
     this.hit = new Set();
     this.dead = false;
     this.color = pw.color;
@@ -240,7 +197,7 @@ export class Projectile {
     g.particles.emitElement(this.x, this.y, pw.def.element, 8, { speed: 160 });
     if (!tr) return;
     g.audio.impact(pw.def.element);
-    if (pw.stats.traits.llamas && !this.isSplit) ignite(g, pw, this.x, this.y, pw.stats.traits.llamas);
+    if (pw.stats.traits.llamas && !this.isSplit) lay(g, pw, pw.stats.traits.llamas, this.x, this.y);
   }
   // Dibujo del golpe: el de su elemento (`imp_<elemento>`) o, si no existe, una chispa por código.
   impact(g) {
@@ -256,6 +213,9 @@ export class Projectile {
   }
   update(dt, g) {
     this.boomT -= dt;
+    const pw = this.power, own = !this.child;
+    if (own && pw.on.fly) pw.run('fly', this, dt); // puede cambiar el rumbo o terminar el vuelo
+    if (this.dead) return;
     if (this.homing) {
       const t = g.nearestEnemy(this.x, this.y, 420, this.hit);
       if (t) {
@@ -275,7 +235,7 @@ export class Projectile {
       this.emitT = 0.06;
       g.particles.emitElement(this.x, this.y, this.power.def.element, 1, { speed: 30, life: [0.15, 0.35], size: [1, this.size * 0.4] });
     }
-    if (this.life <= 0) { this.dead = true; return; }
+    if (this.life <= 0) { this.finish(); return; }
     const flags = this.power.stats.flags;
     g.grid.query(this.x, this.y, this.size, (e) => {
       if (this.dead || this.hit.has(e.id)) return;
@@ -284,6 +244,7 @@ export class Projectile {
       this.hit.add(e.id);
       const l = Math.hypot(this.vx, this.vy) || 1;
       hitEnemy(g, e, this.power, this.damage, this.vx / l, this.vy / l, this.kb);
+      if (own && pw.on.hit) pw.run('hit', e, this);
       const boom = this.power.stats.traits.explota;
       if ((boom || flags.explode) && (!this.isSplit || g.player.stats.flags.splitExplode)) this.explode(g, e, boom, flags.explode);
       else this.impact(g);
@@ -294,7 +255,7 @@ export class Projectile {
             { damage: this.damage * 0.5, size: this.size * 0.75, pierce: 0, life: 0.5, isSplit: true }));
         }
       }
-      if (this.pierce <= 0) { this.dead = true; return; }
+      if (this.pierce <= 0) { this.finish(); return; }
       this.pierce--;
       if (flags.bounce) {
         const t = g.nearestEnemy(this.x, this.y, 350, this.hit);
@@ -305,6 +266,11 @@ export class Projectile {
         }
       }
     });
+  }
+  // Terminó: gastó los golpes o llegó al final. Una característica puede revivirlo (el que vuelve, el que se queda girando).
+  finish() {
+    this.dead = true;
+    if (!this.child) this.power.run('end', this);
   }
   draw(ctx) {
     const s = this.size, c = this.color, v = this.visual;
@@ -435,34 +401,39 @@ export class Projectile {
 
 // ─── Zonas transitorias ────────────────────────────────────
 export class Strike {
-  constructor(pw, x, y) {
-    this.power = pw; this.x = x; this.y = y;
-    this.delay = pw.stats.delay; this.t = this.delay;
-    this.r = pw.stats.radius;
+  // `o` es para los que salen de una característica: { r, dmg, delay, plain, kb, spr (golpe), fall (lo que cae), mark (aviso en el piso) }
+  constructor(pw, x, y, o = null) {
+    const s = pw.stats;
+    this.power = pw; this.x = x; this.y = y; this.child = !!o; o = o || {};
+    this.delay = o.delay ?? s.delay; this.t = this.delay;
+    this.r = o.r || s.radius; this.dmg = o.dmg ?? 1; this.plain = !!o.plain; this.kb = o.kb ?? (s.knockback || 0);
+    this.spr = o.spr || null; this.fall = o.fall || null; this.mark = o.mark || null;
     this.dead = false; this.color = pw.color;
     const el = pw.def.element;
-    this.style = (el === 'fuego' || el === 'lava') && this.delay >= 0.5 ? 'meteor'
+    this.style = (el === 'fuego' || el === 'lava') && s.delay >= 0.5 ? 'meteor'
       : (el === 'rayo' || el === 'luz' || el === 'energia') ? 'column'
       : (el === 'tierra' || el === 'hielo' || el === 'metal' || el === 'naturaleza' || el === 'arena') ? 'spikes' : 'blast';
   }
   update(dt, g) {
     this.t -= dt;
     if (this.t > 0) return;
-    const s = this.power.stats;
+    const pw = this.power, s = pw.stats, own = !this.child && pw.on.hit;
     g.grid.query(this.x, this.y, this.r, (e) => {
       const r = this.r + e.size;
       if (dist2(this.x, this.y, e.x, e.y) <= r * r) {
         const dx = e.x - this.x, dy = e.y - this.y, d = Math.hypot(dx, dy) || 1;
-        hitEnemy(g, e, this.power, s.damage, dx / d, dy / d, s.knockback || 0);
+        hitEnemy(g, e, pw, s.damage * this.dmg, dx / d, dy / d, this.kb, this.plain);
+        if (own) pw.run('hit', e, this);
       }
     });
-    const el = this.power.def.element, color = this.color, x = this.x, y = this.y, r = this.r, style = this.style;
+    const el = pw.def.element, color = this.color, x = this.x, y = this.y, r = this.r, style = this.style;
     g.addRing(x, y, r * 0.3, r * 1.25, color, 0.35);
-    g.particles.emitElement(x, y, el, 14, { speed: 180, jitter: r * 0.3 });
-    const id = this.power.def.id;
-    if (oneShot(g, id + '_golpe', x, y, { k: r / this.power.def.base.radius })) {
-      if (style === 'column') g.addEffect({ dur: 0.28, additive: true, draw(ctx, k) { drawGlow(ctx, x, y, r * 1.6, color, 0.8 * (1 - k)); } });
-      else g.addEffect({ dur: 0.25, additive: true, draw(ctx, k) { drawGlow(ctx, x, y, r * 1.8, color, 0.6 * (1 - k)); } });
+    g.particles.emitElement(x, y, el, this.child ? 7 : 14, { speed: 180, jitter: r * 0.3 });
+    const spr = (this.spr && ASSETS.get('powers', this.spr)) || lookSprite(pw, '_golpe');
+    if (spr && oneShot(g, spr, x, y, { k: spr.r ? r / spr.r : r / pw.def.base.radius, glow: pw.look > 1 ? 0.15 : 0.35 })) {
+      const big = pw.look > 1 ? 0.5 : 1; // los aspectos de nivel 3 y 6 ya brillan solos
+      if (style === 'column') g.addEffect({ dur: 0.28, additive: true, draw(ctx, k) { drawGlow(ctx, x, y, r * 1.6, color, 0.8 * big * (1 - k)); } });
+      else g.addEffect({ dur: 0.25, additive: true, draw(ctx, k) { drawGlow(ctx, x, y, r * 1.8, color, 0.6 * big * (1 - k)); } });
     } else if (style === 'column') {
       g.addEffect({ dur: 0.28, additive: true, draw(ctx, k) {
         const w = r * 0.5 * (1 - k) + 2;
@@ -489,14 +460,18 @@ export class Strike {
     } else {
       g.addEffect({ dur: 0.25, additive: true, draw(ctx, k) { drawGlow(ctx, x, y, r * 1.8, color, 0.9 * (1 - k)); } });
     }
-    g.shakeScreen(style === 'meteor' ? 5 : 2);
+    g.shakeScreen(this.child ? 1 : style === 'meteor' ? 5 : 2);
     g.audio.impact(el);
     this.dead = true;
+    if (!this.child) pw.run('land', this);
   }
   draw(ctx, g) {
     const k = 1 - this.t / this.delay;
+    if (k < 0) return;
     ctx.save();
     ctx.translate(this.x, this.y);
+    const mark = this.mark && ASSETS.get('powers', this.mark);
+    if (mark) { ctx.globalAlpha = Math.min(1, k * 4); ASSETS.put(ctx, mark, ASSETS.frame(mark, g.time), { k: (this.r / mark.r) * (0.7 + 0.3 * k), glow: 0.3 }); ctx.restore(); ctx.globalAlpha = 1; return; }
     ctx.strokeStyle = this.color; ctx.lineWidth = 2; ctx.globalAlpha = 0.75;
     ctx.setLineDash([8, 6]); ctx.lineDashOffset = -g.time * 60;
     ctx.beginPath(); ctx.arc(0, 0, this.r, 0, Math.PI * 2); ctx.stroke();
@@ -505,14 +480,14 @@ export class Strike {
     ctx.beginPath(); ctx.arc(0, 0, this.r * k, 0, Math.PI * 2); ctx.fill();
     ctx.globalAlpha = 1;
     ctx.restore();
-    const fall = powerSprite(this.power.def.id + '_cae');
+    const fall = this.child ? this.fall && ASSETS.get('powers', this.fall) : lookSprite(this.power, '_cae');
     if (fall) {
-      const q = k * k, sc = this.r / this.power.def.base.radius;
+      const q = k * k, sc = fall.r ? this.r / fall.r : this.r / this.power.def.base.radius;
       ctx.save();
       ctx.translate(this.x + (fall.recto ? 0 : 260 * (1 - q)), this.y - 560 * (1 - q) - fall.fh * 0.25 * sc);
       ASSETS.put(ctx, fall, ASSETS.frame(fall, g.time), { k: sc });
       ctx.restore();
-    } else if (this.style === 'meteor' && !powerSprite(this.power.def.id + '_golpe')) {
+    } else if (this.style === 'meteor' && !this.child && !lookSprite(this.power, '_golpe')) {
       const mx = this.x + 320 * (1 - k), my = this.y - 520 * (1 - k);
       ctx.strokeStyle = this.color; ctx.lineWidth = this.r * 0.35; ctx.lineCap = 'round'; ctx.globalAlpha = 0.5;
       ctx.beginPath(); ctx.moveTo(mx + 70, my - 110); ctx.lineTo(mx, my); ctx.stroke();
@@ -524,34 +499,38 @@ export class Strike {
 }
 
 export class Nova {
-  constructor(pw) {
-    const p = pw.game.player;
-    this.power = pw; this.x = p.x; this.y = p.y;
-    this.t = 0; this.dur = pw.stats.duration; this.maxR = pw.stats.radius;
+  // `o` es para las ondas que lanza una característica: { x, y, r, from, dur, delay, dmg, kb, plain, spr, back (se cierra), hit(e) }
+  constructor(pw, o = null) {
+    const p = o && o.x !== undefined ? o : pw.game.player, s = pw.stats;
+    this.power = pw; this.x = p.x; this.y = p.y; this.child = !!o; o = o || {};
+    this.t = -(o.delay || 0); this.dur = o.dur || s.duration; this.maxR = o.r || s.radius; this.from = o.from || 0; this.back = !!o.back;
+    this.dmg = o.dmg ?? 1; this.kb = o.kb ?? (s.knockback || 0); this.plain = !!o.plain; this.spr = o.spr || null; this.onHit = o.hit || null;
     this.hit = new Set(); this.dead = false; this.color = pw.color;
   }
+  get r() { const k = Math.max(0, Math.min(1, this.t / this.dur)); return this.back ? this.maxR * (1 - k) : this.from + (this.maxR - this.from) * k; }
   update(dt, g) {
     this.t += dt;
-    const r = this.maxR * Math.min(1, this.t / this.dur);
-    const s = this.power.stats;
-    g.grid.query(this.x, this.y, r, (e) => {
+    if (this.t < 0) return;
+    const pw = this.power, r = this.r, s = pw.stats, own = !this.child && pw.on.hit;
+    g.grid.query(this.x, this.y, this.back ? this.maxR : r, (e) => {
       if (this.hit.has(e.id)) return;
-      const rr = r + e.size;
-      if (dist2(this.x, this.y, e.x, e.y) <= rr * rr) {
-        this.hit.add(e.id);
-        const dx = e.x - this.x, dy = e.y - this.y, d = Math.hypot(dx, dy) || 1;
-        hitEnemy(g, e, this.power, s.damage, dx / d, dy / d, s.knockback || 0);
-      }
+      const d2 = dist2(this.x, this.y, e.x, e.y), rr = r + e.size;
+      if (this.back ? Math.sqrt(d2) < r - e.size || Math.sqrt(d2) > this.maxR + e.size : d2 > rr * rr) return;
+      this.hit.add(e.id);
+      const dx = e.x - this.x, dy = e.y - this.y, d = Math.hypot(dx, dy) || 1;
+      hitEnemy(g, e, pw, s.damage * this.dmg, dx / d, dy / d, this.kb, this.plain);
+      if (own) pw.run('hit', e, this);
+      if (this.onHit) this.onHit(e, g);
     });
     if (g.particles.list.length < g.particles.max * 0.7) {
-      for (let i = 0; i < 3; i++) { const a = rand(0, Math.PI * 2); g.particles.emitElement(this.x + Math.cos(a) * r, this.y + Math.sin(a) * r, this.power.def.element, 1, { speed: 60, angle: a, arc: 0.4 }); }
+      for (let i = 0; i < (this.child ? 1 : 3); i++) { const a = rand(0, Math.PI * 2); g.particles.emitElement(this.x + Math.cos(a) * r, this.y + Math.sin(a) * r, pw.def.element, 1, { speed: 60, angle: a, arc: 0.4 }); }
     }
-    if (this.t >= this.dur) this.dead = true;
+    if (this.t >= this.dur) { this.dead = true; if (!this.child) pw.run('end', this); }
   }
   draw(ctx, g) {
-    const k = Math.min(1, this.t / this.dur);
-    const r = this.maxR * k;
-    if (waveSprites(ctx, this.power.def.id, this.x, this.y, this.maxR, k, g.time, 0.5)) {
+    if (this.t < 0) return;
+    const r = this.r, k = r / this.maxR;
+    if (waveSprites(ctx, this.spr ? ASSETS.get('powers', this.spr) || lookSprite(this.power) : lookSprite(this.power), this.x, this.y, this.maxR, k, g.time, 0.5)) {
       ctx.globalAlpha = 0.16 * (1 - k); ctx.fillStyle = this.color;
       ctx.beginPath(); ctx.arc(this.x, this.y, r, 0, Math.PI * 2); ctx.fill();
       ctx.globalAlpha = 1;
@@ -568,77 +547,81 @@ export class Nova {
 }
 
 export class Beam {
-  constructor(pw, angle) {
-    this.power = pw; this.angle = angle;
-    this.t = pw.stats.duration; this.dur = this.t; this.tick = 0;
+  // `o` es para los haces que salen de una característica: { spr, dmg, range, width, dur, plain, step(haz, dt, g) }; `step` lo ubica en cada cuadro.
+  constructor(pw, angle, o = null) {
+    const p = pw.game.player, s = pw.stats;
+    this.power = pw; this.angle = angle; this.child = !!o; this.o = o = o || {};
+    this.x = p.x; this.y = p.y; this.spr = o.spr || null; this.dmg = o.dmg ?? 1; this.plain = !!o.plain;
+    this.t = o.dur || s.duration; this.dur = this.t; this.tick = 0;
     this.dead = false; this.color = pw.color;
   }
+  get range() { return this.o.range || this.power.stats.range; }
+  get width() { return this.o.width || this.power.stats.width; }
   update(dt, g) {
-    const p = g.player, s = this.power.stats;
+    const p = g.player, pw = this.power, s = pw.stats, range = this.range, width = this.width;
     this.t -= dt; this.tick -= dt;
-    const tgt = g.nearestEnemy(p.x, p.y, s.range);
-    if (tgt) {
-      const ta = Math.atan2(tgt.y - p.y, tgt.x - p.x);
-      let da = ta - this.angle;
-      while (da > Math.PI) da -= Math.PI * 2;
-      while (da < -Math.PI) da += Math.PI * 2;
-      this.angle += Math.sign(da) * Math.min(Math.abs(da), 2.5 * dt);
+    if (this.o.step) this.o.step(this, dt, g);
+    else {
+      this.x = p.x; this.y = p.y;
+      const tgt = g.nearestEnemy(p.x, p.y, range);
+      if (tgt) {
+        const ta = Math.atan2(tgt.y - p.y, tgt.x - p.x);
+        let da = ta - this.angle;
+        while (da > Math.PI) da -= Math.PI * 2;
+        while (da < -Math.PI) da += Math.PI * 2;
+        this.angle += Math.sign(da) * Math.min(Math.abs(da), 2.5 * dt);
+      }
     }
     if (this.tick <= 0) {
       this.tick = s.tick;
-      const cx = Math.cos(this.angle), cy = Math.sin(this.angle);
-      // solo revisa los enemigos del círculo que envuelve al haz (no toda la lista)
-      const half = s.range / 2;
-      g.grid.query(p.x + cx * half, p.y + cy * half, half + s.width, (e) => {
-        const dx = e.x - p.x, dy = e.y - p.y;
-        const proj = dx * cx + dy * cy;
-        if (proj < -e.size || proj > s.range + e.size) return;
-        const perp = Math.abs(dx * cy - dy * cx);
-        if (perp <= s.width / 2 + e.size) hitEnemy(g, e, this.power, s.damage);
-      });
+      const own = !this.child && pw.on.hit;
+      lineHit(g, this.x, this.y, this.angle, range, width, (e, proj) => { hitEnemy(g, e, pw, s.damage * this.dmg, 0, 0, 0, this.plain); if (own) { this.proj = proj; pw.run('hit', e, this); } });
       if (g.particles.list.length < g.particles.max * 0.7) {
-        const d = rand(20, s.range);
-        g.particles.emitElement(p.x + cx * d, p.y + cy * d, this.power.def.element, 2, { speed: 40 });
+        const d = rand(20, range);
+        g.particles.emitElement(this.x + Math.cos(this.angle) * d, this.y + Math.sin(this.angle) * d, pw.def.element, this.child ? 1 : 2, { speed: 40 });
       }
     }
-    if (this.t <= 0) this.dead = true;
+    if (!this.child && pw.on.tick) pw.run('tick', dt, this);
+    if (this.t <= 0) { this.dead = true; if (!this.child) pw.run('end', this); }
   }
   draw(ctx, g) {
-    const p = g.player, s = this.power.stats;
-    const fade = Math.min(1, this.t / 0.2, (this.dur - this.t) / 0.12 + 0.2);
+    const p = this.child ? this : g.player, range = this.range, width = this.width, def = this.power.def;
+    const fade = Math.max(0, Math.min(1, this.t / 0.2, (this.dur - this.t) / 0.12 + 0.2));
     const flick = 1 + Math.sin(g.time * 40) * 0.12;
     ctx.save();
     ctx.translate(p.x, p.y); ctx.rotate(this.angle);
-    const spr = powerSprite(this.power.def.id), tip = powerSprite(this.power.def.id + '_punta');
+    const own = this.spr && ASSETS.get('powers', this.spr), spr = own || lookSprite(this.power), tip = lookSprite(this.power, '_punta');
     if (spr) {
-      const k = (s.width / this.power.def.base.width) * (0.85 + 0.15 * flick);
+      const k = (own && own.ancho ? width / own.ancho : width / def.base.width) * (0.85 + 0.15 * flick);
       ctx.globalAlpha = 0.06 * fade; ctx.fillStyle = this.color;
-      ctx.fillRect(0, -s.width * 0.8 * flick, s.range, s.width * 1.6 * flick);
+      ctx.fillRect(0, -width * 0.8 * flick, range, width * 1.6 * flick);
       ctx.globalAlpha = 0.95 * fade;
       ctx.scale(1, 0.4 + 0.6 * fade);
-      ctx.translate(14, 0);
-      tileLine(ctx, spr, s.range - 14, ASSETS.frame(spr, g.time), k);
-      if (tip) for (const [d, sc] of [[4, 0.6], [s.range - 14, 1]]) { ctx.save(); ctx.translate(d, 0); ASSETS.put(ctx, tip, ASSETS.frame(tip, g.time), { k: k * sc, glow: 0.3 }); ctx.restore(); }
+      const gap = this.child ? 0 : 14;
+      ctx.translate(gap, 0);
+      tileLine(ctx, spr, range - gap, ASSETS.frame(spr, g.time), k);
+      const kt = width / def.base.width;
+      if (tip) for (const [d, sc] of [[4, 0.6], [range - gap, 1]]) { ctx.save(); ctx.translate(d, 0); ASSETS.put(ctx, tip, ASSETS.frame(tip, g.time), { k: kt * sc, glow: 0.3 }); ctx.restore(); }
       ctx.restore();
       ctx.globalAlpha = 1;
-      drawGlow(ctx, p.x + Math.cos(this.angle) * s.range, p.y + Math.sin(this.angle) * s.range, s.width * 1.5, this.color, 0.5 * fade);
+      drawGlow(ctx, p.x + Math.cos(this.angle) * range, p.y + Math.sin(this.angle) * range, width * 1.5, this.color, 0.5 * fade);
       return;
     }
     ctx.globalAlpha = 0.28 * fade; ctx.fillStyle = this.color;
-    ctx.fillRect(0, -s.width * 0.8 * flick, s.range, s.width * 1.6 * flick);
+    ctx.fillRect(0, -width * 0.8 * flick, range, width * 1.6 * flick);
     ctx.globalAlpha = 0.6 * fade;
-    ctx.fillRect(0, -s.width / 2, s.range, s.width);
+    ctx.fillRect(0, -width / 2, range, width);
     ctx.globalAlpha = 0.95 * fade; ctx.fillStyle = hl(this.color, 0.7);
-    ctx.fillRect(0, -s.width / 6 * flick, s.range, s.width / 3 * flick);
+    ctx.fillRect(0, -width / 6 * flick, range, width / 3 * flick);
     ctx.restore();
     ctx.globalAlpha = 1;
-    drawGlow(ctx, p.x + Math.cos(this.angle) * s.range, p.y + Math.sin(this.angle) * s.range, s.width * 1.5, this.color, 0.7 * fade);
-    drawGlow(ctx, p.x, p.y, s.width * 1.2, this.color, 0.6 * fade);
+    drawGlow(ctx, p.x + Math.cos(this.angle) * range, p.y + Math.sin(this.angle) * range, width * 1.5, this.color, 0.7 * fade);
+    drawGlow(ctx, p.x, p.y, width * 1.2, this.color, 0.6 * fade);
   }
 }
 
 // Un tornado solo levanta a los livianos: ni jefes, ni élites, ni enemigos grandes, ni bombas ya encendidas.
-const canLift = (e) => !e.dead && !e.air && !e.boss && !e.elite && e.size <= 22 && !(e.fuseT > 0);
+export const canLift = (e) => !e.dead && !e.air && !e.boss && !e.elite && e.size <= 22 && !(e.fuseT > 0);
 // Lo que pasa en el aire está en updateAir (src/enemies.js); acá se define el golpe al caer.
 function lift(e, w, tr) {
   const pw = w.power;
@@ -651,14 +634,14 @@ function lift(e, w, tr) {
 }
 
 export class Wanderer {
-  // `o` es para los que salen de un tornado que se partió: { x, y, a, dur, size, dmg }
+  // `o` es para los que salen de otro (el tornado que se parte, la cría de sanguijuelas): { x, y, a, dur, size, dmg }
   constructor(pw, o = null) {
     const p = o || pw.game.player;
     this.power = pw; this.x = p.x; this.y = p.y;
     this.a = o ? o.a : rand(0, Math.PI * 2);
     this.child = !!o; this.k = o ? o.size : 1; this.dmg = o ? o.dmg : 1;
     this.t = o ? o.dur : pw.stats.duration; this.dur = this.t; this.tick = 0; this.turn = o ? 0.7 : 0; this.spin = 0;
-    this.liftT = 0.3;
+    this.liftT = 0.3; this.pace = 1; // `pace`: cuánto de su velocidad usa (0 si está prendido a alguien)
     this.dead = false; this.color = pw.color;
     const el = pw.def.element;
     this.style = el === 'aire' ? 'tornado' : 'cloud';
@@ -673,8 +656,10 @@ export class Wanderer {
       if (tgt && Math.random() < 0.6) this.a = Math.atan2(tgt.y - this.y, tgt.x - this.x);
       else this.a += rand(-1.5, 1.5);
     }
-    this.x += Math.cos(this.a) * s.speed * dt;
-    this.y += Math.sin(this.a) * s.speed * dt;
+    const pw = this.power, own = !this.child;
+    if (own && pw.on.tick) pw.run('tick', dt, this);
+    this.x += Math.cos(this.a) * s.speed * this.pace * dt;
+    this.y += Math.sin(this.a) * s.speed * this.pace * dt;
     this.tick -= dt;
     if (this.tick <= 0) {
       this.tick = s.tick;
@@ -685,6 +670,7 @@ export class Wanderer {
         if (dist2(this.x, this.y, e.x, e.y) <= r * r) {
           const dx = e.x - this.x, dy = e.y - this.y, d = Math.hypot(dx, dy) || 1;
           hitEnemy(g, e, this.power, s.damage * this.dmg, dx / d, dy / d, s.knockback || 0);
+          if (own && pw.on.hit) pw.run('hit', e, this);
           if (grab && canLift(e)) { grab--; lift(e, this, up); }
         }
       });
@@ -692,6 +678,7 @@ export class Wanderer {
     }
     if (this.t > 0) return;
     this.dead = true;
+    if (own) pw.run('end', this);
     const tr = s.traits.parte;
     if (!tr || this.child) return;
     for (const d of [-1, 1]) g.zones.push(new Wanderer(this.power, { x: this.x, y: this.y, a: this.a + d * 1.3, dur: tr.dur, size: tr.size, dmg: tr.dmg }));
@@ -699,7 +686,8 @@ export class Wanderer {
   }
   draw(ctx) {
     const R = this.radius;
-    const fade = Math.max(0, Math.min(1, this.t / 0.4, (this.dur - this.t) / (this.child ? 0.15 : 0.4)));
+    const bang = !this.child && this.power.on.end; // la que termina con un estallido no se apaga antes
+    const fade = Math.max(0, Math.min(1, bang ? 1 : this.t / 0.4, (this.dur - this.t) / (this.child ? 0.15 : 0.4)));
     const spr = lookSprite(this.power);
     if (spr) {
       ctx.globalAlpha = 0.1 * fade; ctx.fillStyle = this.color;
@@ -730,8 +718,8 @@ export class Wanderer {
 }
 
 export class MeleeSlash {
-  constructor(pw, angle) {
-    this.power = pw; this.angle = angle; this.t = 0.26; this.dur = 0.26;
+  constructor(pw, angle, k = 1) {
+    this.power = pw; this.angle = angle; this.t = 0.26; this.dur = 0.26; this.k = k;
     this.dead = false; this.color = pw.color;
     const p = pw.game.player; this.x = p.x; this.y = p.y;
   }
@@ -739,11 +727,11 @@ export class MeleeSlash {
   draw(ctx, g) {
     const p = g.player, s = this.power.stats;
     const k = this.t / this.dur;
-    const spr = powerSprite(this.power.def.id);
+    const spr = lookSprite(this.power), R = s.radius * this.k;
     if (spr) {
       ctx.save(); ctx.translate(p.x, p.y);
       ctx.globalAlpha = Math.min(1, k * 3);
-      putAimed(ctx, spr, Math.min(spr.frames - 1, Math.floor((1 - k) * spr.frames)), this.angle, { k: s.radius / this.power.def.base.radius, glow: 0.35 });
+      putAimed(ctx, spr, Math.min(spr.frames - 1, Math.floor((1 - k) * spr.frames)), this.angle, { k: R / this.power.def.base.radius, glow: 0.35 });
       ctx.restore(); ctx.globalAlpha = 1;
       return;
     }
@@ -752,14 +740,33 @@ export class MeleeSlash {
     ctx.save();
     ctx.translate(p.x, p.y);
     ctx.globalAlpha = 0.45 * k; ctx.fillStyle = this.color;
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, s.radius, this.angle - half, this.angle + half); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R, this.angle - half, this.angle + half); ctx.closePath(); ctx.fill();
     for (let i = 0; i < 3; i++) {
       ctx.globalAlpha = (0.9 - i * 0.25) * k; ctx.strokeStyle = i === 0 ? hl(this.color, 0.65) : this.color; ctx.lineWidth = 4 - i;
-      ctx.beginPath(); ctx.arc(0, 0, s.radius * (0.95 - i * 0.12), this.angle - half, this.angle + half * Math.min(1, sweep + 1)); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, R * (0.95 - i * 0.12), this.angle - half, this.angle + half * Math.min(1, sweep + 1)); ctx.stroke();
     }
     ctx.restore();
     ctx.globalAlpha = 1;
   }
+}
+
+// Un golpe en arco. `o` es para los que salen de una característica: { dmg, k (tamaño), kb }
+export function slash(pw, angle, o = null) {
+  const g = pw.game, p = g.player, s = pw.stats, own = !o && pw.on.hit, { dmg = 1, k = 1, kb = s.knockback || 0 } = o || {};
+  const half = ((s.arc / 2) * Math.PI) / 180, R = s.radius * k;
+  g.grid.query(p.x, p.y, R, (e) => {
+    const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
+    if (d > R + e.size) return;
+    let da = Math.atan2(dy, dx) - angle;
+    while (da > Math.PI) da -= Math.PI * 2;
+    while (da < -Math.PI) da += Math.PI * 2;
+    if (Math.abs(da) > half) return;
+    hitEnemy(g, e, pw, s.damage * dmg, dx / d, dy / d, kb);
+    hitFx(g, pw, e, angle + da);
+    if (own) pw.run('hit', e, angle);
+  });
+  g.zones.push(new MeleeSlash(pw, angle, k));
+  for (let i = 0; i < 6; i++) { const a = angle + rand(-half, half); g.particles.emitElement(p.x + Math.cos(a) * R * 0.8, p.y + Math.sin(a) * R * 0.8, pw.def.element, 1, { speed: 90, angle: a, arc: 0.5 }); }
 }
 
 export class Pool {
@@ -773,7 +780,7 @@ export class Pool {
     for (let i = 0; i < 8; i++) this.bubbles.push([rand(-0.8, 0.8), rand(-0.8, 0.8), rand(0, 6), rand(0.4, 1)]);
   }
   update(dt, g) {
-    const s = this.power.stats;
+    const pw = this.power, s = pw.stats;
     this.t -= dt; this.tick -= dt; this.spin += dt;
     const doHit = this.tick <= 0;
     if (doHit) this.tick = s.tick;
@@ -786,13 +793,14 @@ export class Pool {
         e.x -= ((e.x - this.x) / d) * s.pull * dt;
         e.y -= ((e.y - this.y) / d) * s.pull * dt;
       }
-      if (doHit) hitEnemy(g, e, this.power, s.damage);
+      if (doHit) { hitEnemy(g, e, this.power, s.damage); if (pw.on.hit) pw.run('hit', e, this); }
     });
+    if (pw.on.tick) pw.run('tick', dt, this);
     if (doHit && g.particles.list.length < g.particles.max * 0.6) {
       const a = rand(0, Math.PI * 2), d = rand(0, s.radius * 0.9);
       g.particles.emitElement(this.x + Math.cos(a) * d, this.y + Math.sin(a) * d, this.power.def.element, 1, { speed: 25 });
     }
-    if (this.t <= 0) this.dead = true;
+    if (this.t <= 0) { this.dead = true; pw.run('end', this); }
   }
   draw(ctx) {
     const s = this.power.stats, r = s.radius;
@@ -801,7 +809,7 @@ export class Pool {
     ctx.translate(this.x, this.y);
     const grow = Math.min(1, (this.dur - this.t) / 0.25);
     const rr = r * (0.6 + 0.4 * grow) * 1.12;
-    const spr = powerSprite(this.power.def.id);
+    const spr = lookSprite(this.power);
     if (spr) {
       ctx.globalAlpha = 0.95 * Math.max(0, fade);
       ASSETS.put(ctx, spr, ASSETS.frame(spr, this.spin), { k: (r / this.power.def.base.radius) * (0.6 + 0.4 * grow), glow: 0.14 });
@@ -846,55 +854,28 @@ export class Pool {
   }
 }
 
-// Piso en llamas que deja una explosión.
-export class Embers {
-  constructor(pw, x, y, tr) {
-    this.power = pw; this.piece = pieceOf(pw, tr); this.x = x; this.y = y; this.r = tr.radius; this.dmg = tr.dmg; this.every = tr.tick;
-    this.t = this.dur = tr.dur; this.tick = tr.tick; this.spin = rand(0, 6);
-    this.dead = false; this.color = pw.color;
-  }
-  update(dt, g) {
-    this.t -= dt; this.tick -= dt; this.spin += dt;
-    if (this.tick <= 0) { this.tick += this.every; splash(g, this.power, this.x, this.y, this.r * 0.85, this.power.stats.damage * this.dmg); }
-    if (this.t <= 0) this.dead = true;
-  }
-  draw(ctx) {
-    const k = Math.min(1, (this.dur - this.t) / 0.2), fade = Math.max(0, Math.min(1, this.t / 0.4)), r = this.r * (0.5 + 0.5 * k);
-    const spr = powerSprite(this.piece);
-    ctx.save();
-    ctx.translate(this.x, this.y); ctx.globalAlpha = 0.95 * fade;
-    if (spr) ASSETS.put(ctx, spr, ASSETS.frame(spr, this.spin), { k: r / spr.r, glow: 0.1 });
-    else ctx.drawImage(poolTexture(this.color, 'lava'), -r, -r, r * 2, r * 2);
-    ctx.restore(); ctx.globalAlpha = 1;
-  }
-}
-
 export class Mine {
-  constructor(pw, x, y) {
-    this.power = pw; this.x = x; this.y = y; this.arm = 0.4; this.spin = rand(0, 6);
+  // `o` es para las que salen de una característica: { k (tamaño), dmg, arm (cuánto tarda en armarse), spr }
+  constructor(pw, x, y, o = null) {
+    this.power = pw; this.x = x; this.y = y; this.child = !!o; o = o || {}; this.k = o.k || 1; this.dmg = o.dmg ?? 1; this.wait = o.arm || 0.4; this.spr = o.spr || null;
+    this.arm = this.wait; this.spin = rand(0, 6);
     this.dead = false; this.color = pw.color;
   }
   update(dt, g) {
-    const s = this.power.stats;
+    const pw = this.power, s = pw.stats, R = s.radius * this.k, blast = s.blast * this.k;
     this.arm -= dt; this.spin += dt * 2;
     if (this.arm > 0) return;
     let triggered = false;
-    g.grid.query(this.x, this.y, s.radius, (e) => {
-      const r = s.radius + e.size;
+    g.grid.query(this.x, this.y, R, (e) => {
+      const r = R + e.size;
       if (dist2(this.x, this.y, e.x, e.y) <= r * r) triggered = true;
     });
     if (!triggered) return;
-    g.grid.query(this.x, this.y, s.blast, (e) => {
-      const r = s.blast + e.size;
-      if (dist2(this.x, this.y, e.x, e.y) <= r * r) {
-        const dx = e.x - this.x, dy = e.y - this.y, d = Math.hypot(dx, dy) || 1;
-        hitEnemy(g, e, this.power, s.damage, dx / d, dy / d, s.knockback || 0);
-      }
-    });
-    g.addRing(this.x, this.y, 8, s.blast, this.color, 0.35);
-    g.particles.emitElement(this.x, this.y, this.power.def.element, 16, { speed: 200 });
-    const x = this.x, y = this.y, blast = s.blast, color = this.color, dark = shade(this.color, -0.4);
-    if (!oneShot(g, this.power.def.id + '_golpe', x, y, { k: blast / this.power.def.base.blast })) g.addEffect({ dur: 0.45, draw(ctx, k) {
+    splash(g, pw, this.x, this.y, blast, s.damage * this.dmg, { kb: s.knockback || 0, plain: false });
+    g.addRing(this.x, this.y, 8, blast, this.color, 0.35);
+    g.particles.emitElement(this.x, this.y, pw.def.element, this.child ? 8 : 16, { speed: 200 });
+    const x = this.x, y = this.y, color = this.color, dark = shade(this.color, -0.4), spr = lookSprite(pw, '_golpe');
+    if (!spr || !oneShot(g, spr, x, y, { k: blast / pw.def.base.blast })) g.addEffect({ dur: 0.45, draw(ctx, k) {
       const h = k < 0.3 ? k / 0.3 : 1 - (k - 0.3) / 0.7;
       for (let i = 0; i < 8; i++) {
         const a = (i / 8) * Math.PI * 2 + 0.3;
@@ -903,14 +884,15 @@ export class Mine {
         ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + Math.cos(a + 0.4) * len * 0.6, y + Math.sin(a + 0.4) * len * 0.6, x + Math.cos(a) * len, y + Math.sin(a) * len); ctx.stroke();
       }
     } });
-    g.audio.impact(this.power.def.element);
+    g.audio.impact(pw.def.element);
     this.dead = true;
+    if (!this.child) pw.run('land', this);
   }
   draw(ctx) {
-    const s = this.power.stats;
-    const spr = powerSprite(this.power.def.id);
+    const s = this.power.stats, ready = Math.max(0.6, Math.min(1, 1 - (this.arm / this.wait) * 0.4));
+    const spr = (this.spr && ASSETS.get('powers', this.spr)) || lookSprite(this.power);
     if (spr) {
-      const k = (s.radius / this.power.def.base.radius) * (this.arm > 0 ? 1 - this.arm : 1);
+      const k = (s.radius / this.power.def.base.radius) * this.k * ready;
       ctx.save(); ctx.translate(this.x, this.y); ctx.globalAlpha = this.arm > 0 ? 0.55 : 1;
       ASSETS.put(ctx, spr, ASSETS.frame(spr, this.spin / 2), { k });
       ctx.restore(); ctx.globalAlpha = 1;
@@ -929,14 +911,18 @@ export class Mine {
   }
 }
 
+// Zonas que se dibujan en el piso, debajo de todo lo demás.
+export const isGround = (z) => z instanceof Pool || z instanceof Mine || groundPiece(z);
+
 // ─── Comportamientos por tipo ──────────────────────────────
-function activeOf(g, cls, pw) { let n = 0; for (const z of g.zones) if (z instanceof cls && z.power === pw && !z.child) n++; return n; }
+export function activeOf(g, cls, pw) { let n = 0; for (const z of g.zones) if (z instanceof cls && z.power === pw && !z.child) n++; return n; }
 
 const KINDS = {
   projectile: {
     fire(pw) {
       const p = pw.game.player;
       for (const [dx, dy] of aimDirs(pw)) pw.game.projectiles.push(new Projectile(pw, p.x + dx * 12, p.y + dy * 12, dx, dy));
+      pw.run('fire');
     },
   },
   strike: {
@@ -961,9 +947,11 @@ const KINDS = {
       // Un salto del rayo: golpea a `e` y lo suma al recorrido.
       const jump = (path, e) => {
         hit.add(e.id); path.push([e.x, e.y]);
-        hitEnemy(g, e, pw, s.damage);
+        hitEnemy(g, e, pw, s.damage * (pw.on.jump ? pw.gain : 1));
+        if (pw.on.jump) pw.run('jump', e, hit.size);
         g.particles.emitElement(e.x, e.y, pw.def.element, 3, { speed: 120 });
       };
+      pw.gain = 1; // lo que sube el golpe con cada salto, si alguna característica lo cambia
       const trunk = [[p.x, p.y]], n = Math.max(1, Math.round(s.count));
       jump(trunk, first);
       // con Rayo doble hay dos ramas que saltan por turnos desde el primer golpeado
@@ -989,12 +977,14 @@ const KINDS = {
         g.particles.emitElement(x, y, pw.def.element, 6, { speed: 190 });
         g.audio.impact(pw.def.element);
       }
+      pw.run('end', trunk);
     },
   },
   nova: {
     fire(pw) {
       const g = pw.game;
       g.zones.push(new Nova(pw));
+      pw.run('fire');
       g.particles.emitElement(g.player.x, g.player.y, pw.def.element, 10, { speed: 200 });
     },
   },
@@ -1003,7 +993,9 @@ const KINDS = {
       const g = pw.game, p = g.player;
       const t = g.nearestEnemy(p.x, p.y, pw.stats.range);
       const a = t ? Math.atan2(t.y - p.y, t.x - p.x) : Math.atan2(p.facing.y, p.facing.x);
-      g.zones.push(new Beam(pw, a));
+      const b = new Beam(pw, a);
+      g.zones.push(b);
+      pw.run('fire', b);
     },
   },
   wanderer: {
@@ -1019,17 +1011,8 @@ const KINDS = {
       // Antes siempre iba hacia donde mirabas: al escapar de un enjambre el latigazo pegaba al aire.
       const near = g.nearestEnemy(p.x, p.y, s.radius * 1.6);
       const angle = near ? Math.atan2(near.y - p.y, near.x - p.x) : Math.atan2(p.facing.y, p.facing.x);
-      const half = ((s.arc / 2) * Math.PI) / 180;
-      g.grid.query(p.x, p.y, s.radius, (e) => {
-        const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
-        if (d > s.radius + e.size) return;
-        let da = Math.atan2(dy, dx) - angle;
-        while (da > Math.PI) da -= Math.PI * 2;
-        while (da < -Math.PI) da += Math.PI * 2;
-        if (Math.abs(da) <= half) hitEnemy(g, e, pw, s.damage, dx / d, dy / d, s.knockback || 0);
-      });
-      g.zones.push(new MeleeSlash(pw, angle));
-      for (let i = 0; i < 6; i++) { const a = angle + rand(-half, half); g.particles.emitElement(p.x + Math.cos(a) * s.radius * 0.8, p.y + Math.sin(a) * s.radius * 0.8, pw.def.element, 1, { speed: 90, angle: a, arc: 0.5 }); }
+      slash(pw, angle);
+      pw.run('fire', angle);
     },
   },
   pool: {
@@ -1057,11 +1040,14 @@ const KINDS = {
     update(pw, dt) {
       const g = pw.game, p = g.player, s = pw.stats;
       pw.angle += s.rotSpeed * dt;
-      const n = Math.max(1, Math.round(s.count));
+      pw.reach = 1; // estira la órbita por un momento (ver la embestida del escudo)
+      if (pw.on.tick) pw.run('tick', dt);
+      const n = Math.max(1, Math.round(s.count)), R = s.radius * pw.reach;
       pw.orbs.length = 0;
       for (let i = 0; i < n; i++) {
         const a = pw.angle + (i * Math.PI * 2) / n;
-        const ox = p.x + Math.cos(a) * s.radius, oy = p.y + Math.sin(a) * s.radius;
+        if (pw.away && pw.away.i === i) { pw.orbs.push([pw.away.x, pw.away.y]); continue; } // salió disparada y la mueve su característica
+        const ox = p.x + Math.cos(a) * R, oy = p.y + Math.sin(a) * R;
         pw.orbs.push([ox, oy]);
         g.grid.query(ox, oy, s.size, (e) => {
           const r = e.size + s.size;
@@ -1071,6 +1057,8 @@ const KINDS = {
           pw.hitTimes.set(e.id, g.time);
           const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
           hitEnemy(g, e, pw, s.damage, dx / d, dy / d, s.knockback || 0);
+          hitFx(g, pw, e, Math.atan2(e.y - oy, e.x - ox));
+          if (pw.on.hit) pw.run('hit', e, i);
         });
       }
       pw.emitT -= dt;
@@ -1090,6 +1078,7 @@ const KINDS = {
       pw.angle += dt * 0.6;
       const doHit = pw.tick <= 0;
       if (doHit) pw.tick = s.tick;
+      if (pw.on.tick) pw.run('tick', dt);
       g.grid.query(p.x, p.y, s.radius, (e) => {
         const r = s.radius + e.size * 0.5;
         const d2 = dist2(p.x, p.y, e.x, e.y);
@@ -1101,7 +1090,7 @@ const KINDS = {
             e.y -= ((e.y - p.y) / d) * s.pull * dt;
           }
         }
-        if (doHit) hitEnemy(g, e, pw, s.damage);
+        if (doHit) { hitEnemy(g, e, pw, s.damage); if (pw.on.hit) pw.run('hit', e); }
       });
       pw.emitT -= dt;
       if (pw.emitT <= 0 && g.particles.list.length < g.particles.max * 0.6) {

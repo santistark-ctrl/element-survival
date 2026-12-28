@@ -4,7 +4,8 @@ import { ORB_SIZES } from './pickups.js';
 import { getEnemySprite, getEnemyEmissive, drawGlow, setLightSink, FACING_ROTATE, SYMMETRIC, FLOATING, shade } from './sprites.js';
 import { Lighting, Bloom, colorGrade, drawSoftShadow, parseColor, mix, rgb, makeCanvas } from './gfx.js';
 import { drawSilhouette } from './character.js';
-import { Pool, Mine, Embers } from './powers.js';
+import { Pool, isGround } from './powers.js';
+import { Patch } from './pieces.js';
 import { ASSETS } from './assets.js';
 import { drawIcon, iconId } from './icons.js';
 import { auraTexture } from './fxtex.js';
@@ -12,10 +13,9 @@ import { drawHazards, drawHazardRims, DANGER } from './events.js';
 import { tr } from './i18n.js';
 import { drawPlaces } from './places.js';
 import { drawAltarZones, drawAltars, drawMarks, altarLabel, altarSprite } from './altars.js';
-import { powerSprite, putAimed, ringSprites } from './fxsprites.js';
+import { powerSprite, lookSprite, putAimed, ringSprites } from './fxsprites.js';
 
 export { drawSilhouette };
-const isGround = (z) => z instanceof Pool || z instanceof Mine || z instanceof Embers;
 
 // ═══════════════════════════════════════════════════════════
 // Render principal
@@ -519,7 +519,7 @@ function drawGlows(ctx, game, vis) {
     if (pw.def.kind === 'orbit') { const solid = familyOf(pw.def.element) === 'tierra'; for (const [ox, oy] of pw.orbs) drawGlow(ctx, ox, oy, pw.stats.size * (solid ? 1.8 : 2.4), pw.color, solid ? 0.12 : 0.3); }
   }
   for (const z of game.zones) {
-    if (z instanceof Embers) { if (vis(z.x, z.y, z.r)) drawGlow(ctx, z.x, z.y, z.r * 1.35, z.color, 0.12 * Math.min(1, z.t / 0.5)); continue; }
+    if (z instanceof Patch) { if (z.glow && vis(z.x, z.y, z.r)) drawGlow(ctx, z.x, z.y, z.r * 1.35, z.color, z.glow * Math.min(1, z.t / 0.5)); continue; }
     if (!(z instanceof Pool) || !vis(z.x, z.y, z.power.stats.radius)) continue;
     const glow = z.style === 'lava' ? 0.42 : z.style === 'bubbles' ? 0.22 : z.style === 'vortex' ? 0.18 : 0;
     if (glow) drawGlow(ctx, z.x, z.y, z.power.stats.radius * 1.25, z.color, glow * Math.min(1, z.t / 0.5));
@@ -556,7 +556,7 @@ function drawFields(ctx, game) {
   const p = game.player;
   for (const pw of game.player.allPowers()) {
     const s = pw.stats;
-    const spr = powerSprite(pw.def.id);
+    const spr = lookSprite(pw);
     if (pw.def.kind === 'aura') {
       const pulse = 1 + Math.sin(game.time * 4) * 0.03;
       const r = s.radius * pulse;
