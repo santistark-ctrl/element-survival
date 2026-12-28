@@ -10,7 +10,7 @@ import personajes, enemigos, jefes, poderes as po, objetos, suelos, lugares, ico
 import enemigos_pradera, enemigos_tardios, enemigos_cripta, enemigos_extremos, enemigos_abismo  # noqa: F401  (agregan a enemigos.E_ los que ya tienen las cuatro animaciones)
 BASE = set(po.G_)
 import niveles, niveles_agua, niveles_tierra, niveles_aire, niveles_luz, niveles_osc, niveles_verde, niveles_sinergias  # noqa: E402  (agregan a po.G_ los aspectos y las piezas)
-from motor import guardar
+from motor import guardar, compactar
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); SAL = os.path.join(RAIZ, 'assets')
 TAM = {m[0]: int(m[1]) for m in re.findall(r"(\w+):\s*\{ name.*?size: (\d+)", open(os.path.join(RAIZ, 'src/data/enemies.js')).read())}
@@ -27,6 +27,9 @@ DISPAROS = {
 # aspectos y piezas de un poder: el juego los pide recién cuando tenés ese poder
 _ids = sorted(re.findall(r"^  (\w+): P\(", open(os.path.join(RAIZ, 'src/data/powers.js')).read(), re.M), key=len)
 PEREZOSAS = {i: p for i in po.G_ if i not in BASE for p in _ids if i.startswith(p + '_')}
+
+
+COMPACTAS = ('player', 'enemies', 'bosses', 'powers', 'shots')  # las que más memoria ocupan; el resto queda en grilla
 
 
 def tareas():
@@ -50,9 +53,19 @@ def uno(t):
         filas, m = po.generar(id)
         if id in PEREZOSAS: m['lazy'] = PEREZOSAS[id]
     os.makedirs(os.path.join(SAL, cat), exist_ok=True); f = f'{cat}/{id}.png'
-    if guardar(filas, os.path.join(SAL, f)): m['glow'] = True
+    if cat in COMPACTAS:
+        hay, m['cols'], m['cuadros'] = compactar(filas, os.path.join(SAL, f))
+    else: hay = guardar(filas, os.path.join(SAL, f))
+    if hay: m['glow'] = True
     if len(filas) > 1: m['rows'] = len(filas)
     return cat, id, dict(file=f, **m)
+
+
+def escribir_manifiesto(man, ruta):
+    """Un sprite por renglón, para que los cambios se lean bien."""
+    linea = lambda m: re.sub(r'"cuadros": \[[^]]*\]', lambda x: x[0].replace(', ', ','), json.dumps(m, default=lambda o: int(o) if hasattr(o, 'item') else str(o)))
+    cs = [f'  {json.dumps(c)}: {{' + ('\n' + ',\n'.join(f'    {json.dumps(i)}: {linea(m)}' for i, m in e.items()) + '\n  ' if e else '') + '}' for c, e in man.items()]
+    with open(ruta, 'w') as f: f.write('{\n' + ',\n'.join(cs) + '\n}\n')
 
 
 if __name__ == '__main__':
@@ -62,8 +75,5 @@ if __name__ == '__main__':
         for c in ('player', 'enemies', 'bosses', 'powers', 'shots', 'orbs', 'ui', 'chests', 'altars', 'tiles', 'decor', 'places', 'icons'): man[c] = {}
     with Pool(max(1, min(3, os.cpu_count() or 1))) as p:
         for cat, id, m in p.imap(uno, ts): man.setdefault(cat, {})[id] = m
-    num = lambda o: int(o) if hasattr(o, 'item') else str(o)
-    with open(ruta, 'w') as f:
-        cs = [f'  {json.dumps(c)}: {{' + (',\n' .join(['\n    ' + json.dumps(i) + ': ' + json.dumps(m, default=num) if k == 0 else '    ' + json.dumps(i) + ': ' + json.dumps(m, default=num) for k, (i, m) in enumerate(man[c].items())]) + '\n  ' if man[c] else '') + '}' for c in man]
-        f.write('{\n' + ',\n'.join(cs) + '\n}\n')
+    escribir_manifiesto(man, ruta)
     print(len(ts), 'sprites')

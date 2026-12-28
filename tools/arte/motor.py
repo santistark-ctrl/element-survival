@@ -170,6 +170,34 @@ def guardar(cuadros, ruta, filas=None, brillo=True):
     return hay
 
 
+def compactar(cuadros, ruta):
+    """Lámina compacta: de cada cuadro guarda solo la caja que tiene dibujo (una vez si se repite), así ocupa mucha menos memoria.
+    Devuelve si brilla, cuántas columnas tiene y dónde quedó cada cuadro: x, y, ancho, alto y corrimiento x, y (primero el cuerpo, después el brillo)."""
+    nc = max(len(f) for f in cuadros); hay = any(c.em[..., 3].any() for f in cuadros for c in f)
+    return hay, nc, empacar([None if i >= len(f) else f[i].em if k else f[i].im for k in range(1 + hay) for f in cuadros for i in range(nc)], ruta)
+
+
+def empacar(celdas, ruta):
+    unicas, de = {}, []
+    for a in celdas:
+        m = None if a is None else a[..., 3] > 0
+        if m is None or not m.any(): de.append(None); continue
+        ys, xs = np.nonzero(m.any(1))[0], np.nonzero(m.any(0))[0]; t = a[ys[0]:ys[-1] + 1, xs[0]:xs[-1] + 1]; k = (t.shape, t.tobytes()); unicas.setdefault(k, t); de.append((k, int(xs[0]), int(ys[0])))
+    orden = sorted(unicas, key=lambda k: (-k[0][0], -k[0][1], k[1])); mejor = None; W0 = max(k[0][1] for k in orden); area = sum((k[0][0] + 1) * (k[0][1] + 1) for k in orden)
+    for W in sorted({max(W0, min(2048, int(area ** .5 * f))) for f in np.linspace(.7, 2.2, 40)}):  # prueba varios anchos y se queda con la lámina más chica
+        estantes, pos, H = [], {}, 0
+        for k in orden:
+            h, w = k[0][:2]; e = next((e for e in estantes if e[1] + w <= W), None)
+            if e is None: e = [H, 0]; estantes.append(e); H += h + 1  # un píxel libre entre cuadros
+            pos[k] = (e[1], e[0]); e[1] += w + 1
+        if mejor is None or W * H < mejor[0]: mejor = (W * H, W, H - 1, pos)
+    _, W, H, pos = mejor; assert H <= 4096, 'lámina demasiado alta'
+    im = np.zeros((H, W, 4), np.uint8)
+    for k, (x, y) in pos.items(): im[y:y + k[0][0], x:x + k[0][1]] = unicas[k]
+    escribir(Image.fromarray(im), ruta)
+    return [int(v) for d in de for v in ((0,) * 6 if d is None else (*pos[d[0]], d[0][0][1], d[0][0][0], d[1], d[2]))]
+
+
 def escribir(im, ruta):
     """PNG con paleta indexada cuando entra en 256 colores sin pérdida."""
     a = np.asarray(im); u, inv = np.unique(a.reshape(-1, 4), axis=0, return_inverse=True)
