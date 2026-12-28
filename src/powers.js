@@ -212,6 +212,7 @@ export class Projectile {
     } });
   }
   update(dt, g) {
+    this.age += dt;
     this.boomT -= dt;
     const pw = this.power, own = !this.child;
     if (own && pw.on.fly) pw.run('fly', this, dt); // puede cambiar el rumbo o terminar el vuelo
@@ -229,7 +230,7 @@ export class Projectile {
     this.trail.push(this.x, this.y);
     if (this.trail.length > 14) this.trail.splice(0, 2);
     this.x += this.vx * dt; this.y += this.vy * dt;
-    this.life -= dt; this.age += dt; this.spin += dt * 12;
+    this.life -= dt; this.spin += dt * 12;
     this.emitT -= dt;
     if (this.emitT <= 0 && g.particles.list.length < g.particles.max * 0.6) {
       this.emitT = 0.06;

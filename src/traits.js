@@ -398,8 +398,7 @@ export const TRAITS = {
   // ═══ Aire ═══
   'cuchillas_viento.espiral': {
     fly(g, pw, tr, b, dt) {
-      if (b.age === undefined) { b.age = 0; b.life *= tr.longer; }
-      b.age += dt;
+      if (!b.longer) { b.longer = true; b.life *= tr.longer; }
       const w = tr.turn * Math.exp(-b.age * tr.open) * dt, c = Math.cos(w), s = Math.sin(w), x = b.vx;
       b.vx = x * c - b.vy * s; b.vy = x * s + b.vy * c;
     },
@@ -590,8 +589,7 @@ export const TRAITS = {
   // ═══ Oscuridad ═══
   'dagas_sombra.acechan': {
     fly(g, pw, tr, b, dt) {
-      if (b.age === undefined) { b.age = 0; b.life *= tr.longer; }
-      b.age += dt;
+      if (!b.longer) { b.longer = true; b.life *= tr.longer; }
       const e = b.age > tr.wait && g.nearestEnemy(b.x, b.y, tr.range, b.hit);
       if (e) steer(b, Math.atan2(e.y - b.y, e.x - b.x), tr.turn * dt);
     },

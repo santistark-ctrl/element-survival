@@ -64,12 +64,14 @@ survival/
     ├── touch.js        joystick virtual para pantallas táctiles
     ├── assets.js       cargador de sprites desde assets/ (con respaldo por código)
     ├── fxsprites.js    poderes con sprites: anillos, ondas, haces e impactos
+    ├── traits.js       lo que gana cada poder en los niveles 3 y 6
+    ├── pieces.js       piezas que comparten: explosión, charco, esquirlas, onda, tramo
     ├── spatial.js      grilla espacial
     ├── save.js         progreso, ajustes y estadísticas en localStorage
     └── data/           TODO EL CONTENIDO ES DATA:
         ├── elements.js   7 controles base + 10 subcontroles
         ├── classes.js    6 clases iniciales con vestimenta
-        ├── powers.js     41 poderes base + 16 evolucionados (11 tipos de comportamiento)
+        ├── powers.js     51 poderes base, 22 de sinergia y 16 evoluciones (11 tipos de comportamiento)
         ├── items.js      ~50 ítems: stats del personaje y modificadores de poderes
         ├── rarities.js   7 rarezas y colores de orbes
         ├── synergies.js  16 sinergias entre elementos
@@ -186,5 +188,6 @@ Todo el arte y el sonido son propios: no se agregó ningún archivo de terceros.
 
 ## Pendiente
 
+- Rediseñar el resto de los enemigos, mapa por mapa, y los jefes.
 - Probar en un celular real y en el envoltorio de escritorio.
 - Música con archivos.
