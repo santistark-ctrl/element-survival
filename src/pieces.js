@@ -150,11 +150,11 @@ export function lay(g, pw, tr, x, y, o = {}) {
   return z;
 }
 
-// Tira en el piso: lava por donde pasó el haz, una grieta abierta. `o`: { spr, len, w, dmg, tick, dur, status, pull, end, step, open }
+// Tira en el piso: lava por donde pasó el haz, una grieta abierta. `o`: { spr, len, w, dmg, tick, dur, status, pull, end, open, hit(e) }
 export class Strip {
   constructor(pw, x, y, a, o) {
     this.power = pw; this.x = x; this.y = y; this.a = a; this.len = o.len; this.w = o.w; this.spr = o.spr; this.dmg = o.dmg || 0; this.every = o.tick || 0.4;
-    this.t = this.dur = o.dur; this.tick = 0.1; this.plain = !o.status; this.pull = o.pull || 0; this.end = o.end || null; this.open = o.open ?? 0.25; this.base = o.base || null;
+    this.t = this.dur = o.dur; this.tick = 0.1; this.plain = !o.status; this.pull = o.pull || 0; this.end = o.end || null; this.open = o.open ?? 0.25; this.onHit = o.hit || null;
     this.dead = false; this.color = pw.color; this.time = rand(0, 3);
   }
   update(dt, g) {
@@ -169,7 +169,7 @@ export class Strip {
         e.x -= nx * m; e.y -= ny * m;
       });
     }
-    if (hit) lineHit(g, this.x, this.y, this.a, this.len, this.w, (e) => hitEnemy(g, e, this.power, this.power.stats.damage * this.dmg, 0, 0, 0, this.plain));
+    if (hit) lineHit(g, this.x, this.y, this.a, this.len, this.w, (e) => { hitEnemy(g, e, this.power, this.power.stats.damage * this.dmg, 0, 0, 0, this.plain); if (this.onHit) this.onHit(e); });
     if (this.t <= 0) { this.dead = true; if (this.end) this.end(this, g); }
   }
   draw(ctx) {
@@ -186,7 +186,7 @@ export class Strip {
 export class RingZone {
   constructor(pw, x, y, o) {
     this.power = pw; this.x = x; this.y = y; this.r = o.r; this.band = o.band || 22; this.spr = o.spr; this.dmg = o.dmg; this.every = o.tick || 0.5;
-    this.t = this.dur = o.dur; this.tick = 0.1; this.plain = !o.status; this.dead = false; this.color = pw.color; this.rot = rand(0, 6);
+    this.t = this.dur = o.dur; this.tick = 0.1; this.plain = !o.status; this.dead = false; this.color = pw.color; this.rot = rand(0, 6); this.onHit = o.hit || null;
   }
   update(dt, g) {
     this.t -= dt; this.tick -= dt;
@@ -194,7 +194,9 @@ export class RingZone {
       this.tick += this.every;
       g.grid.query(this.x, this.y, this.r + this.band, (e) => {
         const d = Math.hypot(e.x - this.x, e.y - this.y);
-        if (Math.abs(d - this.r) <= this.band + e.size) hitEnemy(g, e, this.power, this.power.stats.damage * this.dmg, 0, 0, 0, this.plain);
+        if (Math.abs(d - this.r) > this.band + e.size) return;
+        hitEnemy(g, e, this.power, this.power.stats.damage * this.dmg, 0, 0, 0, this.plain);
+        if (this.onHit) this.onHit(e);
       });
     }
     if (this.t <= 0) this.dead = true;
@@ -221,7 +223,7 @@ export class Shard {
     this.speed = o.speed || 320; this.life = this.dur = o.life || 0.5; this.r = o.r || 8; this.dmg = o.dmg ?? 0.3; this.pierce = o.pierce || 0;
     this.turn = o.turn || 0; this.k = o.k || 1; this.spin = o.spin || 0; this.rot = 0; this.plain = o.plain !== false; this.kb = o.kb || 0; this.drag = o.drag || 0;
     this.onHit = o.hit || null; this.onEnd = o.end || null; this.glow = o.glow ?? 2.4; this.seekT = 0; this.target = null; this.range = o.range || 380;
-    this.hit = new Set(o.skip ? [o.skip.id] : []); this.dead = false; this.color = pw.color; this.time = rand(0, 1); this.child = true;
+    this.hit = new Set(o.skip instanceof Set ? o.skip : o.skip ? [o.skip.id] : []); this.dead = false; this.color = pw.color; this.time = rand(0, 1); this.child = true;
   }
   update(dt, g) {
     this.life -= dt; this.time += dt; this.rot += this.spin * dt;
@@ -319,6 +321,29 @@ export class Cling {
   drawGlow() {}
 }
 export function cling(g, pw, spr, e, o) { if (room(g)) { const c = new Cling(pw, spr, e, o); g.projectiles.push(c); return c; } if (o.end) later(g, o.dur, () => { if (!e.dead) o.end(g, e); }); return null; }
+
+// Deja a un enemigo liviano flotando en el lugar `dur` segundos (ver updateAir en src/enemies.js).
+export function hold(e, dur, land) { e.air = { hold: dur, t: 0, z: 0, rot: 0, a: 1, land }; }
+
+// Algo que sale de un enemigo y vuela hasta el jugador; al llegar llama a `done(g)`.
+class Fetch {
+  constructor(pw, spr, x, y, done) { this.power = pw; this.spr = spr; this.x = x; this.y = y; this.done = done; this.v = -90; this.t = 0; this.dead = false; this.color = pw.color; this.child = true; }
+  update(dt, g) {
+    const p = g.player, dx = p.x - this.x, dy = p.y - this.y, d = Math.hypot(dx, dy) || 1;
+    this.t += dt; this.v += 700 * dt; this.a = Math.atan2(dy, dx);
+    this.x += (dx / d) * this.v * dt; this.y += (dy / d) * this.v * dt;
+    if (d < 16 || this.t > 4) { this.dead = true; if (d < 60) this.done(g); }
+  }
+  draw(ctx) {
+    const spr = powerSprite(this.spr);
+    ctx.save(); ctx.translate(this.x, this.y);
+    if (spr) putAimed(ctx, spr, ASSETS.frame(spr, this.t), this.a || 0, { glow: 0.4 });
+    else { ctx.fillStyle = this.color; ctx.beginPath(); ctx.arc(0, 0, 5, 0, TAU); ctx.fill(); }
+    ctx.restore();
+  }
+  drawGlow(ctx) { drawGlow(ctx, this.x, this.y, 16, this.color, 0.45); }
+}
+export function fetchDrop(g, pw, spr, x, y, done) { if (room(g)) g.projectiles.push(new Fetch(pw, spr, x, y, done)); }
 
 // ─── Dibujos ───────────────────────────────────────────────
 // Línea quebrada que une puntos por un instante (chispazos, hilos). `pts`: [[x, y], …]

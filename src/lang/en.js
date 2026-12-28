@@ -262,6 +262,93 @@ La esfera lanza chispazos a los enemigos que pasan cerca sin tocarla. | The sphe
 Sobrecarga | Overload
 Al terminar estalla y aturde a todos los que están alrededor. | When it ends it bursts and stuns everyone around it.
 Un anillo de fuego enorme que escupe brasas y estalla en ondas de llamas. | A huge ring of fire that spits embers and bursts into waves of flames.
+Salpicón | Splash
+La punta del látigo despide un filo de agua que atraviesa a varios enemigos. | The whip's tip throws a blade of water that pierces several enemies.
+Ida y vuelta | Back and Forth
+Después de cada latigazo pega otro hacia atrás. | After each lash, another one strikes behind you.
+Resaca | Undertow
+La ola vuelve hacia vos: golpea otra vez y frena a los que agarra. | The wave flows back to you: it hits again and slows everyone it catches.
+Rompiente | Breakers
+Donde termina la ola revientan ocho géiseres. | Eight geysers burst where the wave ends.
+Reventón | Pop
+Al terminar, cada burbuja revienta y salpica a los que están cerca. | When it ends, each bubble pops and splashes nearby enemies.
+Atrapados | Trapped
+Encierra a los enemigos livianos en una burbuja que los deja flotando sin poder hacer nada. | Traps light enemies in a bubble that leaves them floating, unable to act.
+Esquirlas | Splinters
+Al terminar se parte en tres esquirlas que siguen de largo. | When it ends, it splits into three splinters that keep flying.
+Escarcha | Frostburst
+Cada tercer golpe al mismo enemigo lo congela y estalla en hielo. | Every third hit on the same enemy freezes it and bursts into ice.
+Corona de hielo | Ice Crown
+Donde pasó la nova queda un círculo de picos que lastima y frena. | The nova leaves a circle of spikes that hurts and slows.
+Quebradizos | Brittle
+Los enemigos congelados que mueren se rompen en pedazos y dañan a los demás. | Frozen enemies that die shatter and damage the rest.
+Latido | Heartbeat
+El campo late cada # segundos y golpea fuerte a todos los que están adentro. | The field beats every # seconds and hits everyone inside hard.
+Festín | Feast
+Los enemigos que mueren adentro sueltan una gota de sangre que te cura. | Enemies that die inside drop a bead of blood that heals you.
+Clavadas | Embedded
+Las espinas quedan clavadas y un segundo después revientan. | The thorns stay embedded and burst a second later.
+Segunda andanada | Second Volley
+Un instante después sale otra vuelta de espinas entre las primeras. | A moment later, another ring of thorns fires between the first ones.
+Astillas | Shards
+Al clavarse, cada carámbano despide seis astillas de hielo. | On impact, each icicle throws six shards of ice.
+Piso congelado | Frozen Ground
+Deja el piso helado: frena y lastima a los que lo pisan. | Leaves the ground frozen: it slows and hurts anyone who steps on it.
+Se prenden | Latch On
+El enjambre se pega al enemigo con más vida y no lo suelta hasta matarlo. | The swarm latches onto the enemy with the most health and won't let go until it dies.
+Cría | Brood
+Cada cuatro muertes nace un enjambre más chico. | Every four kills, a smaller swarm is born.
+Latigazos de agua en todas direcciones, con filos que salen disparados y una segunda vuelta más grande. | Water lashes in every direction, with flying blades and a bigger second sweep.
+Una ola gigante que arrasa con todo, vuelve y revienta en géiseres. | A giant wave that sweeps everything away, flows back and bursts into geysers.
+Lanzas de hielo que congelan filas enteras y se parten en esquirlas. | Ice lances that freeze entire rows and split into splinters.
+Pedrada | Stone throw
+Cada tanto una roca sale disparada contra el enemigo más cercano y vuelve. | Every so often a rock shoots out at the nearest enemy and comes back.
+Anillo exterior | Outer ring
+Aparece un segundo anillo más lejos, que gira para el otro lado. | A second ring appears farther out, spinning the other way.
+Hilera | Row
+Atrás de cada pincho salen otros dos, uno después del otro. | Two more spikes rise behind each one, one after the other.
+Pinchos cargados | Charged spikes
+El pincho queda clavado y al rato revienta en pedazos. | The spike stays in the ground and soon bursts into pieces.
+Réplica | Aftershock
+Un momento después el suelo tiembla otra vez. | A moment later the ground shakes again.
+Grietas | Cracks
+Se abren cinco grietas que lastiman y frenan a los que las cruzan. | Five cracks open, hurting and slowing anyone who crosses them.
+Bumerán | Boomerang
+Al llegar al final las cuchillas vuelven hacia vos y cortan otra vez. | At the end of their path the blades fly back to you and cut again.
+Guardia de filos | Blade guard
+Cuando vuelven se quedan girando un momento a tu alrededor. | When they return they spin around you for a moment.
+Bloqueo | Block
+Las placas frenan los disparos enemigos y los devuelven. | The plates stop enemy shots and send them back.
+Embestida | Charge
+Cada # segundos las placas salen de golpe hacia afuera y pegan mucho más fuerte. | Every # seconds the plates burst outward and hit much harder.
+Arrastre | Drag
+Se lleva a los enemigos livianos, que dan vueltas adentro. | It sweeps up light enemies, which spin around inside.
+Se agranda | Growing storm
+Con cada enemigo que muere adentro crece y dura más. | It grows and lasts longer with each enemy that dies inside.
+Se hunden | Sinking
+Cuanto más tiempo pasan adentro, más se hunden y más daño reciben. | The longer they stay inside, the deeper they sink and the more damage they take.
+Al terminar, la arena se cierra y aplasta a los que quedaron adentro. | When it ends, the sand closes and crushes anyone still inside.
+Burbujas de lava | Lava bubbles
+Cada charco escupe gotas de lava a los enemigos que tiene cerca. | Each pool spits lava drops at nearby enemies.
+Géiser | Geyser
+Antes de apagarse, el charco revienta en un géiser. | Before fading, the pool bursts into a geyser.
+Bombas de lava | Lava bombs
+Cada erupción lanza tres bombas que explotan alrededor. | Each eruption throws three bombs that explode around it.
+Volcán | Volcano
+Queda un volcán chico que sigue escupiendo bombas. | A small volcano remains and keeps spitting bombs.
+Al estallar, la trampa dispara ocho clavos alrededor. | When it goes off, the trap fires eight nails all around.
+Se rearma | Rearm
+Después de estallar queda otra trampa más chica en el mismo lugar. | After it goes off, a smaller trap is left in the same spot.
+Médanos | Sand drifts
+La onda deja médanos que frenan y lastiman a los que los cruzan. | The wave leaves sand drifts that slow and hurt anyone who crosses them.
+Gusano de arena | Sandworm
+Un gusano gigante sale de abajo del grupo más grande de enemigos. | A giant worm rises from under the largest group of enemies.
+Salpicaduras | Splatter
+El chorro salpica gotas de lava hacia los costados. | The jet splashes lava drops to the sides.
+Cauce | Riverbed
+Donde pasó el chorro queda un río de lava que sigue quemando. | Where the jet passed, a lava river remains and keeps burning.
+Un anillo de asteroides gigantes que salen disparados, y otro más lejos que gira para el otro lado. | A ring of giant asteroids that shoot out, and another one farther away spinning the other way.
+La tierra se abre bajo docenas de enemigos y los pinchos que quedan clavados revientan. | The earth opens under dozens of enemies, and the spikes left standing burst.
 Elegí un ítem | Choose an item
 Además: +# de oro | Plus: +# gold
 Además: vida completa y +# de oro | Plus: full health and +# gold

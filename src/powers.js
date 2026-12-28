@@ -917,6 +917,20 @@ export const isGround = (z) => z instanceof Pool || z instanceof Mine || groundP
 // ─── Comportamientos por tipo ──────────────────────────────
 export function activeOf(g, cls, pw) { let n = 0; for (const z of g.zones) if (z instanceof cls && z.power === pw && !z.child) n++; return n; }
 
+// Golpe de algo que gira alrededor tuyo o de otra cosa: a cada enemigo le pega como mucho una vez cada `cd` segundos.
+export function orbHit(pw, x, y, { size = pw.stats.size, dmg = 1, times = pw.hitTimes, cd = pw.stats.hitCd, plain = false, cb = null } = {}) {
+  const g = pw.game, p = g.player, s = pw.stats;
+  g.grid.query(x, y, size, (e) => {
+    const r = e.size + size;
+    if (dist2(x, y, e.x, e.y) > r * r || g.time - (times.get(e.id) ?? -99) < cd) return;
+    times.set(e.id, g.time);
+    const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
+    hitEnemy(g, e, pw, s.damage * dmg, dx / d, dy / d, s.knockback || 0, plain);
+    hitFx(g, pw, e, Math.atan2(e.y - y, e.x - x));
+    if (cb) cb(e);
+  });
+}
+
 const KINDS = {
   projectile: {
     fire(pw) {
@@ -1040,7 +1054,7 @@ const KINDS = {
     update(pw, dt) {
       const g = pw.game, p = g.player, s = pw.stats;
       pw.angle += s.rotSpeed * dt;
-      pw.reach = 1; // estira la órbita por un momento (ver la embestida del escudo)
+      pw.reach = pw.force = 1; // estiran la órbita y suben el golpe por un momento (ver la embestida del escudo)
       if (pw.on.tick) pw.run('tick', dt);
       const n = Math.max(1, Math.round(s.count)), R = s.radius * pw.reach;
       pw.orbs.length = 0;
@@ -1049,17 +1063,7 @@ const KINDS = {
         if (pw.away && pw.away.i === i) { pw.orbs.push([pw.away.x, pw.away.y]); continue; } // salió disparada y la mueve su característica
         const ox = p.x + Math.cos(a) * R, oy = p.y + Math.sin(a) * R;
         pw.orbs.push([ox, oy]);
-        g.grid.query(ox, oy, s.size, (e) => {
-          const r = e.size + s.size;
-          if (dist2(ox, oy, e.x, e.y) > r * r) return;
-          const last = pw.hitTimes.get(e.id) ?? -99;
-          if (g.time - last < s.hitCd) return;
-          pw.hitTimes.set(e.id, g.time);
-          const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
-          hitEnemy(g, e, pw, s.damage, dx / d, dy / d, s.knockback || 0);
-          hitFx(g, pw, e, Math.atan2(e.y - oy, e.x - ox));
-          if (pw.on.hit) pw.run('hit', e, i);
-        });
+        orbHit(pw, ox, oy, { dmg: pw.force, cb: pw.on.hit ? (e) => pw.run('hit', e, i) : null });
       }
       pw.emitT -= dt;
       if (pw.emitT <= 0 && g.particles.list.length < g.particles.max * 0.6) {

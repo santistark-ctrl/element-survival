@@ -46,6 +46,7 @@ export class Enemy {
     this.dead = false;
     this.air = null; // { z, rot... } mientras un tornado lo tiene en el aire
     this.marks = null; // lo que tiene que pasar si muere (ver onDeath en src/pieces.js)
+    this.mem = {}; // lo que las características recuerdan de él: golpes de escarcha, espinas clavadas...
     this.wobble = rand(0, Math.PI * 2);
     this.summonDef = def.summon || null;
     this.summonTimer = this.summonDef ? this.summonDef.every : 0;
@@ -315,7 +316,13 @@ function spawnBoss(game, type, final = false) {
 const AIR = { spin: 0.55, flight: 0.45, height: 62, throwDist: 170 };
 function updateAir(game, e, dt) {
   const a = e.air;
-  a.t += dt; a.rot += dt * 13 * e.side;
+  a.t += dt;
+  if (a.hold) { // adentro de una burbuja: flota en el lugar hasta que revienta
+    a.z = Math.min(24, a.t * 80) + Math.sin(a.t * 4) * 3; a.rot = Math.sin(a.t * 3) * 0.25;
+    if (a.t >= a.hold) { e.air = null; e.kx = e.ky = 0; a.land(game); }
+    return;
+  }
+  a.rot += dt * 13 * e.side;
   if (!a.fly && a.t < AIR.spin && !a.by.dead) {
     const k = a.t / AIR.spin, r = a.r + (a.by.radius * 0.5 - a.r) * k;
     a.a += dt * 11;

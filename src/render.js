@@ -521,7 +521,7 @@ function drawGlows(ctx, game, vis) {
   for (const z of game.zones) {
     if (z instanceof Patch) { if (z.glow && vis(z.x, z.y, z.r)) drawGlow(ctx, z.x, z.y, z.r * 1.35, z.color, z.glow * Math.min(1, z.t / 0.5)); continue; }
     if (!(z instanceof Pool) || !vis(z.x, z.y, z.power.stats.radius)) continue;
-    const glow = z.style === 'lava' ? 0.42 : z.style === 'bubbles' ? 0.22 : z.style === 'vortex' ? 0.18 : 0;
+    const glow = z.style === 'lava' ? (z.power.look > 1 ? 0.2 : 0.42) : z.style === 'bubbles' ? 0.22 : z.style === 'vortex' ? 0.18 : 0;
     if (glow) drawGlow(ctx, z.x, z.y, z.power.stats.radius * 1.25, z.color, glow * Math.min(1, z.t / 0.5));
   }
   for (const s of game.enemyShots) if (vis(s.x, s.y, 20)) drawGlow(ctx, s.x, s.y, s.size * 3, s.color, 0.5);
@@ -603,6 +603,9 @@ function drawFields(ctx, game) {
         ctx.beginPath(); ctx.ellipse(ox - s.size * 0.32, oy - s.size * 0.36, s.size * 0.3, s.size * 0.18, -0.7, 0, Math.PI * 2); ctx.fill();
         ctx.globalAlpha = 1;
       }
+      // segundo anillo, si alguna característica lo suma
+      const out = pw.outer, os = out && ASSETS.get('powers', out.spr);
+      if (os) out.at.forEach(([x, y], i) => { ctx.save(); ctx.translate(x, y); ASSETS.put(ctx, os, ASSETS.frame(os, game.time, i * 1.7), { k: out.k }); ctx.restore(); });
     }
   }
 }
@@ -703,6 +706,7 @@ function drawEnemies(ctx, game, vis) {
       // el sprite ya trae su propio movimiento: solo se ubica, se espeja y se estira al embestir
       ctx.translate(e.x, e.y + (FLOATING.has(e.shape) ? Math.sin(t * 5 + e.wobble) * 3 : 0) - (e.air ? e.air.z : 0));
       if (e.air) ctx.rotate(e.air.rot);
+      else if (e.sinkT > t) { ctx.beginPath(); ctx.rect(-e.size * 3, -e.size * 5, e.size * 6, e.size * 5.75); ctx.clip(); ctx.translate(0, e.size * e.sink); } // se hunde en la arena
       if (p.x < e.x) ctx.scale(-1, 1);
       if (e.dashT > 0) ctx.scale(1.1, 0.94);
     } else enemyTransform(ctx, e, p, t);
