@@ -9,12 +9,11 @@ ROJO, AMBAR = R5('5a0a1a b01a2a ff3b4a ff8a80 ffe0d0'), R5('6a3a08 c07a10 ffc02e
 LAVA = R5('6a1408 d8380c ff7a1a ffc23c fff4b0')
 VIOL = R5('3a0a5a 8a2ac0 dc6aff f2b0ff ffffff')
 HIELO = R5('0f3f6e 3a8fc4 86d4f0 c8f4ff ffffff')
-OSC = rampa('4a4458')
 E_ = {}
 
 
-def enemigo(w, h, n=6, fps=8, dy=0, filas=None):
-    def deco(f): E_[f.__name__] = dict(f=f, w=w, h=h, n=n, fps=fps, dy=dy, filas=filas); return f
+def enemigo(w, h, filas, dy=0):
+    def deco(f): E_[f.__name__] = dict(f=f, w=w, h=h, dy=dy, filas=filas); return f
     return deco
 def onda(t, k=0): return sin(TAU * (t + k))
 
@@ -285,12 +284,11 @@ def gema(c, x, y, w, h, R, inc=0, brilla=False):
 def cuerno(c, a, b, d, r, R=HUESO): c.p(R, T(curva(a, b, d), r, .6), R=r, luz=.05)
 
 def generar(id, SIZES, de=None):
-    d = (de or E_)[id]; filas = d['filas'] or dict(mover=(d['n'], d['fps'])); cu = []
+    d = (de or E_)[id]; filas = d['filas']; cu = []
     for m, (n, _) in filas.items():
         cu.append([])
         for i in range(n):
-            c = Lienzo(d['w'] + 80, d['h'] + 80, 0, d['dy']); d['f'](c, SIZES[id], i / n, *([m] if d['filas'] else [])); cu[-1].append(c.contorno())
+            c = Lienzo(d['w'] + 80, d['h'] + 80, 0, d['dy']); d['f'](c, SIZES[id], i / n, m); cu[-1].append(c.contorno())
     w, h = recortar(cu); m = dict(fw=w, fh=h, scale=round(h / (SIZES[id] * 2.4), 4))
-    if not d['filas']: return cu, dict(m, frames=d['n'], fps=d['fps'])
     alto = max(h / 2 - np.nonzero(c.im[..., 3].any(1))[0][0] for c in cu[0])  # del centro a la punta al moverse: ahí van la barra y el nombre
     return cu, dict(m, alto=int(alto), anims={k: dict(row=j, frames=n, fps=f, loop=k in ('mover', 'carga')) for j, (k, (n, f)) in enumerate(filas.items())})

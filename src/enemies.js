@@ -162,15 +162,19 @@ export function killEnemy(game, e) {
   const flip = p.x < e.x ? -1 : 1;
   const big = e.boss || e.elite, tint = e.flashColor;
   const die = spr && spr.anims && spr.anims.muerte, z = e.air ? e.air.z : 0;
-  if (die) game.addEffect({ dur: die.frames / die.fps, low: !e.boss, draw(ctx, k) {
-    const f = Math.min(die.frames - 1, Math.floor(k * die.frames));
-    ctx.save(); ctx.translate(x, y - z * (1 - k)); ctx.scale(flip, 1);
-    ctx.globalAlpha = Math.min(1, (1 - k) * 4);
-    ASSETS.put(ctx, spr, f, { k: scale, row: die.row });
-    if (f === 0) { ctx.globalAlpha = 0.9; ASSETS.putTint(ctx, spr, f, die.row, scale, tint); }
-    ctx.restore(); ctx.globalAlpha = 1;
-  } });
-  else game.addEffect({ dur: big ? 0.5 : 0.28, draw(ctx, k) {
+  if (die) {
+    const dur = die.frames / die.fps, rest = e.boss ? 3 : 0;
+    const pose = (ctx, f, alpha, up = 0) => {
+      ctx.save(); ctx.translate(x, y - up); ctx.scale(flip, 1);
+      ctx.globalAlpha = alpha;
+      ASSETS.put(ctx, spr, f, { k: scale, row: die.row });
+      if (f === 0) { ctx.globalAlpha = 0.9; ASSETS.putTint(ctx, spr, f, die.row, scale, tint); }
+      ctx.restore(); ctx.globalAlpha = 1;
+    };
+    game.addEffect({ dur, low: !e.boss, draw(ctx, k) { pose(ctx, Math.min(die.frames - 1, Math.floor(k * die.frames)), rest ? 1 : Math.min(1, (1 - k) * 4), z * (1 - k)); } });
+    // lo que queda de un jefe (la corona, el martillo, la espada) sigue unos segundos en el piso, debajo del botín
+    if (rest) game.addEffect({ dur: dur + rest, low: true, draw(ctx, k) { const t = k * (dur + rest); if (t >= dur) pose(ctx, die.frames - 1, Math.min(1, dur + rest - t)); } });
+  } else game.addEffect({ dur: big ? 0.5 : 0.28, draw(ctx, k) {
     ctx.save(); ctx.translate(x, y - k * 10); ctx.scale(flip * scale * (1 + k * 0.5), scale * (1 - k * 0.4));
     ctx.globalAlpha = (1 - k) * 0.9;
     if (spr && k < 0.25) ASSETS.putTint(ctx, spr, 0, 0, 1, tint); else if (spr) ASSETS.put(ctx, spr, 0); else ctx.drawImage(sp.canvas, -sp.pad, -sp.pad, sp.size, sp.size);
@@ -261,16 +265,19 @@ export function updateSpawner(game, dt) {
   const bossIdx = Math.floor(t / CONFIG.boss.intervalSec);
   if (bossIdx >= 1 && bossIdx > game.bossesSpawned) {
     game.bossesSpawned = bossIdx;
-    const list = game.map.def.bosses;
-    if (game.endless) {
-      // sin fin: dos jefes juntos cada vez
-      for (let i = 0; i < 2; i++) spawnBoss(game, list[(bossIdx + i) % list.length]);
-    } else if (bossIdx * CONFIG.boss.intervalSec >= FINAL_BOSS_TIME) {
-      if (!game.finalBoss) spawnBoss(game, FINAL_BOSS, true);
-    } else {
-      spawnBoss(game, list[(bossIdx - 1) % list.length]);
-    }
+    for (const id of bossesAt(game, bossIdx)) if (id !== FINAL_BOSS) spawnBoss(game, id); else if (!game.finalBoss) spawnBoss(game, id, true);
   }
+  // sus láminas son grandes: se piden un minuto antes de que lleguen
+  for (const id of bossesAt(game, Math.floor((t + 60) / CONFIG.boss.intervalSec))) if (ASSETS.lazy[id]) ASSETS.need(id);
+}
+
+// Qué jefes llegan en el turno `i` (uno cada `boss.intervalSec`): el del mapa, el final a los 30 minutos
+// o, en el modo sin fin, dos juntos cada vez.
+function bossesAt(game, i) {
+  const list = game.map.def.bosses;
+  if (i < 1) return [];
+  if (game.endless) return [list[i % list.length], list[(i + 1) % list.length]];
+  return [i * CONFIG.boss.intervalSec >= FINAL_BOSS_TIME ? FINAL_BOSS : list[(i - 1) % list.length]];
 }
 
 // Saca (sin botín) a los enemigos comunes más lejanos para dejar `n` lugares libres.

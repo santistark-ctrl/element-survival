@@ -7,7 +7,7 @@
 import json, os, re, sys
 from multiprocessing import Pool
 import personajes, enemigos, jefes, poderes as po, objetos, suelos, lugares, iconos
-import jefes_medios  # noqa: F401  (trae también la primera tanda)
+import jefes_finales  # noqa: F401  (trae también las otras dos tandas)
 import enemigos_pradera, enemigos_tardios, enemigos_cripta, enemigos_extremos, enemigos_abismo  # noqa: F401  (agregan a enemigos.E_ los que ya tienen las cuatro animaciones)
 BASE = set(po.G_)
 import niveles, niveles_agua, niveles_tierra, niveles_aire, niveles_luz, niveles_osc, niveles_verde, niveles_sinergias  # noqa: E402  (agregan a po.G_ los aspectos y las piezas)
@@ -45,7 +45,7 @@ def uno(t):
         return cat, id, dict(file=f'{cat}/{id}.png', **m)
     if cat == 'player': filas, m = personajes.generar(id); m['scale'] = round(m['fh'] / 52, 4)
     elif cat == 'enemies': filas, m = enemigos.generar(id, TAM)
-    elif cat == 'bosses': filas, m = jefes.generar(id, TAM)
+    elif cat == 'bosses': filas, m = jefes.generar(id, TAM); m['lazy'] = id  # el juego la pide un minuto antes de que llegue
     elif cat == 'shots': filas, m = po.generar_disparo(DISPAROS[id], id)
     elif cat in ('orbs', 'ui', 'chests', 'altars'): filas, m = objetos.generar(cat, id)
     elif cat == 'places': filas, m = lugares.generar(id)
