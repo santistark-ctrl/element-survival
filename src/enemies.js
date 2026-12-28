@@ -46,6 +46,8 @@ export class Enemy {
     this.dead = false;
     this.air = null; // { z, rot... } mientras un tornado lo tiene en el aire
     this.marks = null; // lo que tiene que pasar si muere (ver onDeath en src/pieces.js)
+    this.fear = 0; // hasta cuándo huye (ver el espanto de la proyección espiritual)
+    this.ally = null; // función que lo mueve mientras pelea de tu lado; en ese tiempo nadie lo puede golpear
     this.mem = {}; // lo que las características recuerdan de él: golpes de escarcha, espinas clavadas...
     this.wobble = rand(0, Math.PI * 2);
     this.summonDef = def.summon || null;
@@ -387,6 +389,7 @@ export function updateEnemies(game, dt) {
     }
 
     if (e.air) { updateAir(game, e, dt); continue; }
+    if (e.ally) { e.ally(dt); continue; }
 
     const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1;
 
@@ -435,8 +438,10 @@ export function updateEnemies(game, dt) {
     const casting = e.boss && !st.stun && updateBossAttacks(game, e, dt);
     if (casting) sp = 0;
 
+    const flee = e.fear > game.time;
+
     // embestida
-    if (e.def.dash && !st.stun && !casting) {
+    if (e.def.dash && !st.stun && !casting && !flee) {
       e.dashCd -= dt;
       if (e.dashT > 0) {
         e.dashT -= dt;
@@ -525,6 +530,7 @@ export function updateEnemies(game, dt) {
         const back = d < e.def.keep - 30 ? -1 : 0, x = ux;
         ux = x * back - uy * 0.5 * e.side; uy = uy * back + x * 0.5 * e.side;
       }
+      if (flee) { ux = -dx / d * 1.3; uy = -dy / d * 1.3; }
       e.x += ux * sp * dt; e.y += uy * sp * dt;
     }
 

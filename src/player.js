@@ -285,6 +285,7 @@ export class Player {
 
   update(dt) {
     this.skillCd = Math.max(0, this.skillCd - dt);
+    if (this.windT > 0) this.windT -= dt; // viento a favor: corre más rápido por un momento
     if (this.dashT > 0) {
       this.dashT -= dt;
       this.ghosts.push({ x: this.x, y: this.y, at: this.game.time });
@@ -294,7 +295,7 @@ export class Player {
       this.game.particles.emit(this.x, this.y, 2, { colors: ['#ffffff', this.cls.look.accent], speed: 40, life: [0.2, 0.4], size: [2, 4], add: true });
     } else {
       const ax = this.game.input.axis();
-      const sp = CONFIG.player.baseSpeed * this.stats.speedMult;
+      const sp = CONFIG.player.baseSpeed * this.stats.speedMult * (this.windT > 0 ? this.wind : 1);
       this.moving = !!(ax.x || ax.y);
       if (this.moving) {
         this.x += ax.x * sp * dt;

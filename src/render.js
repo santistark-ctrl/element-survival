@@ -13,7 +13,7 @@ import { drawHazards, drawHazardRims, DANGER } from './events.js';
 import { tr } from './i18n.js';
 import { drawPlaces } from './places.js';
 import { drawAltarZones, drawAltars, drawMarks, altarLabel, altarSprite } from './altars.js';
-import { powerSprite, lookSprite, putAimed, ringSprites } from './fxsprites.js';
+import { powerSprite, lookSprite, putAimed, ringSprites, tileLine } from './fxsprites.js';
 
 export { drawSilhouette };
 
@@ -587,6 +587,13 @@ function drawFields(ctx, game) {
       ctx.globalAlpha = 1;
     } else if (pw.def.kind === 'orbit') {
       const solid = familyOf(pw.def.element) === 'tierra';
+      // arcos que te unen a cada uno, si alguna característica los suma
+      const te = pw.tether && ASSETS.get('powers', pw.tether);
+      if (te) for (const [ox, oy] of pw.orbs) {
+        const len = Math.hypot(ox - p.x, oy - p.y) - s.size * 0.6;
+        if (len < 8) continue;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.atan2(oy - p.y, ox - p.x)); tileLine(ctx, te, len, ASSETS.frame(te, game.time), 1, true); ctx.restore();
+      }
       for (let oi = 0; oi < pw.orbs.length; oi++) {
         const [ox, oy] = pw.orbs[oi];
         if (spr) {

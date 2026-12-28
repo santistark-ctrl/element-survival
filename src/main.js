@@ -602,7 +602,7 @@ class Game {
     this.player.update(dt);
 
     this.grid.clear();
-    for (const e of this.enemies) this.grid.insert(e);
+    for (const e of this.enemies) if (!e.ally) this.grid.insert(e);
 
     updateSpawner(this, dt);
     updateOrbSpawner(this, dt);

@@ -292,6 +292,8 @@ export class Projectile {
     if (spr) {
       putAimed(ctx, spr, ASSETS.frame(spr, this.spin / 12), ang, { k: s / this.power.def.base.size });
       ctx.restore();
+      const o = this.moons, m = o && ASSETS.get('powers', o.spr); // lo que gira alrededor del proyectil
+      if (m) o.at.forEach(([x, y], i) => { ctx.save(); ctx.translate(x, y); ASSETS.put(ctx, m, ASSETS.frame(m, this.spin / 12, i * 0.7), { k: o.k, glow: 0.4 }); ctx.restore(); });
       return;
     }
     const asset = ASSETS.get('projectiles', this.power.def.element);
@@ -401,13 +403,13 @@ export class Projectile {
 
 // ─── Zonas transitorias ────────────────────────────────────
 export class Strike {
-  // `o` es para los que salen de una característica: { r, dmg, delay, plain, kb, spr (golpe), fall (lo que cae), mark (aviso en el piso) }
+  // `o` es para los que salen de una característica: { r, dmg, delay, plain, kb, spr (golpe), fall (lo que cae), mark (aviso en el piso), hit(e) }
   constructor(pw, x, y, o = null) {
     const s = pw.stats;
     this.power = pw; this.x = x; this.y = y; this.child = !!o; o = o || {};
     this.delay = o.delay ?? s.delay; this.t = this.delay;
     this.r = o.r || s.radius; this.dmg = o.dmg ?? 1; this.plain = !!o.plain; this.kb = o.kb ?? (s.knockback || 0);
-    this.spr = o.spr || null; this.fall = o.fall || null; this.mark = o.mark || null;
+    this.spr = o.spr || null; this.fall = o.fall || null; this.mark = o.mark || null; this.onHit = o.hit || null;
     this.dead = false; this.color = pw.color;
     const el = pw.def.element;
     this.style = (el === 'fuego' || el === 'lava') && s.delay >= 0.5 ? 'meteor'
@@ -424,6 +426,7 @@ export class Strike {
         const dx = e.x - this.x, dy = e.y - this.y, d = Math.hypot(dx, dy) || 1;
         hitEnemy(g, e, pw, s.damage * this.dmg, dx / d, dy / d, this.kb, this.plain);
         if (own) pw.run('hit', e, this);
+        if (this.onHit) this.onHit(e);
       }
     });
     const el = pw.def.element, color = this.color, x = this.x, y = this.y, r = this.r, style = this.style;
@@ -547,13 +550,14 @@ export class Nova {
 }
 
 export class Beam {
-  // `o` es para los haces que salen de una característica: { spr, dmg, range, width, dur, plain, step(haz, dt, g) }; `step` lo ubica en cada cuadro.
+  // `o` es para los haces que salen de una característica: { spr, dmg, range, width, dur, plain, step(haz, dt, g) }.
+  // `step` lo ubica en cada cuadro; con `off` en true ese cuadro ni pega ni se ve.
   constructor(pw, angle, o = null) {
     const p = pw.game.player, s = pw.stats;
     this.power = pw; this.angle = angle; this.child = !!o; this.o = o = o || {};
     this.x = p.x; this.y = p.y; this.spr = o.spr || null; this.dmg = o.dmg ?? 1; this.plain = !!o.plain;
     this.t = o.dur || s.duration; this.dur = this.t; this.tick = 0;
-    this.dead = false; this.color = pw.color;
+    this.dead = false; this.off = false; this.color = pw.color;
   }
   get range() { return this.o.range || this.power.stats.range; }
   get width() { return this.o.width || this.power.stats.width; }
@@ -572,7 +576,7 @@ export class Beam {
         this.angle += Math.sign(da) * Math.min(Math.abs(da), 2.5 * dt);
       }
     }
-    if (this.tick <= 0) {
+    if (this.tick <= 0 && !this.off) {
       this.tick = s.tick;
       const own = !this.child && pw.on.hit;
       lineHit(g, this.x, this.y, this.angle, range, width, (e, proj) => { hitEnemy(g, e, pw, s.damage * this.dmg, 0, 0, 0, this.plain); if (own) { this.proj = proj; pw.run('hit', e, this); } });
@@ -585,6 +589,7 @@ export class Beam {
     if (this.t <= 0) { this.dead = true; if (!this.child) pw.run('end', this); }
   }
   draw(ctx, g) {
+    if (this.off) return;
     const p = this.child ? this : g.player, range = this.range, width = this.width, def = this.power.def;
     const fade = Math.max(0, Math.min(1, this.t / 0.2, (this.dur - this.t) / 0.12 + 0.2));
     const flick = 1 + Math.sin(g.time * 40) * 0.12;

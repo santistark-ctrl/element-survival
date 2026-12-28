@@ -6,14 +6,29 @@
 //   land  -> cayó o estalló en el suelo  end  -> terminó (`a` = lo que terminó)   hurt -> te lastimaron
 // Bola de fuego, cadena de rayos y tornado tienen las suyas dentro de src/powers.js.
 import { rand, dist2 } from './utils.js';
-import { applyStatus } from './enemies.js';
+import { applyStatus, damageEnemy } from './enemies.js';
 import { oneShot } from './fxsprites.js';
-import { hitEnemy, hitFx, near, boom, every, later, onDeath, lay, RingZone, Strip, shard, fan, lob, cling, hold, fetchDrop, link, pieceOf } from './pieces.js';
-import { Projectile, Strike, Nova, Wanderer, Mine, slash, orbHit, canLift } from './powers.js';
+import { hitEnemy, hitFx, lineHit, near, boom, every, later, during, onDeath, lay, Patch, RingZone, Strip, Shard, shard, fan, lob, cling, hold, fetchDrop, link, loop, pieceOf } from './pieces.js';
+import { Projectile, Strike, Nova, Beam, Wanderer, Mine, slash, orbHit, canLift } from './powers.js';
 
 const TAU = Math.PI * 2;
 const around = (x, y, r, a = rand(0, TAU)) => [x + Math.cos(a) * r, y + Math.sin(a) * r];
 const children = (g, cls, pw) => g.zones.reduce((n, z) => n + (z instanceof cls && z.power === pw && z.child && !z.dead ? 1 : 0), 0);
+const shards = (g, pw, spr) => g.projectiles.reduce((n, o) => n + (o instanceof Shard && o.power === pw && o.spr === spr && !o.dead ? 1 : 0), 0);
+const patches = (g, pw, id) => g.zones.reduce((n, z) => n + (z instanceof Patch && z.power === pw && z.id === id && !z.dead ? 1 : 0), 0);
+const pick = (l) => l[Math.floor(Math.random() * l.length)];
+// Gira la velocidad de un proyectil hacia el ángulo `a`, como mucho `max` radianes.
+function steer(b, a, max) {
+  const v = Math.atan2(b.vy, b.vx), d = Math.atan2(Math.sin(a - v), Math.cos(a - v)), n = v + Math.sign(d) * Math.min(Math.abs(d), max);
+  b.vx = Math.cos(n) * b.speed; b.vy = Math.sin(n) * b.speed;
+}
+// Remata a un enemigo: le saca justo la vida que le queda, sin que la armadura lo salve.
+function finish(g, pw, e) { e.armor = e.guardT = 0; damageEnemy(g, e, e.hp + 0.01, pw.def.element, pw.def.id); if (pw.on.kill) pw.run('kill', e, true); }
+// Haz secundario que acompaña a otro: `place(haz)` lo ubica en cada cuadro y devuelve false si no tiene por dónde salir.
+function sideBeam(g, pw, tr, main, width, place) {
+  g.zones.push(new Beam(pw, main.angle, { spr: pieceOf(pw, tr), dmg: tr.dmg, range: tr.range || main.range, width, dur: main.dur, plain: true,
+    step: (h) => { if (main.dead) h.t = 0; h.off = main.dead || place(h) === false; } }));
+}
 const light = (e) => !e.boss && !e.elite && e.size <= 22;
 // El enemigo con más compañía entre los que están a menos de `R` del jugador.
 function crowd(g, R, r) {
@@ -380,6 +395,407 @@ export const TRAITS = {
     },
   },
   'rio_de_lava.cauce': { end(g, pw, tr, b) { g.zones.push(new Strip(pw, b.x + Math.cos(b.angle) * 14, b.y + Math.sin(b.angle) * 14, b.angle, { spr: pieceOf(pw, tr), len: b.range - 14, w: b.width * 1.15, dmg: tr.dmg, tick: tr.tick, dur: tr.dur, status: true })); } },
+  // ═══ Aire ═══
+  'cuchillas_viento.espiral': {
+    fly(g, pw, tr, b, dt) {
+      if (b.age === undefined) { b.age = 0; b.life *= tr.longer; }
+      b.age += dt;
+      const w = tr.turn * Math.exp(-b.age * tr.open) * dt, c = Math.cos(w), s = Math.sin(w), x = b.vx;
+      b.vx = x * c - b.vy * s; b.vy = x * s + b.vy * c;
+    },
+  },
+  'cuchillas_viento.remolino': { end(g, pw, tr, b) { lay(g, pw, tr, b.x, b.y, { glow: 0.05, tick0: 0.1 }); } },
+  'rafaga.choque': {
+    hit(g, pw, tr, e, w) {
+      if (e.boss || e.dead) return;
+      if (!w.mob) {
+        w.mob = [];
+        let left = tr.max;
+        const hurt = new Set();
+        during(g, 0.6, (gg) => {
+          for (const m of w.mob) {
+            if (left <= 0) return;
+            if (m.done || m.e.dead || Math.hypot(m.e.x - m.x, m.e.y - m.y) < 14) continue; // primero tiene que haber volado un poco
+            const o = near(gg, m.e.x, m.e.y, m.e.size + 4, 1, (q) => q !== m.e && !hurt.has(q.id))[0];
+            if (!o) continue;
+            const a = Math.atan2(o.y - m.e.y, o.x - m.e.x), dmg = pw.stats.damage * tr.dmg;
+            m.done = true; left--; hurt.add(o.id);
+            oneShot(gg, pieceOf(pw, tr), (o.x + m.e.x) / 2, (o.y + m.e.y) / 2, { angle: a, mid: true, k: 0.9 });
+            hitEnemy(gg, o, pw, dmg, Math.cos(a), Math.sin(a), 160, true);
+            hitEnemy(gg, m.e, pw, dmg, 0, 0, 0, true);
+          }
+        });
+      }
+      w.mob.push({ e, x: e.x, y: e.y, done: false });
+    },
+  },
+  'rafaga.favor': {
+    fire(g, pw, tr) {
+      const p = g.player, R = pw.stats.radius * 0.6;
+      p.wind = tr.speed; p.windT = tr.time;
+      loop(g, pieceOf(pw, tr), p, tr.time, { r: 34 });
+      during(g, tr.time, (gg) => {
+        for (const s of gg.enemyShots) {
+          const dx = s.x - p.x, dy = s.y - p.y, d = Math.hypot(dx, dy) || 1;
+          if (s.blown || d > R) continue;
+          const v = Math.hypot(s.vx, s.vy) * 1.3;
+          s.blown = true; s.vx = (dx / d) * v; s.vy = (dy / d) * v; s.life = Math.min(s.life, 0.7);
+        }
+      });
+    },
+  },
+
+  // ═══ Espíritu ═══
+  'proyeccion.espanto': {
+    hit(g, pw, tr, e) {
+      if (e.dead || e.boss || e.elite || e.fear > g.time) return;
+      e.fear = g.time + tr.time;
+      cling(g, pw, pieceOf(pw, tr), e, { dur: tr.time, k: 1, up: 1.7 });
+    },
+  },
+  'proyeccion.posee': {
+    hit(g, pw, tr, e) {
+      pw.puppets = (pw.puppets || []).filter((o) => !o.dead && o.ally);
+      if (e.dead || e.ally || e.air || e.boss || e.elite || e.size > 26 || e.fuseT > 0 || pw.puppets.length >= tr.max) return;
+      pw.puppets.push(e);
+      let t = 0, seek = 0, bite = 0, foe = null;
+      e.ally = (dt) => {
+        t += dt; seek -= dt; bite -= dt;
+        if (t >= tr.time) { e.ally = null; finish(g, pw, e); return; } // el espíritu lo deja y se deshace
+        if (seek <= 0 || !foe || foe.dead) { seek = 0.4; foe = g.nearestEnemy(e.x, e.y, 320); }
+        if (!foe) return;
+        const dx = foe.x - e.x, dy = foe.y - e.y, d = Math.hypot(dx, dy) || 1, r = e.size + foe.size;
+        if (d > r) { const v = Math.max(170, e.speed * 1.6) * dt; e.x += (dx / d) * v; e.y += (dy / d) * v; }
+        if (d > r + 8 || bite > 0) return;
+        bite = 0.35; e.atkT = 0.3;
+        hitEnemy(g, foe, pw, pw.stats.damage * tr.dmg, dx / d, dy / d, 90, true); hitFx(g, pw, foe, Math.atan2(dy, dx));
+      };
+      onDeath(g, e, 'posee', tr.time + 1, (gg, o) => { o.ally = null; boom(gg, pw, o.x, o.y, tr.radius, pw.stats.damage * tr.dmg * 2, { spr: pieceOf(pw, tr, '_golpe'), kb: 80, n: 12 }); });
+      cling(g, pw, pieceOf(pw, tr), e, { dur: tr.time, k: Math.max(0.8, e.size / 15) });
+    },
+  },
+  'lamento.grito': {
+    tick(g, pw, tr, dt) {
+      if (!every(pw, tr, dt)) return;
+      g.zones.push(new Nova(pw, { from: 20, r: pw.stats.radius * 1.05, dur: 0.45, dmg: tr.dmg, kb: tr.push, plain: true, spr: pieceOf(pw, tr), hit: (e) => applyStatus(e, 'stun', { dur: tr.stun }) }));
+      g.audio.impact('espiritu');
+    },
+  },
+  'lamento.almas': {
+    tick(g, pw, tr, dt) {
+      if (!every(pw, tr, dt)) return;
+      const p = g.player, a = rand(0, TAU);
+      shard(g, pw, pieceOf(pw, tr), ...around(p.x, p.y, pw.stats.radius * 0.95, a), a, { speed: 270, turn: 6, life: 2.2, r: 11, pierce: tr.pierce, dmg: tr.dmg, range: 460 });
+    },
+  },
+  'coro_de_almas.alma': {
+    kill(g, pw, tr, e) {
+      const spr = pieceOf(pw, tr);
+      if (shards(g, pw, spr) < tr.max) shard(g, pw, spr, e.x, e.y, rand(0, TAU), { speed: 290, turn: 8, life: 1.7, r: 10, dmg: tr.dmg, skip: e, range: 420 });
+    },
+  },
+  'coro_de_almas.eco': {
+    end(g, pw, tr, path) {
+      const back = path.slice(1).reverse();
+      if (back.length > 1) later(g, tr.wait, (gg) => {
+        gg.addLightning(back, pw, false);
+        for (const [x, y] of back) { const e = near(gg, x, y, 34, 1)[0]; if (e) { hitEnemy(gg, e, pw, pw.stats.damage * tr.dmg, 0, 0, 0, true); oneShot(gg, 'imp_espiritu', e.x, e.y, { k: 0.8, angle: rand(0, TAU) }); } }
+      });
+    },
+  },
+
+  // ═══ Luz ═══
+  'rayo_sagrado.prisma': {
+    fire(g, pw, tr, b) {
+      // el haz se abre en dos al tocar al primer enemigo
+      const front = () => {
+        if (b.frontAt === g.time) return b.front;
+        b.frontAt = g.time; b.front = 0;
+        lineHit(g, b.x, b.y, b.angle, b.range, b.width, (e, d) => { if (!b.front || d < b.front) b.front = Math.max(20, d); });
+        return b.front;
+      };
+      for (const side of [-1, 1]) sideBeam(g, pw, tr, b, pw.stats.width * tr.width, (h) => {
+        const d = front();
+        if (!d) return false;
+        h.x = b.x + Math.cos(b.angle) * d; h.y = b.y + Math.sin(b.angle) * d; h.angle = b.angle + side * tr.open;
+      });
+    },
+  },
+  'rayo_sagrado.pilares': {
+    tick(g, pw, tr, dt, b) {
+      if (!every(b, tr, dt)) return;
+      const e = pick(near(g, g.player.x, g.player.y, tr.range, 40)), spr = pieceOf(pw, tr);
+      if (e) g.zones.push(new Strike(pw, e.x, e.y, { r: tr.radius, dmg: tr.dmg, delay: 0.32, spr: spr + '_golpe', mark: spr, plain: true }));
+    },
+  },
+  'orbe_luz.satelites': {
+    fly(g, pw, tr, b, dt) {
+      const o = b.moons || (b.moons = { spr: pieceOf(pw, tr), at: [], times: new Map(), a: rand(0, TAU) });
+      o.k = b.size / pw.def.base.size; o.a += dt * 9; o.at.length = 0;
+      for (let i = 0; i < tr.n; i++) { const q = around(b.x, b.y, tr.reach * o.k, o.a + (i * TAU) / tr.n); o.at.push(q); orbHit(pw, q[0], q[1], { size: 8 * o.k, dmg: tr.dmg, times: o.times, cd: 0.4, plain: true }); }
+    },
+  },
+  'orbe_luz.divide': { end(g, pw, tr, b) { fan(g, pw, pieceOf(pw, tr), b.x, b.y, tr.n, rand(0, TAU), TAU, { speed: 310, turn: 9, life: 1, r: 8, dmg: tr.dmg, skip: b.hit, range: 280 }); } },
+  'destello.marca': {
+    fire(g, pw, tr) { tr.left = tr.max; },
+    hit(g, pw, tr, e) {
+      if (e.dead || tr.left <= 0) return;
+      tr.left--;
+      const pop = (gg, o) => boom(gg, pw, o.x, o.y, tr.radius, pw.stats.damage * tr.dmg, { spr: pieceOf(pw, tr, '_golpe'), n: 4 });
+      cling(g, pw, pieceOf(pw, tr), e, { dur: tr.wait + rand(0, 0.25), k: Math.max(0.8, e.size / 15), end: pop, lost: pop });
+    },
+  },
+  'destello.lanzas': { fire(g, pw, tr) { const p = g.player; fan(g, pw, pieceOf(pw, tr), p.x, p.y, tr.n, rand(0, TAU), TAU, { speed: 640, life: 0.6, r: 11, pierce: tr.pierce, dmg: tr.dmg }); } },
+
+  // ═══ Energía ═══
+  'pulso_energia.carga': {
+    jump(g, pw, tr, e, n) { pw.gain += tr.grow; if (n > 2) oneShot(g, pieceOf(pw, tr), e.x, e.y, { k: 0.45 + n * 0.07, mid: true }); },
+  },
+  'pulso_energia.red': {
+    end(g, pw, tr, path) {
+      for (let i = 1; i < path.length; i++) {
+        const [ax, ay] = path[i - 1], [bx, by] = path[i], len = Math.hypot(bx - ax, by - ay);
+        if (len > 8) g.zones.push(new Strip(pw, ax, ay, Math.atan2(by - ay, bx - ax), { spr: pieceOf(pw, tr), len, w: 24, dmg: tr.dmg, tick: tr.tick, dur: tr.dur, open: 0.08 }));
+      }
+    },
+  },
+  'nucleo.arco': {
+    tick(g, pw, tr, dt) {
+      const p = g.player;
+      pw.tether = pieceOf(pw, tr);
+      if (!every(pw, tr, dt)) return;
+      for (const [x, y] of pw.orbs) lineHit(g, p.x, p.y, Math.atan2(y - p.y, x - p.x), Math.hypot(x - p.x, y - p.y), 18, (e) => { hitEnemy(g, e, pw, pw.stats.damage * tr.dmg, 0, 0, 0, true); hitFx(g, pw, e, rand(0, TAU)); });
+    },
+  },
+  'nucleo.pulso': {
+    tick(g, pw, tr, dt) {
+      if (every(pw, tr, dt)) for (const [x, y] of pw.orbs) g.zones.push(new Nova(pw, { x, y, from: 10, r: tr.radius, dur: 0.35, dmg: tr.dmg, kb: 60, plain: true, spr: pieceOf(pw, tr) }));
+    },
+  },
+  'rayo_de_energia.rebota': {
+    fire(g, pw, tr, b) {
+      let foe = null, seek = 0;
+      sideBeam(g, pw, tr, b, pw.stats.width * tr.width, (h) => {
+        const x = b.x + Math.cos(b.angle) * b.range, y = b.y + Math.sin(b.angle) * b.range;
+        if (!foe || foe.dead || g.time > seek) { seek = g.time + 0.25; foe = g.nearestEnemy(x, y, tr.range); }
+        if (!foe) return false;
+        const a = Math.atan2(foe.y - y, foe.x - x), d = Math.atan2(Math.sin(a - h.angle), Math.cos(a - h.angle));
+        h.angle = h.aimed ? h.angle + Math.sign(d) * Math.min(Math.abs(d), 0.09) : a;
+        h.aimed = true; h.x = x; h.y = y;
+      });
+    },
+  },
+  'rayo_de_energia.atras': { fire(g, pw, tr, b) { sideBeam(g, pw, tr, b, pw.stats.width * tr.width, (h) => { h.x = b.x; h.y = b.y; h.angle = b.angle + Math.PI; }); } },
+
+  // ═══ Oscuridad ═══
+  'dagas_sombra.acechan': {
+    fly(g, pw, tr, b, dt) {
+      if (b.age === undefined) { b.age = 0; b.life *= tr.longer; }
+      b.age += dt;
+      const e = b.age > tr.wait && g.nearestEnemy(b.x, b.y, tr.range, b.hit);
+      if (e) steer(b, Math.atan2(e.y - b.y, e.x - b.x), tr.turn * dt);
+    },
+  },
+  'dagas_sombra.doble': {
+    fire(g, pw, tr) {
+      const p = g.player, s = pw.stats, n = tr.n || Math.max(1, Math.round(s.count)), e = g.nearestEnemy(p.x, p.y, 460), a = e ? Math.atan2(e.y - p.y, e.x - p.x) : Math.atan2(p.facing.y, p.facing.x);
+      const [x, y] = around(p.x, p.y, 44, a + (Math.random() < 0.5 ? 1.3 : -1.3));
+      oneShot(g, pieceOf(pw, tr), x, y, { mid: true });
+      later(g, 0.14, (gg) => {
+        for (let i = 0; i < n; i++) { const b = a + (n > 1 ? i / (n - 1) - 0.5 : 0) * 0.7; gg.projectiles.push(new Projectile(pw, x, y, Math.cos(b), Math.sin(b), { damage: s.damage * tr.dmg, child: true })); }
+      });
+    },
+  },
+  'abismo.tentaculos': {
+    tick(g, pw, tr, dt) {
+      if (!every(pw, tr, dt)) return;
+      const p = g.player, c = near(g, p.x, p.y, pw.stats.radius, 80), spr = pieceOf(pw, tr);
+      for (let i = Math.min(tr.n, c.length); i > 0; i--) {
+        const e = c.splice(Math.floor(Math.random() * c.length), 1)[0];
+        g.zones.push(new Strike(pw, e.x, e.y, { r: tr.radius, dmg: tr.dmg, delay: 0.28, spr: spr + '_golpe', mark: spr, plain: true, hit: (o) => applyStatus(o, 'stun', { dur: tr.stun }) }));
+      }
+    },
+  },
+  'abismo.devora': {
+    hit(g, pw, tr, e) {
+      if (e.dead || e.boss || e.elite || e.hp > e.maxHp * tr.under) return;
+      if (g.effects.length < 130) oneShot(g, pieceOf(pw, tr), e.x, e.y, { r: e.size * 1.6, mid: true });
+      finish(g, pw, e);
+    },
+  },
+  'maldicion.contagia': {
+    hit(g, pw, tr, e) {
+      const st = pw.stats.status.curse, spr = pieceOf(pw, tr);
+      const infect = (o) => onDeath(g, o, 'contagia', st.dur, (gg, d) => later(gg, 0.12, (g2) => {
+        for (const q of near(g2, d.x, d.y, tr.radius, tr.n, (z) => !z.status.curse)) {
+          link(g2, [[d.x, d.y], [q.x, q.y]], spr, pw.color, { dur: 0.4, additive: false });
+          applyStatus(q, 'curse', st); infect(q);
+          hitEnemy(g2, q, pw, pw.stats.damage * tr.dmg, 0, 0, 0, true);
+        }
+      }));
+      if (!e.dead) infect(e);
+    },
+  },
+  'maldicion.guadana': { land(g, pw, tr, z) { g.zones.push(new Strike(pw, z.x, z.y, { r: z.r * tr.size, dmg: tr.dmg, delay: tr.wait, spr: pieceOf(pw, tr), mark: 'maldicion_guadana_marca', plain: true, kb: 40 })); } },
+
+  // ═══ Vacío ═══
+  'agujero_negro.colapso': { end(g, pw, tr, z) { boom(g, pw, z.x, z.y, tr.radius, pw.stats.damage * tr.dmg, { spr: pieceOf(pw, tr), kb: 160, n: 16 }); g.shakeScreen(3); } },
+  'agujero_negro.chorros': {
+    tick(g, pw, tr, dt, z) {
+      if (z.jets) return;
+      z.jets = true;
+      const a0 = rand(0, TAU), t0 = g.time;
+      for (let i = 0; i < tr.n; i++) g.zones.push(new Beam(pw, a0, { spr: pieceOf(pw, tr), dmg: tr.dmg, range: tr.range, width: tr.width, dur: z.t, plain: true,
+        step: (h) => { h.x = z.x; h.y = z.y; h.angle = a0 + (i * TAU) / tr.n + (g.time - t0) * tr.spin; if (z.dead) h.t = 0; } }));
+    },
+  },
+  'grieta.garras': {
+    tick(g, pw, tr, dt, b) {
+      if (!every(b, tr, dt)) return;
+      const c = [], spr = pieceOf(pw, tr);
+      lineHit(g, b.x, b.y, b.angle, b.range, b.width + tr.reach * 2, (e) => c.push(e));
+      const e = pick(c);
+      if (e) g.zones.push(new Strike(pw, e.x, e.y, { r: tr.radius, dmg: tr.dmg, delay: 0.16, spr, mark: 'grieta_garras_marca', plain: true, hit: (o) => applyStatus(o, 'stun', { dur: tr.stun }) }));
+    },
+  },
+  'grieta.fisura': {
+    end(g, pw, tr, b) {
+      const x = b.x + Math.cos(b.angle) * 14, y = b.y + Math.sin(b.angle) * 14, len = b.range - 14, w = b.width;
+      g.zones.push(new Strip(pw, x, y, b.angle, { spr: pieceOf(pw, tr), len, w: w * 1.1, dur: tr.dur, pull: tr.pull, end: (z, gg) => {
+        lineHit(gg, x, y, b.angle, len, w * 1.6, (e) => hitEnemy(gg, e, pw, pw.stats.damage * tr.dmg, 0, 0, 0, true));
+        for (let d = 40; d < len; d += 85) oneShot(gg, pieceOf(pw, tr, '_golpe'), x + Math.cos(b.angle) * d, y + Math.sin(b.angle) * d, { angle: b.angle, k: w / 34, mid: true });
+        gg.audio.impact('vacio'); gg.shakeScreen(2);
+      } }));
+    },
+  },
+  'dagas_del_vacio.portal': {
+    end(g, pw, tr, b) {
+      const e = !b.jumped && g.nearestEnemy(b.x, b.y, tr.range, b.hit);
+      if (!e) return;
+      const a = rand(0, TAU), spr = pieceOf(pw, tr);
+      oneShot(g, spr, b.x, b.y, { mid: true, k: 0.8 });
+      [b.x, b.y] = around(e.x, e.y, 90, a);
+      oneShot(g, spr, b.x, b.y, { mid: true });
+      b.jumped = true; b.dead = false; b.life = 0.45; b.pierce = pw.stats.pierce || 0; b.damage *= tr.dmg; b.trail.length = 0;
+      b.vx = -Math.cos(a) * b.speed; b.vy = -Math.sin(a) * b.speed;
+    },
+  },
+  'dagas_del_vacio.implosion': {
+    hit(g, pw, tr, e, b) {
+      if (b.burst || patches(g, pw, tr.id) >= tr.max) return;
+      b.burst = true;
+      const R = tr.radius * pw.game.player.stats.areaMult;
+      g.zones.push(new Patch(pw, e.x, e.y, { id: tr.id, spr: pieceOf(pw, tr), radius: R, dmg: 0, dur: 0.5, born: 0.05, once: true, glow: 0.08,
+        step: (z, dt, gg) => gg.grid.query(z.x, z.y, R, (o) => { const dx = z.x - o.x, dy = z.y - o.y, d = Math.hypot(dx, dy) || 1; if (!o.boss && d < R + o.size) { const m = Math.min(d, 190 * dt); o.x += (dx / d) * m; o.y += (dy / d) * m; } }),
+        end: (z, gg) => boom(gg, pw, z.x, z.y, R, pw.stats.damage * tr.dmg, { spr: pieceOf(pw, tr, '_golpe'), n: 5 }) }));
+    },
+  },
+
+  // ═══ Naturaleza ═══
+  'enredadera.brotes': {
+    fire(g, pw, tr, a) {
+      const p = g.player, arc = Math.min((pw.stats.arc * Math.PI) / 180, TAU);
+      for (let i = 0; i < tr.n; i++) lay(g, pw, tr, ...around(p.x, p.y, pw.stats.radius * rand(0.6, 0.9), a + ((i + 0.5) / tr.n - 0.5) * arc), { status: true, glow: 0.05 });
+    },
+  },
+  'enredadera.flor': {
+    fire(g, pw, tr, a) {
+      pw.swings = (pw.swings || 0) + 1;
+      if (pw.swings < tr.swings) return;
+      pw.swings = 0;
+      const p = g.player, spr = pieceOf(pw, tr);
+      lay(g, pw, tr, ...around(p.x, p.y, 70, a), { radius: tr.size, dmg: 0, gap: 0.2, glow: 0.05, step: (z, dt, gg) => {
+        if (!every(z, { id: 'mordida', every: tr.every }, dt, 0.8)) return;
+        const e = near(gg, z.x, z.y, tr.range, 1)[0];
+        if (!e) return;
+        link(gg, [[z.x, z.y - 16], [e.x, e.y]], spr + '_tallo', pw.color, { dur: 0.3, additive: false });
+        oneShot(gg, spr + '_golpe', e.x, e.y, { r: Math.max(18, e.size * 1.4), mid: true });
+        hitEnemy(gg, e, pw, pw.stats.damage * tr.dmg, 0, 0, 0, true); gg.audio.impact('naturaleza');
+      } });
+    },
+  },
+  'raices.extienden': {
+    land(g, pw, tr, m) {
+      const far = pw.stats.blast * 0.8, spr = pieceOf(pw, tr);
+      for (const e of near(g, m.x, m.y, tr.range, tr.n, (o) => Math.hypot(o.x - m.x, o.y - m.y) > far)) {
+        link(g, [[m.x, m.y], [e.x, e.y]], spr, pw.color, { dur: 0.7, additive: false });
+        g.zones.push(new Strike(pw, e.x, e.y, { r: tr.radius, dmg: tr.dmg, delay: 0.16, spr: spr + '_golpe', mark: 'raices_extienden_marca' }));
+      }
+    },
+  },
+  'raices.siembra': {
+    land(g, pw, tr, m) {
+      const spr = pieceOf(pw, tr), a0 = rand(0, TAU);
+      for (let i = Math.min(tr.n, tr.max - children(g, Mine, pw)); i > 0; i--) {
+        const [x, y] = around(m.x, m.y, rand(75, 130), a0 + (i * TAU) / tr.n);
+        lob(g, pw, spr, m.x, m.y, x, y, { t: 0.5, h: 60, spin: 7, land: (gg, lx, ly) => gg.zones.push(new Mine(pw, lx, ly, { k: tr.size, dmg: tr.dmg, arm: 0.6 })) });
+      }
+    },
+  },
+  'esporas.nube': { end(g, pw, tr, b) { lay(g, pw, tr, b.x, b.y, { status: true, glow: 0.06, tick0: 0.1 }); } },
+  'esporas.brota': {
+    hit(g, pw, tr, e) {
+      onDeath(g, e, 'brota', pw.stats.status.poison.dur, (gg, o) => {
+        const spr = pieceOf(pw, tr);
+        if (shards(gg, pw, spr) < tr.max) fan(gg, pw, spr, o.x, o.y, tr.n, rand(0, TAU), TAU, { speed: 200, turn: 7, life: 2.2, r: 9, dmg: tr.dmg, plain: false, range: 360 });
+      });
+    },
+  },
+
+  // ═══ Veneno ═══
+  'nube_toxica.deriva': {
+    tick(g, pw, tr, dt, z) {
+      z.seekT = (z.seekT || 0) - dt;
+      if (z.seekT <= 0) { z.seekT = 0.5; z.prey = near(g, z.x, z.y, tr.range, 1, (e) => Math.hypot(e.x - z.x, e.y - z.y) > pw.stats.radius * 0.35)[0]; }
+      if (!z.prey || z.prey.dead) return;
+      const dx = z.prey.x - z.x, dy = z.prey.y - z.y, d = Math.hypot(dx, dy) || 1, m = Math.min(d, tr.speed * dt);
+      z.x += (dx / d) * m; z.y += (dy / d) * m;
+    },
+  },
+  'nube_toxica.contagio': {
+    hit(g, pw, tr, e) {
+      if (g.time < (e.mem.cough || 0) || g.time < (pw.coughT || 0)) return;
+      e.mem.cough = g.time + 1; pw.coughT = g.time + 0.06;
+      const st = pw.stats.status.poison, spr = pieceOf(pw, tr);
+      for (const o of near(g, e.x, e.y, tr.radius, tr.n, (q) => q !== e && !q.status.poison)) {
+        applyStatus(o, 'poison', st);
+        link(g, [[e.x, e.y], [o.x, o.y]], spr, pw.color, { dur: 0.45, additive: false });
+        hitEnemy(g, o, pw, pw.stats.damage * tr.dmg, 0, 0, 0, true);
+      }
+    },
+  },
+  'dardos.rebota': {
+    hit(g, pw, tr, e, b) {
+      b.jumps = (b.jumps || 0) + 1;
+      if (b.jumps > tr.n) return;
+      const o = g.nearestEnemy(b.x, b.y, tr.range, b.hit);
+      if (!o) return;
+      b.pierce++; b.damage = pw.stats.damage * tr.dmg; b.life = Math.max(b.life, 0.5);
+      steer(b, Math.atan2(o.y - b.y, o.x - b.x), Math.PI);
+    },
+  },
+  'dardos.dosis': {
+    hit(g, pw, tr, e) {
+      e.mem.dose = (e.mem.dose || 0) + 1;
+      if (e.mem.dose < tr.hits) return;
+      e.mem.dose = 0;
+      boom(g, pw, e.x, e.y, tr.radius, pw.stats.damage * tr.dmg, { spr: pieceOf(pw, tr), status: true, n: 8 });
+    },
+  },
+  'espinas_venenosas.puas': {
+    fire(g, pw, tr, a) {
+      const p = g.player, arc = Math.min(((pw.stats.arc - 30) * Math.PI) / 180, 4.4);
+      fan(g, pw, pieceOf(pw, tr), p.x + Math.cos(a) * 24, p.y + Math.sin(a) * 24, tr.n, a, arc, { speed: 520, life: tr.reach, r: 8, dmg: tr.dmg, plain: false });
+    },
+  },
+  'espinas_venenosas.erizo': {
+    hurt(g, pw, tr) {
+      if (g.time < (pw.bristleT || 0)) return;
+      pw.bristleT = g.time + tr.wait;
+      const p = g.player;
+      boom(g, pw, p.x, p.y, pw.stats.radius * tr.size, pw.stats.damage * tr.dmg, { spr: pieceOf(pw, tr), status: true, kb: 160, n: 14 });
+    },
+  },
 };
 
 function lavaBomb(g, pw, tr, x0, y0, x, y) {

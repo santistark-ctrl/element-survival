@@ -95,6 +95,14 @@ class Later {
 }
 export function later(g, t, fn) { g.zones.push(new Later(t, fn)); }
 
+// Corre `step(g, dt, t)` en cada cuadro durante `dur` segundos.
+class During {
+  constructor(dur, step) { this.t = 0; this.dur = dur; this.step = step; this.dead = false; }
+  update(dt, g) { this.t += dt; this.step(g, dt, this.t); if (this.t >= this.dur) this.dead = true; }
+  draw() {}
+}
+export function during(g, dur, step) { g.zones.push(new During(dur, step)); }
+
 // true cada `tr.every` segundos. El reloj se guarda en `o`: el poder, o el tornado, charco o haz que lo lleva.
 export function every(o, tr, dt, first = 0.5) {
   const c = o.clocks || (o.clocks = {});
@@ -108,12 +116,13 @@ export function every(o, tr, dt, first = 0.5) {
 export function onDeath(g, e, key, dur, fn) { (e.marks || (e.marks = new Map())).set(key, { until: g.time + dur, fn }); }
 
 // ─── Zonas del piso ────────────────────────────────────────
-// Mancha que lastima cada tanto a los que la pisan. `o`: { id, spr, radius, dmg, tick, dur, status, kb, glow, tick0 }
+// Mancha que lastima cada tanto a los que la pisan. `o`: { id, spr, radius, dmg, tick, dur, status, kb, glow, tick0,
+// once (el dibujo corre una sola vez en vez de repetirse), step, end }
 export class Patch {
   constructor(pw, x, y, o) {
     this.power = pw; this.id = o.id; this.spr = o.spr; this.x = x; this.y = y; this.r = o.radius; this.dmg = o.dmg; this.every = o.tick || 0.5;
     this.t = this.dur = o.dur; this.tick = o.tick0 ?? this.every; this.spin = rand(0, 6); this.plain = !o.status; this.kb = o.kb || 0;
-    this.glow = o.glow ?? 0.12; this.step = o.step || null; this.end = o.end || null; this.born = o.born || 0.2; this.style = o.style || 'lava';
+    this.glow = o.glow ?? 0.12; this.step = o.step || null; this.end = o.end || null; this.born = o.born || 0.2; this.style = o.style || 'lava'; this.once = !!o.once;
     this.dead = false; this.color = pw.color;
   }
   update(dt, g) {
@@ -127,7 +136,7 @@ export class Patch {
     const spr = powerSprite(this.spr);
     ctx.save();
     ctx.translate(this.x, this.y); ctx.globalAlpha = 0.95 * fade;
-    if (spr) ASSETS.put(ctx, spr, ASSETS.frame(spr, this.spin), { k: r / spr.r, glow: 0.1 });
+    if (spr) ASSETS.put(ctx, spr, this.once ? Math.min(spr.frames - 1, Math.floor((1 - this.t / this.dur) * spr.frames)) : ASSETS.frame(spr, this.spin), { k: r / spr.r, glow: 0.1 });
     else ctx.drawImage(poolTexture(this.color, this.style), -r, -r, r * 2, r * 2);
     ctx.restore(); ctx.globalAlpha = 1;
   }
@@ -346,6 +355,19 @@ class Fetch {
 export function fetchDrop(g, pw, spr, x, y, done) { if (room(g)) g.projectiles.push(new Fetch(pw, spr, x, y, done)); }
 
 // ─── Dibujos ───────────────────────────────────────────────
+// Dibujo en bucle pegado a `o` durante `dur` segundos, debajo de los enemigos.
+export function loop(g, spr, o, dur, { r = 0, k = 1, alpha = 0.9 } = {}) {
+  const e = powerSprite(spr);
+  if (!e) return;
+  if (r && e.r) k = r / e.r;
+  g.addEffect({ dur, low: true, draw(ctx, q) {
+    const t = q * dur;
+    ctx.save(); ctx.translate(o.x, o.y); ctx.globalAlpha = alpha * Math.max(0, Math.min(1, t / 0.15, (dur - t) / 0.25));
+    ASSETS.put(ctx, e, ASSETS.frame(e, t), { k, glow: 0.3 });
+    ctx.restore(); ctx.globalAlpha = 1;
+  } });
+}
+
 // Línea quebrada que une puntos por un instante (chispazos, hilos). `pts`: [[x, y], …]
 export function link(g, pts, spr, color, { dur = 0.22, k = 1, additive = true } = {}) {
   g.addEffect({ dur, additive, draw(ctx, q) {
