@@ -60,18 +60,18 @@ if (process.argv[2] === '--uno') {
   for (const id of ids.split(',')) for (const n of (op.niveles || '8').split(',').map(Number)) for (const min of T) for (let s = 1; s <= S; s++) casos.push({ id, nivel: n, min, semilla: s, cambio: op.cambio, items: op.items });
   const tot = {};
   let i = 0;
-  await Promise.all(Array.from({ length: Math.min(cpus().length, casos.length) }, () => new Promise((fin) => {
+  const una = (c) => new Promise((fin) => { // un proceso por medición: medir dos veces da siempre lo mismo
     const h = spawn(process.execPath, ['--no-warnings', new URL(import.meta.url).pathname, '--uno'], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
-    let c;
     h.on('message', (m) => {
-      if (m !== 'listo') { const k = `${c.id} ${c.nivel}`; ((tot[k] ||= {})[c.min] ||= []).push(m); }
-      if (i < casos.length) h.send(c = casos[i++]); else h.kill();
+      if (m === 'listo') return h.send(c);
+      ((tot[`${c.id} ${c.nivel}`] ||= {})[c.min] ||= []).push([c.semilla, m]); h.kill();
     });
     h.on('exit', fin);
-  })));
+  });
+  await Promise.all(Array.from({ length: cpus().length }, async () => { while (i < casos.length) await una(casos[i++]); }));
   console.log('poder                    nivel   min 4   min 8  min 20    jefe  puntaje');
   for (const id of ids.split(',')) for (const n of (op.niveles || '8').split(',')) {
-    const v = T.map((t) => { const l = tot[`${id} ${n}`][t]; return l.reduce((a, b) => a + b, 0) / l.length; });
+    const v = T.map((t) => { const l = tot[`${id} ${n}`][t].sort((a, b) => a[0] - b[0]); return l.reduce((a, b) => a + b[1], 0) / l.length; });
     console.log(`${id.padEnd(24)} ${n.padStart(5)} ${v.map((x) => x.toFixed(0).padStart(7)).join(' ')} ${Math.cbrt(v[1] * v[2] * v[3] * 4).toFixed(0).padStart(8)}`);
   }
 }
