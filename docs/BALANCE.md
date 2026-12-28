@@ -252,30 +252,110 @@ Falta medir aparte cuánto ayudan los altares, y repetir Cripta, Volcán y Glaci
 node tools/simulador/medir.mjs salida.jsonl mapas=pradera clases=fuego,luz perfiles=bueno,nuevo semillas=2
 ```
 
-## Características por nivel (muestra: bola de fuego, cadena de rayos y tornado)
+## Características por nivel (0.7.0)
 
-Cada poder gana algo propio en el nivel 3 y en el 6. Para que no quede más fuerte que los demás, eso reemplaza parte de los números que daba subir de nivel:
+Cada poder gana algo propio en el nivel 3 y otra cosa en el nivel 6. Para que no quede más fuerte que antes, eso reemplaza parte del daño que daba subir de nivel. En bola de fuego, cadena de rayos, tornado y esporas también se sacó o se atrasó alguna copia extra.
 
-| Poder | Nivel 3 | Nivel 6 | Qué se sacó |
-|---|---|---|---|
-| Bola de fuego | Explota al pegar: 50% del daño alrededor | Suelo en llamas por 2,5 s, hasta 4 a la vez | Una de las dos bolas extra (la que queda llega en el nivel 8) y la perforación |
-| Cadena de rayos | Descarga del 15% en el último golpeado | El rayo se divide en dos | Dos saltos, y 6 de daño por nivel en vez de 6,5 |
-| Tornado | Levanta y tira a 2 enemigos por segundo | Se parte en dos tornados chicos por 2 s | Los tornados extra llegan un nivel más tarde y duran medio segundo menos |
+El objetivo fue quedar entre igual y 25% arriba del puntaje de la 0.6.0. Los poderes que estaban muy por debajo del resto (dagas de sombra, núcleo, raíces, drenaje, anillo de fuego, rocas orbitales, estalagmita) subieron más.
 
-Puntaje (el mismo de arriba) de cada poder solo, antes → después:
+| Poder | Nivel 3 | Nivel 6 | Daño por nivel | Puntaje en 3 | en 6 | en 8 |
+|---|---|---|---:|---:|---:|---:|
+| Bola de fuego | Estallido | Suelo en llamas | 4,6 | 95 → 98 | 165 → 205 | 477 → 474 |
+| Anillo de fuego | Brasas al vuelo | Corona de fuego | 3,3 → 2,8 | 55 → 74 | 120 → 192 | 264 → 368 |
+| Meteoro | Cráter en llamas | Lluvia de fragmentos | 3,4 → 3 | 106 → 96 | 181 → 209 | 274 → 325 |
+| Cadena de rayos | Descarga final | Rayo doble | 6,5 → 6 | 146 → 158 | 311 → 304 | 440 → 437 |
+| Rayo celeste | Rayo saltarín | Cae dos veces | 2,7 → 2,3 | 98 → 107 | 171 → 266 | 264 → 362 |
+| Látigo de agua | Salpicón | Ida y vuelta | 7,5 → 4,5 | 89 → 103 | 232 → 237 | 357 → 423 |
+| Ola | Resaca | Rompiente | 5,5 → 3 | 109 → 116 | 227 → 264 | 390 → 409 |
+| Burbujas | Reventón | Atrapados | 3 → 2,3 | 113 → 131 | 253 → 293 | 482 → 518 |
+| Fragmento de hielo | Esquirlas | Escarcha | 3,4 → 2,6 | 106 → 118 | 258 → 301 | 430 → 485 |
+| Nova helada | Corona de hielo | Quebradizos | 6 → 3,3 | 97 → 119 | 220 → 278 | 384 → 466 |
+| Drenaje | Latido | Festín | 3,6 → 3,2 | 54 → 75 | 104 → 146 | 224 → 300 |
+| Espinas de sangre | Clavadas | Segunda andanada | 3,9 → 2,5 | 70 → 91 | 142 → 195 | 259 → 328 |
+| Rocas orbitales | Pedrada | Anillo exterior | 9 → 4,5 | 74 → 110 | 135 → 212 | 168 → 248 |
+| Estalagmita | Hilera | Pinchos cargados | 3,6 → 2,5 | 71 → 101 | 157 → 235 | 253 → 374 |
+| Terremoto | Réplica | Grietas | 5,5 → 3 | 101 → 112 | 228 → 247 | 363 → 362 |
+| Cuchillas de metal | Bumerán | Guardia de filos | 4,8 → 3,6 | 272 → 324 | 444 → 498 | 636 → 796 |
+| Escudo de metal | Bloqueo | Embestida | 11 → 8 | 0 → 0 | 0 → 111 | 88 → 141 |
+| Tormenta de arena | Arrastre | Se agranda | 1,8 → 0,9 | 150 → 184 | 347 → 429 | 458 → 515 |
+| Arenas movedizas | Se hunden | Derrumbe | 1,1 → 0,55 | 137 → 195 | 372 → 475 | 518 → 631 |
+| Charco de lava | Burbujas de lava | Géiser | 2,5 → 1,3 | 115 → 149 | 256 → 374 | 354 → 460 |
+| Erupción | Bombas de lava | Volcán | 8 → 4 | 168 → 211 | 304 → 363 | 468 → 504 |
+| Cuchillas de viento | Espiral | Remolinos | 3,7 → 2,8 | 63 → 68 | 188 → 226 | 314 → 396 |
+| Tornado | Por los aires | Tornado doble | 2,6 | 148 → 166 | 331 → 351 | 461 → 515 |
+| Ráfaga | Choque | Viento a favor | 3,8 → 4 | 85 → 117 | 202 → 235 | 337 → 429 |
+| Proyección espiritual | Espanto | Posesión | 2,7 → 2,6 | 134 → 135 | 252 → 303 | 542 → 562 |
+| Lamento | Grito | Almas en pena | 1,5 → 0,85 | 56 → 78 | 231 → 243 | 680 → 692 |
+| Rayo sagrado | Refracción | Pilares de luz | 1,7 → 0,85 | 187 → 206 | 410 → 428 | 475 → 515 |
+| Orbe de luz | Satélites | Se divide | 4 → 2,6 | 99 → 106 | 322 → 373 | 507 → 568 |
+| Destello | Marca de luz | Lanzas de luz | 4,9 → 3,4 | 115 → 116 | 268 → 278 | 400 → 418 |
+| Pulso de energía | Carga creciente | Red eléctrica | 4,2 → 2,3 | 161 → 154 | 303 → 355 | 465 → 507 |
+| Núcleo | Arco eléctrico | Pulso | 9 → 8,1 | 52 → 53 | 185 → 271 | 250 → 378 |
+| Dagas de sombra | Acechan | Doble de sombra | 3 → 1,5 | 34 → 127 | 63 → 228 | 111 → 380 |
+| Abismo | Tentáculos | Devora | 1,5 → 1,3 | 66 → 90 | 223 → 256 | 324 → 349 |
+| Maldición | Contagio | Guadaña | 1,9 → 1,6 | 78 → 92 | 149 → 206 | 264 → 404 |
+| Agujero negro | Colapso | Púlsar | 1 → 0,5 | 170 → 162 | 277 → 339 | 332 → 387 |
+| Grieta | Garras | Fisura | 2,4 → 1,2 | 216 → 185 | 440 → 481 | 471 → 550 |
+| Enredadera | Brotes | Flor carnívora | 6,5 → 3,3 | 90 → 117 | 217 → 290 | 342 → 387 |
+| Raíces | Se extienden | Siembra | 9,5 → 8,1 | 63 → 68 | 90 → 166 | 168 → 220 |
+| Esporas | Nubecita | Brotan | 2,5 → 1,3 | 127 → 161 | 240 → 247 | 418 → 409 |
+| Nube tóxica | A la deriva | Contagio | 1,4 | 292 → 326 | 615 → 644 | 699 → 743 |
+| Dardos venenosos | Rebotan | Sobredosis | 2,7 → 1,2 | 141 → 155 | 261 → 323 | 418 → 449 |
+| Relámpago globular | Chispazos | Sobrecarga | 2,4 → 1,7 | 167 → 153 | 308 → 315 | 385 → 401 |
+| Carámbanos | Astillas | Piso congelado | 3,3 | 76 → 101 | 169 → 228 | 268 → 359 |
+| Sanguijuelas | Se prenden | Cría | 2,1 → 1,8 | 135 → 154 | 197 → 244 | 261 → 314 |
+| Clavos | Metralla | Se rearma | 10 → 9,5 | 134 → 159 | 241 → 280 | 317 → 412 |
+| Dunas | Médanos | Gusano de arena | 5,5 → 3,3 | 136 → 142 | 275 → 288 | 505 → 543 |
+| Río de lava | Salpicaduras | Cauce | 2,1 → 1,7 | 253 → 251 | 403 → 479 | 574 → 730 |
+| Coro de almas | Alma suelta | Eco | 5,5 → 4,7 | 160 → 157 | 307 → 350 | 433 → 524 |
+| Rayo de energía | Rebote | Contrahaz | 1,6 → 1,2 | 119 → 133 | 271 → 265 | 389 → 442 |
+| Dagas del vacío | Portales | Implosión | 4 → 2 | 91 → 109 | 187 → 259 | 297 → 379 |
+| Espinas venenosas | Púas al vuelo | Erizo | 6 → 5,4 | 113 → 123 | 236 → 272 | 351 → 373 |
 
-| Poder | Nivel 3 | Nivel 5 | Nivel 6 | Nivel 7 | Nivel 8 | Evolución |
-|---|---:|---:|---:|---:|---:|---:|
-| Bola de fuego | 95 → 98 | 146 → 160 | 165 → 205 | 284 → 234 | 477 → 474 | 1660 → 1715 |
-| Cadena de rayos | 146 → 158 | 215 → 252 | 311 → 304 | 337 → 345 | 440 → 437 | 1254 → 1245 |
-| Tornado | 148 → 166 | 299 → 302 | 331 → 351 | 429 → 438 | 461 → 515 | 1358 → 1330 |
+El puntaje es el mismo de arriba, antes → después. Son 2 a 5 repeticiones por caso: una diferencia de menos del 15% puede ser azar. El escudo de metal puntúa bajo porque casi no toca a un jefe solo; contra oleadas está en el promedio.
 
-Son 3 repeticiones por caso: una diferencia de menos del 10% puede ser azar. Los jefes y los élites no se levantan por el aire.
+Las evoluciones heredan las dos características, con menos daño de base:
 
-En partidas enteras la dificultad quedó igual (Pradera, Normal, sin mejoras permanentes): el jugador bueno ganó 9 de 12 antes y 9 de 12 después, y el nuevo 1 de 6 en los dos casos.
+| Evolución | Daño | Puntaje |
+|---|---:|---:|
+| Sol naciente | 59 → 46 | 1660 → 1715 |
+| Infierno | 73 | 1626 → 1952 |
+| Maremoto | 126 → 100 | 1956 → 2235 |
+| Tsunami | 120 | 1722 → 1860 |
+| Cinturón de asteroides | 97 → 82 | 1941 → 2287 |
+| Falla tectónica | 50 → 42 | 864 → 904 |
+| Huracán de cuchillas | 32 → 27 | 1004 → 1059 |
+| Ciclón | 22 → 20 | 1358 → 1330 |
+| Luz divina | 22 → 18 | 1579 → 1822 |
+| Constelación | 40 → 36 | 1545 → 1698 |
+| Tormenta de dagas | 42 → 21 | 1073 → 1421 |
+| Agujero del olvido | 24 → 18 | 1292 → 1367 |
+| Tormenta eléctrica | 81 → 70 | 1254 → 1245 |
+| Cero absoluto | 42 → 32 | 1219 → 1297 |
+| Bosque viviente | 116 → 99 | 1969 → 2151 |
+| Plaga | 27 → 23 | 1309 → 1435 |
+
+### Partidas enteras
+
+La dificultad quedó igual. Pradera, Normal, sin mejoras permanentes, las seis clases con 3 semillas cada una (18 partidas por caso):
+
+| Jugador | Ganó en la 0.6.0 | Ganó en la 0.7.0 |
+|---|---:|---:|
+| bueno | 10 | 12 |
+| nuevo | 7 | 6 |
+
+En los primeros 12 minutos, el jugador nuevo perdió 9 de 36 partidas en la 0.6.0 y 5 de 36 en la 0.7.0.
+
+Falta repetir los otros mapas y las dificultades altas con estos números.
+
+### Rendimiento
+
+Con 350 enemigos y seis poderes al nivel 8 a la vez, la lógica tarda 0,6 ms por cuadro (antes 0,45) y dibujar cuesta entre 18% y 30% más, medido sin placa de video. En los dos escalones más livianos de la calidad automática no se repite la capa de brillo: ahí se hacen tantos dibujos por cuadro como en la 0.6.0 y dibujar tarda un 12% más.
+
+### Cómo medirlo
 
 ```bash
 node tools/simulador/poder.mjs bola_fuego,tornado niveles=3,6,8 semillas=3
 ```
 
-Con `cambio=traits.0.dmg:0.3` se prueba otro número sin tocar los datos, y con `items=polvora:1` se mide con ítems.
+Con `cambio=traits.0.dmg:0.3` se prueba otro número sin tocar los datos, y con `items=polvora:1` se mide con ítems. Con `JUEGO=/ruta/a/otra/copia/` se mide otra versión.

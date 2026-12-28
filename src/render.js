@@ -81,7 +81,7 @@ export function render(game) {
 
   ctx.save();
   ctx.translate(-cam.x, -cam.y);
-  ASSETS.glowQueue = [];
+  ASSETS.glowQueue = game.quality.light ? [] : null; // en los escalones livianos no se repite la capa de brillo
   game.map.draw(ctx, cam, game.time);
   drawPlaces(ctx, game, vis, false);
 
