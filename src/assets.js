@@ -67,6 +67,31 @@ export const ASSETS = {
     ctx.restore();
   },
 
+  // Cuadro teñido, para el destello al recibir un golpe. Se guarda por cuadro y no la lámina entera:
+  // cada poder tiñe de su color y una lámina por color ocuparía demasiada memoria.
+  tints: 0,
+  tint(entry, frame, row, color) {
+    const m = entry.tint || (entry.tint = new Map()), key = color + (row * entry.cols + frame);
+    let c = m.get(key);
+    if (c) return c;
+    if (++this.tints > 900) { for (const cat in this.data) for (const id in this.data[cat]) delete this.data[cat][id].tint; this.tints = 0; return this.tint(entry, frame, row, color); }
+    const { fw, fh, boxes: b } = entry, i = (row * entry.cols + frame) * 4;
+    c = document.createElement('canvas');
+    c.x = b ? b[i] : 0; c.y = b ? b[i + 1] : 0; c.width = Math.max(1, b ? b[i + 2] : fw); c.height = Math.max(1, b ? b[i + 3] : fh);
+    const cx = c.getContext('2d'), pinta = () => cx.drawImage(entry.img, frame * fw + c.x, row * fh + c.y, c.width, c.height, 0, 0, c.width, c.height);
+    pinta();
+    cx.globalCompositeOperation = 'source-atop'; cx.globalAlpha = 0.6; cx.fillStyle = color; cx.fillRect(0, 0, c.width, c.height);
+    cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = 0.45; pinta(); // se aclara sin perder el dibujo
+    m.set(key, c);
+    return c;
+  },
+  putTint(ctx, entry, frame, row, k, color) {
+    const c = this.tint(entry, frame, row, color), smooth = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(c, (c.x - entry.ax) * k, (c.y - entry.ay) * k, c.width * k, c.height * k);
+    ctx.imageSmoothingEnabled = smooth;
+  },
+
   // Silueta blanca cacheada (para el parpadeo al recibir daño).
   white(entry) {
     let c = this.whites.get(entry);

@@ -389,9 +389,10 @@ export class UI {
         const state = !p ? '' : own ? 'owned' : p.hasElement(pw.element) ? 'available' : 'locked';
         const s = pw.base;
         const stats = ['damage', 'cooldown', 'count', 'radius', 'range', 'duration'].filter((k) => s[k] != null).map((k) => `${STAT_NAMES[k]} ${fmtNum(s[k])}`).join(' · ');
+        const traits = (pw.traits || []).map((t) => `<div class="comp-trait ${own && own.level >= t.at ? 'on' : ''}"><b>Nv.${t.at}</b> <strong>${t.name}</strong> <span>${t.desc}</span></div>`).join('');
         return `<div class="comp-card ${state}" style="--c:${el.color}">
           <div class="comp-head"><span class="comp-icon">${icon(el.icon)}</span><div><div class="comp-title">${pw.name}${own ? ` <b>Nv.${own.level}</b>` : ''}</div><div class="comp-sub">${el.name} · ${KIND_NAMES[pw.kind]}</div></div></div>
-          <div class="comp-desc">${pw.desc}</div><div class="comp-stats">${stats}</div></div>`;
+          <div class="comp-desc">${pw.desc}</div>${traits}<div class="comp-stats">${stats}</div></div>`;
       }).join('');
     } else if (this.compendiumTab === 'evoluciones') {
       body.innerHTML = EVOLUTIONS.map((ev) => {
@@ -552,7 +553,7 @@ export class UI {
     const style = (c) => `style="--c:${c}; animation-delay:${i * 70}ms"`;
     if (opt.type === 'power') {
       const d = POWERS[opt.id], el = ELEMENTS[d.element];
-      const body = opt.isNew ? d.desc : levelDiffHtml(d, opt.level);
+      const body = opt.isNew ? d.desc : newTraitHtml(d, opt.level) + levelDiffHtml(d, opt.level);
       const ev = evolutionOf(d.id);
       const evoTag = ev ? ` · evoluciona con ${itemIcon(ITEMS[ev.item])} ${ITEMS[ev.item].name}` : '';
       return `<div class="${cls}" ${style(el.color)}>
@@ -737,6 +738,10 @@ export function rewardText(a) {
 }
 
 function pct(v, add = false) { return `${Math.round((add ? v : v - 1) * 100)}%`.replace(/^(\d)/, '+$1'); }
+
+// Características del poder que se estrenan justo en ese nivel.
+const newTraitHtml = (def, level) => (def.traits || []).filter((t) => t.at === level)
+  .map((t) => `<div class="card-new"><b>Nuevo</b><strong>${t.name}</strong><span>${t.desc}</span></div>`).join('');
 
 // Describe qué cambia entre el nivel anterior y el nuevo.
 function levelDiffHtml(def, level) {

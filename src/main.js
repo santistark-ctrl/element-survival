@@ -26,7 +26,7 @@ import { resetTips, updateTips } from './tips.js';
 import { render } from './render.js';
 import { loadAssets } from './assets.js';
 import { installIcons } from './icons.js';
-import { powerSprite, oneShot, tileLine } from './fxsprites.js';
+import { lookSprite, oneShot, tileLine } from './fxsprites.js';
 import { setupTouch } from './touch.js';
 import { dist2, rand } from './utils.js';
 
@@ -466,10 +466,11 @@ class Game {
     } });
   }
 
-  addLightning(pts, color, id) {
-    const spr = powerSprite(id);
+  addLightning(pts, pw, endHit = true) {
+    const spr = lookSprite(pw), color = pw.color;
     if (spr) {
-      for (let i = 1; i < pts.length; i++) oneShot(this, id + '_golpe', pts[i][0], pts[i][1], { additive: true });
+      const hit = lookSprite(pw, '_golpe');
+      for (let i = 1; i < pts.length - (endHit ? 0 : 1); i++) oneShot(this, hit, pts[i][0], pts[i][1], { additive: true });
       this.addEffect({ dur: 0.24, additive: true, draw(ctx, k) {
         ctx.globalAlpha = 1 - k * k;
         for (let i = 1; i < pts.length; i++) {

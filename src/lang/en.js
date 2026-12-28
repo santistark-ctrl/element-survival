@@ -232,6 +232,19 @@ Bonificación | Bonus
 Curación | Healing
 Recuperás el #% de tu vida máxima. | You recover #% of your max health.
 Mejora general. | General improvement.
+Nuevo | New
+Estallido | Blast
+La bola explota al pegar y daña a los que están cerca. | The fireball explodes on impact and hurts everyone nearby.
+Suelo en llamas | Scorched ground
+Cada explosión deja el piso ardiendo unos segundos. | Each explosion leaves the ground burning for a few seconds.
+Descarga final | Final discharge
+El último golpeado suelta una descarga que alcanza a los que tiene alrededor. | The last enemy hit releases a discharge that reaches those around it.
+Rayo doble | Double bolt
+Después del primer golpe el rayo se divide en dos, y cada punta termina en una descarga. | After the first hit the bolt splits in two, and each tip ends in a discharge.
+Por los aires | Airborne
+Levanta a los enemigos livianos y los lanza lejos: al caer se lastiman y golpean a otros. | Lifts light enemies and throws them far away: when they land they get hurt and hit others.
+Tornado doble | Double tornado
+Al terminar se parte en dos tornados más chicos. | When it ends it splits into two smaller tornadoes.
 Elegí un ítem | Choose an item
 Además: +# de oro | Plus: +# gold
 Además: vida completa y +# de oro | Plus: full health and +# gold
@@ -794,7 +807,7 @@ Un abismo venenoso que atrae, maldice y disuelve. | A venomous abyss that pulls,
 Jardín venenoso | Poison garden
 Flores carnívoras que estallan en veneno y agua. | Carnivorous flowers that burst into poison and water.
 Sol naciente | Rising sun
-Soles que atraviesan todo, explotan y queman. | Suns that pierce everything, explode and burn.
+Soles que atraviesan todo, explotan a su paso y dejan el piso en llamas. | Suns that pierce everything, explode as they go and leave the ground on fire.
 Infierno | Inferno
 Un anillo de fuego enorme y devastador. | A huge, devastating ring of fire.
 Maremoto | Seaquake
@@ -808,7 +821,7 @@ La tierra se abre bajo docenas de enemigos. | The earth splits open under dozens
 Huracán de cuchillas | Blade hurricane
 Una tormenta de cuchillas en todas direcciones. | A storm of blades in every direction.
 Ciclón | Cyclone
-Tornados enormes que devoran el campo. | Huge tornadoes that devour the field.
+Tornados enormes que levantan todo a su paso y se parten en dos al terminar. | Huge tornadoes that lift everything in their path and split in two when they end.
 Luz divina | Divine light
 Un haz colosal que no deja nada en pie. | A colossal beam that leaves nothing standing.
 Constelación | Constellation
@@ -818,7 +831,7 @@ Dagas de sombra que llueven en todas direcciones. | Shadow daggers raining in ev
 Agujero del olvido | Hole of oblivion
 Un abismo que atrae a todo el mapa y lo tritura. | An abyss that pulls in the whole map and grinds it.
 Tormenta eléctrica | Thunderstorm
-Rayos que saltan entre decenas de enemigos. | Bolts that jump between dozens of enemies.
+Un rayo doble que salta entre decenas de enemigos y estalla en las puntas. | A double bolt that jumps between dozens of enemies and bursts at its tips.
 Cero absoluto | Absolute zero
 Lanzas de hielo que congelan filas enteras. | Ice lances that freeze whole rows.
 Bosque viviente | Living forest

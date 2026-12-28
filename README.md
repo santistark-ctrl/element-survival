@@ -109,6 +109,7 @@ survival/
 
 - **Textos**: todo se escribe en español. Por cada texto nuevo, sumá su línea en `src/lang/en.js` (los números van como `#`). Lo que falte se ve en español y queda anotado en `missing`, de `src/i18n.js`.
 - **Poder**: entrada en `src/data/powers.js` con un `kind` existente. El estilo visual del proyectil sale del elemento (`VISUAL` en `powers.js`).
+- **Característica de un poder** (lo que gana en los niveles 3 y 6): lista `traits` en `src/data/powers.js`, con `at` (nivel), `id`, `name`, `desc` y sus números. Lo que hace cada `id` está en `src/powers.js`. La carta y el compendio la muestran solos. Hoy la tienen bola de fuego, cadena de rayos y tornado.
 - **Elemento / subcontrol**: `src/data/elements.js` (+ preset de partículas en `particles.js` y sonidos en `audio.js` si querés algo distinto a la familia).
 - **Clase**: `src/data/classes.js` (`look.feature`: flames | sash | staff | pads | halo | hood).
 - **Ítem**: `src/data/items.js` con `apply` (stats) o `powerMod` (modifica poderes).
@@ -123,7 +124,11 @@ Las 6 clases, los enemigos, los jefes, los poderes, los disparos, las gemas, la 
 
 Los **íconos** de la interfaz se dibujan en `tools/arte/iconos.py` y van todos en `assets/icons/iconos.png`. Los datos siguen usando emojis en `icon`: `src/icons.js` los traduce al dibujo, y si un emoji no tiene dibujo se ve el emoji.
 
-Para retocar un sprite, editá su función en `tools/arte/` y regeneralo con `python3 tools/arte/generar.py <id>` (también acepta una categoría, como `decor`; sin nada genera todos; necesita `pillow`, `numpy` y `scipy`). La lista completa de lo que necesita, tamaños y formato está en `assets/README.md`.
+Para retocar un sprite, editá su función en `tools/arte/` y regeneralo con `python3 tools/arte/generar.py <id>` (también acepta una categoría, como `decor`; sin nada genera todos; necesita `pillow`, `numpy` y `scipy`). La lista completa de lo que necesita, tamaños y formato está en `assets/README.md`. Los aspectos por nivel de los poderes, sus impactos y sus características se dibujan en `tools/arte/niveles.py`.
+
+## Campo de pruebas
+
+`sh tools/prueba/armar.sh` arma `dist/prueba/`: el juego como está ahora más un botón "Probar la muestra", para ver un poder en cada nivel sin jugar una partida entera. Ese botón no está en el juego.
 
 ## Publicar (web, Steam, Play Store)
 

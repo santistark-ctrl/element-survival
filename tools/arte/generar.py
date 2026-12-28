@@ -6,7 +6,7 @@
 """
 import json, os, re, sys
 from multiprocessing import Pool
-import personajes, enemigos, jefes, poderes as po, objetos, suelos, lugares, iconos
+import personajes, enemigos, jefes, poderes as po, niveles, objetos, suelos, lugares, iconos
 from motor import guardar
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); SAL = os.path.join(RAIZ, 'assets')

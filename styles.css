@@ -146,6 +146,10 @@ select { background: #161b22; color: var(--text); border: 1px solid var(--panel-
 .card-sub { font-size: calc(11px * var(--fs, 1)); color: var(--c); font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; }
 .card-desc { font-size: calc(13px * var(--fs, 1)); color: var(--muted); line-height: 1.45; flex: 1; }
 .card-desc ul { margin: 4px 0 0; padding-left: 16px; }
+.card-new { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-bottom: 6px; padding: 7px 9px; border-radius: 9px; border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); background: color-mix(in srgb, var(--c) 15%, transparent); }
+.card-new b { font-size: calc(10px * var(--fs, 1)); font-weight: 900; letter-spacing: 0.8px; text-transform: uppercase; color: #10131c; background: var(--c); border-radius: 5px; padding: 1px 6px; }
+.card-new strong { color: var(--c); font-size: calc(13px * var(--fs, 1)); }
+.card-new span { flex-basis: 100%; color: var(--text); font-size: calc(12px * var(--fs, 1)); line-height: 1.35; }
 .card-tag { font-size: calc(11px * var(--fs, 1)); color: var(--muted); opacity: 0.8; }
 .chest-panel { box-shadow: 0 24px 70px rgba(0,0,0,0.7), 0 0 40px color-mix(in srgb, var(--c, #ffb74d) 35%, transparent); }
 
@@ -199,6 +203,9 @@ select { background: #161b22; color: var(--text); border: 1px solid var(--panel-
 .comp-title { font-weight: 900; font-size: calc(14px * var(--fs, 1)); }
 .comp-sub { font-size: calc(11px * var(--fs, 1)); color: var(--c); font-weight: 700; }
 .comp-desc { color: var(--muted); line-height: 1.4; }
+.comp-trait { line-height: 1.35; color: var(--muted); border-left: 2px solid color-mix(in srgb, var(--c) 40%, #2b3240); padding-left: 7px; }
+.comp-trait b { color: var(--c); } .comp-trait strong { color: var(--text); }
+.comp-trait.on { border-color: var(--c); color: var(--text); }
 .comp-stats { color: var(--muted); font-size: calc(11px * var(--fs, 1)); opacity: 0.85; }
 .comp-list { margin: 0; padding-left: 16px; color: var(--text); }
 .syn-req { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }

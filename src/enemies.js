@@ -39,10 +39,12 @@ export class Enemy {
     this.status = {};
     this.kx = 0; this.ky = 0;
     this.contactCd = 0;
-    this.flash = 0;
+    this.flash = 0; this.flashColor = '#ffe6b8'; // destello del color de lo que lo golpeó
+    this.hurtAt = -9; // cuándo empezó la última pose de golpe
     this.spawnT = 0;
     this.burnTick = 0; this.poisonTick = 0; this.spreadTick = 0;
     this.dead = false;
+    this.air = null; // { z, rot... } mientras un tornado lo tiene en el aire
     this.wobble = rand(0, Math.PI * 2);
     this.summonDef = def.summon || null;
     this.summonTimer = this.summonDef ? this.summonDef.every : 0;
@@ -97,7 +99,9 @@ export function damageEnemy(game, e, dmg, element, source = null, silent = false
   if (e.guardT > 0) { dmg *= 1 - e.guardK; e.guardHit = 0.15; }
   if (e.armor) dmg = Math.max(dmg * 0.2, dmg - e.armor);
   e.hp -= dmg;
-  e.flash = 0.08;
+  e.flash = 0.1;
+  if (ELEMENTS[element]) e.flashColor = ELEMENTS[element].color;
+  if (!silent && game.time - e.hurtAt > 0.5) e.hurtAt = game.time; // con daño continuo no se queda clavado en la pose
   if (source) game.damageByPower[source] = (game.damageByPower[source] || 0) + dmg;
   if (game.settings.damageNumbers && (crit || ((!silent || Math.random() < 0.2) && (e.boss || e.elite || Math.random() < 0.5)))) {
     const col = crit ? '#ffeb3b' : (ELEMENTS[element] || {}).color || '#fff';
@@ -151,11 +155,20 @@ export function killEnemy(game, e) {
   const sp = spr ? null : getEnemySprite(e, false);
   const scale = e.size / e.def.size, x = e.x, y = e.y;
   const flip = p.x < e.x ? -1 : 1;
-  const big = e.boss || e.elite;
-  game.addEffect({ dur: big ? 0.5 : 0.28, draw(ctx, k) {
+  const big = e.boss || e.elite, tint = e.flashColor;
+  const die = spr && spr.anims && spr.anims.muerte, z = e.air ? e.air.z : 0;
+  if (die) game.addEffect({ dur: die.frames / die.fps, low: true, draw(ctx, k) {
+    const f = Math.min(die.frames - 1, Math.floor(k * die.frames));
+    ctx.save(); ctx.translate(x, y - z * (1 - k)); ctx.scale(flip, 1);
+    ctx.globalAlpha = Math.min(1, (1 - k) * 4);
+    ASSETS.put(ctx, spr, f, { k: scale, row: die.row });
+    if (f === 0) { ctx.globalAlpha = 0.9; ASSETS.putTint(ctx, spr, f, die.row, scale, tint); }
+    ctx.restore(); ctx.globalAlpha = 1;
+  } });
+  else game.addEffect({ dur: big ? 0.5 : 0.28, draw(ctx, k) {
     ctx.save(); ctx.translate(x, y - k * 10); ctx.scale(flip * scale * (1 + k * 0.5), scale * (1 - k * 0.4));
     ctx.globalAlpha = (1 - k) * 0.9;
-    if (spr) ASSETS.put(ctx, spr, 0, { white: k < 0.25 }); else ctx.drawImage(sp.canvas, -sp.pad, -sp.pad, sp.size, sp.size);
+    if (spr && k < 0.25) ASSETS.putTint(ctx, spr, 0, 0, 1, tint); else if (spr) ASSETS.put(ctx, spr, 0); else ctx.drawImage(sp.canvas, -sp.pad, -sp.pad, sp.size, sp.size);
     ctx.restore(); ctx.globalAlpha = 1;
   } });
   if (game.particles.list.length < game.particles.max * 0.85 || big) {
@@ -295,6 +308,32 @@ function spawnBoss(game, type, final = false) {
 }
 
 // ─── Actualización ─────────────────────────────────────────
+// Enemigo por el aire (lo levantó un tornado): da vueltas subiendo, sale despedido lejos del jugador y cae.
+// Mientras tanto no camina, no dispara ni lastima. `z` es la altura, solo para el dibujo.
+const AIR = { spin: 0.55, flight: 0.45, height: 62, throwDist: 170 };
+function updateAir(game, e, dt) {
+  const a = e.air;
+  a.t += dt; a.rot += dt * 13 * e.side;
+  if (!a.fly && a.t < AIR.spin && !a.by.dead) {
+    const k = a.t / AIR.spin, r = a.r + (a.by.radius * 0.5 - a.r) * k;
+    a.a += dt * 11;
+    e.x = a.by.x + Math.cos(a.a) * r; e.y = a.by.y + Math.sin(a.a) * r * 0.6;
+    a.z = AIR.height * k * (2 - k);
+    return;
+  }
+  if (!a.fly) {
+    const out = Math.atan2(e.y - game.player.y, e.x - game.player.x) + rand(-0.8, 0.8), v = AIR.throwDist * rand(0.75, 1.15) / AIR.flight;
+    a.fly = { vx: Math.cos(out) * v, vy: Math.sin(out) * v, t: 0, z: a.z };
+  }
+  const f = a.fly;
+  f.t = Math.min(1, f.t + dt / AIR.flight);
+  e.x += f.vx * dt; e.y += f.vy * dt;
+  a.z = f.z * (1 - f.t * f.t) + 40 * f.t * (1 - f.t);
+  if (f.t < 1) return;
+  e.air = null; e.kx = e.ky = 0;
+  a.land(game);
+}
+
 export function updateEnemies(game, dt) {
   const p = game.player;
   const toAdd = [];
@@ -337,6 +376,8 @@ export function updateEnemies(game, dt) {
       e.poisonTick -= dt;
       if (e.poisonTick <= 0) { e.poisonTick = 0.5; damageEnemy(game, e, st.poison.dps * 0.5, 'veneno', 'veneno', true); if (e.dead) continue; }
     }
+
+    if (e.air) { updateAir(game, e, dt); continue; }
 
     const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1;
 
@@ -503,6 +544,7 @@ export function updateEnemies(game, dt) {
 
     // daño por contacto
     e.contactCd -= dt;
+    if (!e.boss && !(e.atkT > 0) && e.contactCd <= 0.15 && !st.stun && d < e.size + p.size + 24) e.atkT = 0.45; // pose de ataque al llegar
     if (e.contactCd <= 0) {
       const r = e.size + p.size;
       if (dist2(e.x, e.y, p.x, p.y) < r * r) {

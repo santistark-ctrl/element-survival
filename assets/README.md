@@ -26,6 +26,8 @@ Campos opcionales:
 - `rows` y `anims`: varias animaciones en un mismo archivo, una por fila. Ej.: `"anims": { "caminar": { "row": 1, "frames": 8, "fps": 11 } }`. Con `"loop": false` se queda en el último frame.
 - `glow: true`: la **mitad de abajo** del PNG repite los mismos frames solo con las partes que brillan. Se suma después de la iluminación, así se ve en la oscuridad.
 - `ax`/`ay`: punto de apoyo del sprite en píxeles, desde la esquina superior izquierda del frame. Por defecto, el centro.
+- `alto`: píxeles entre el punto de apoyo y la parte de arriba del cuerpo, si el frame tiene aire de más. Ahí va la barra de vida de los élites.
+- `r`: radio en píxeles, dentro del dibujo, de lo que daña. El juego lo escala al radio real.
 
 ## Lista de sprites que usa el juego
 
@@ -33,7 +35,8 @@ Campos opcionales:
 - Filas: `reposo`, `caminar`, `lanzar`, `dano`, `muerte`. Si no hay `anims`, se usa la tira entera.
 
 ### `enemies` (ids = los de `src/data/enemies.js`)
-- Una fila en bucle.
+- Filas: `mover`, `ataque`, `golpe` y `muerte`. Las tres últimas van con `"loop": false`. Hoy las tienen `limo`, `murcielago` y `hongo`.
+- Con una sola fila en bucle también anda: el ataque, el golpe y la muerte se hacen por código.
 
 ### `bosses` (ids = los de `src/data/enemies.js`)
 - Filas: `mover` y `ataque` (4 frames, se usa al disparar y al embestir).
@@ -43,6 +46,9 @@ Campos opcionales:
 - Auras y ondas: una figura que se repite en círculo. `forma` es `pie` (siempre derecha) o `radial` (apunta hacia afuera) y `paso` es la separación en píxeles.
 - Haces y cadenas: un tramo repetible a lo largo (`tramo`).
 - Con sufijo: `<id>_golpe` (impacto), `<id>_cae` (objeto que cae) y `<id>_punta` (extremos del haz).
+- Aspectos por nivel: `<id>_2` desde el nivel 3 y `<id>_3` desde el 6 (también `<id>_2_golpe`). Si falta uno se usa el anterior.
+- Características: `<id>_<característica>`, como `bola_fuego_explota`, `bola_fuego_llamas`, `cadena_rayos_descarga` y `tornado_parte`.
+- Para todos: `imp_<elemento>` (impacto de un proyectil), `caida` (polvo cuando cae un enemigo que voló) y `estado_quemado` (llamas sobre un enemigo que se quema).
 - Habilidades de clase: `hab_estallido`, `hab_marea`, `hab_rafaga`, `hab_muralla`, `hab_destello`, `hab_sombra`.
 
 ### `shots` (ids = enemigo que dispara; `furia` es el anillo de los jefes)

@@ -5,6 +5,9 @@
 //   base       -> estadísticas en nivel 1
 //   growth     -> se suma a cada estadística por cada nivel a partir del 2
 //   milestones -> bonificaciones puntuales en un nivel dado
+//   traits     -> características nuevas: { at: nivel, id, name, desc, ...números }. `name` y `desc` salen en la carta
+//                 ("NUEVO") y en el compendio; los números los usa src/powers.js según el `id`. Sin `at` (evoluciones)
+//                 está activa siempre y usa los dibujos del poder `de`. `dmg` es la fracción del daño del poder.
 //   maxLevel   -> nivel máximo (por defecto 8)
 //   evolved    -> true si solo se obtiene por sinergia (no aparece al subir de nivel)
 //
@@ -17,7 +20,11 @@ export const POWERS = {
   bola_fuego: P({ id: 'bola_fuego', element: 'fuego', name: 'Bola de fuego', kind: 'projectile', aim: 'nearest',
     desc: 'Lanza una bola de fuego al enemigo más cercano que lo deja ardiendo.',
     base: { damage: 16, cooldown: 0.92, speed: 430, count: 1, pierce: 0, size: 9, range: 650, knockback: 60, status: { burn: { dps: 4.6, dur: 3 } } },
-    growth: { damage: 4.6 }, milestones: { 3: { count: 1 }, 5: { cooldown: -0.14 }, 7: { count: 1 }, 8: { pierce: 1 } } }),
+    growth: { damage: 4.6 }, milestones: { 4: { cooldown: -0.07 }, 5: { cooldown: -0.07 }, 7: { cooldown: -0.07, size: 3 }, 8: { count: 1 } },
+    traits: [
+      { at: 3, id: 'explota', name: 'Estallido', desc: 'La bola explota al pegar y daña a los que están cerca.', radius: 54, dmg: 0.5 },
+      { at: 6, id: 'llamas', name: 'Suelo en llamas', desc: 'Cada explosión deja el piso ardiendo unos segundos.', radius: 42, dmg: 0.06, dur: 2.5, tick: 0.5, max: 4 },
+    ] }),
   anillo_fuego: P({ id: 'anillo_fuego', element: 'fuego', name: 'Anillo de fuego', kind: 'aura',
     desc: 'Un anillo de llamas te rodea y quema a todo lo que se acerca.',
     base: { damage: 10, tick: 0.5, radius: 110, status: { burn: { dps: 5, dur: 2 } } },
@@ -31,7 +38,11 @@ export const POWERS = {
   cadena_rayos: P({ id: 'cadena_rayos', element: 'rayo', name: 'Cadena de rayos', kind: 'chain',
     desc: 'Un rayo salta entre enemigos cercanos. Hace más daño a enemigos mojados.',
     base: { damage: 26, cooldown: 1.01, count: 3, range: 380, jumpRange: 180 },
-    growth: { damage: 6.5 }, milestones: { 2: { count: 1 }, 4: { count: 1 }, 6: { count: 2 }, 8: { count: 2 } } }),
+    growth: { damage: 6 }, milestones: { 2: { count: 1 }, 4: { count: 1 }, 7: { count: 1 }, 8: { count: 1 } },
+    traits: [
+      { at: 3, id: 'descarga', name: 'Descarga final', desc: 'El último golpeado suelta una descarga que alcanza a los que tiene alrededor.', radius: 50, dmg: 0.15 },
+      { at: 6, id: 'divide', name: 'Rayo doble', desc: 'Después del primer golpe el rayo se divide en dos, y cada punta termina en una descarga.' },
+    ] }),
   rayo_celeste: P({ id: 'rayo_celeste', element: 'rayo', name: 'Rayo celeste', kind: 'strike', target: 'enemy',
     desc: 'Rayos caen del cielo sobre enemigos aleatorios.',
     base: { damage: 12, cooldown: 1.49, count: 1, radius: 38, delay: 0.15, status: { stun: { dur: 0.3 } } },
@@ -123,7 +134,11 @@ export const POWERS = {
   tornado: P({ id: 'tornado', element: 'aire', name: 'Tornado', kind: 'wanderer',
     desc: 'Un tornado vaga por el campo arrastrando y golpeando a los enemigos.',
     base: { damage: 6.5, cooldown: 4.22, count: 1, radius: 55, duration: 4, tick: 0.25, speed: 120, knockback: 40 },
-    growth: { damage: 2.6 }, milestones: { 3: { count: 1 }, 5: { duration: 1.5 }, 7: { count: 1 } } }),
+    growth: { damage: 2.6 }, milestones: { 4: { count: 1 }, 5: { duration: 1 }, 8: { count: 1 } },
+    traits: [
+      { at: 3, id: 'levanta', name: 'Por los aires', desc: 'Levanta a los enemigos livianos y los lanza lejos: al caer se lastiman y golpean a otros.', every: 1, max: 2, dmg: 0.9, radius: 34 },
+      { at: 6, id: 'parte', name: 'Tornado doble', desc: 'Al terminar se parte en dos tornados más chicos.', size: 0.6, dur: 2, dmg: 0.3 },
+    ] }),
   rafaga: P({ id: 'rafaga', element: 'aire', name: 'Ráfaga', kind: 'nova',
     desc: 'Un vendaval que empuja lejos a todos los enemigos cercanos.',
     base: { damage: 10, cooldown: 2.99, radius: 240, duration: 0.4, knockback: 420 },
@@ -325,8 +340,9 @@ export const POWERS = {
 
   // ═══════════ EVOLUCIONES FINALES (poder al máximo + ítem) ═══════════
   sol_naciente: P({ id: 'sol_naciente', element: 'fuego', kind: 'projectile', aim: 'nearest', evolved: true, ultimate: true, name: 'Sol naciente',
-    desc: 'Soles que atraviesan todo, explotan y queman.',
-    base: { damage: 59, cooldown: 1, speed: 380, count: 3, spread: 30, pierce: 99, size: 18, range: 900, knockback: 120, status: { burn: { dps: 10, dur: 4 } } } }),
+    desc: 'Soles que atraviesan todo, explotan a su paso y dejan el piso en llamas.',
+    base: { damage: 46, cooldown: 1, speed: 380, count: 3, spread: 30, pierce: 99, size: 18, range: 900, knockback: 120, status: { burn: { dps: 10, dur: 4 } } },
+    traits: [{ id: 'explota', de: 'bola_fuego', radius: 70, dmg: 0.4, every: 0.5 }, { id: 'llamas', de: 'bola_fuego', radius: 50, dmg: 0.05, dur: 2.5, tick: 0.5, max: 8 }] }),
   infierno: P({ id: 'infierno', element: 'fuego', kind: 'aura', evolved: true, ultimate: true, name: 'Infierno',
     desc: 'Un anillo de fuego enorme y devastador.',
     base: { damage: 73, tick: 0.3, radius: 260, status: { burn: { dps: 25, dur: 3 } } } }),
@@ -346,8 +362,9 @@ export const POWERS = {
     desc: 'Una tormenta de cuchillas en todas direcciones.',
     base: { damage: 32, cooldown: 0.7, speed: 700, count: 16, pierce: 6, size: 9, range: 600 } }),
   ciclon: P({ id: 'ciclon', element: 'aire', kind: 'wanderer', evolved: true, ultimate: true, name: 'Ciclón',
-    desc: 'Tornados enormes que devoran el campo.',
-    base: { damage: 22, cooldown: 3, count: 3, radius: 130, duration: 8, tick: 0.2, speed: 150, knockback: 120 } }),
+    desc: 'Tornados enormes que levantan todo a su paso y se parten en dos al terminar.',
+    base: { damage: 20, cooldown: 3, count: 3, radius: 130, duration: 8, tick: 0.2, speed: 150, knockback: 120 },
+    traits: [{ id: 'levanta', de: 'tornado', every: 1, max: 3, dmg: 1, radius: 40 }, { id: 'parte', de: 'tornado', size: 0.5, dur: 2.5, dmg: 0.4 }] }),
   luz_divina: P({ id: 'luz_divina', element: 'luz', kind: 'beam', evolved: true, ultimate: true, name: 'Luz divina',
     desc: 'Un haz colosal que no deja nada en pie.',
     base: { damage: 22, cooldown: 2.42, duration: 2.5, tick: 0.1, width: 90, range: 800, status: { stun: { dur: 0.4 } } } }),
@@ -361,8 +378,9 @@ export const POWERS = {
     desc: 'Un abismo que atrae a todo el mapa y lo tritura.',
     base: { damage: 24, tick: 0.25, radius: 300, pull: 320, status: { curse: { dur: 2 } } } }),
   tormenta_electrica: P({ id: 'tormenta_electrica', element: 'rayo', kind: 'chain', evolved: true, ultimate: true, name: 'Tormenta eléctrica',
-    desc: 'Rayos que saltan entre decenas de enemigos.',
-    base: { damage: 81, cooldown: 0.57, count: 16, range: 600, jumpRange: 260, status: { stun: { dur: 0.4 } } } }),
+    desc: 'Un rayo doble que salta entre decenas de enemigos y estalla en las puntas.',
+    base: { damage: 70, cooldown: 0.57, count: 16, range: 600, jumpRange: 260, status: { stun: { dur: 0.4 } } },
+    traits: [{ id: 'descarga', de: 'cadena_rayos', radius: 60, dmg: 0.15 }, { id: 'divide' }] }),
   cero_absoluto: P({ id: 'cero_absoluto', element: 'hielo', kind: 'projectile', aim: 'nearest', evolved: true, ultimate: true, name: 'Cero absoluto',
     desc: 'Lanzas de hielo que congelan filas enteras.',
     base: { damage: 42, cooldown: 0.81, speed: 750, count: 4, spread: 40, pierce: 20, size: 10, range: 800, status: { stun: { dur: 1.2 } } } }),
