@@ -242,8 +242,8 @@ export const POWERS = {
     base: { damage: 3, tick: 0.6, radius: 200, status: { slow: { factor: 0.7, dur: 1 } } },
     growth: { damage: 0.85, radius: 12 }, milestones: { 4: { tick: -0.15 }, 7: { tick: -0.15 } },
     traits: [
-      { at: 3, id: 'grito', name: 'Grito', desc: 'Cada 3 segundos el lamento estalla en un grito que empuja y aturde.', every: 3, dmg: 2.1, push: 120, stun: 0.4 },
-      { at: 6, id: 'almas', name: 'Almas en pena', desc: 'Del borde del aura salen almas que persiguen a los enemigos.', every: 0.9, dmg: 1.4, pierce: 1 },
+      { at: 3, id: 'grito', name: 'Grito', desc: 'Cada 3 segundos el lamento estalla en un grito que empuja y aturde.', every: 3, dmg: 1.8, push: 120, stun: 0.4 },
+      { at: 6, id: 'almas', name: 'Almas en pena', desc: 'Del borde del aura salen almas que persiguen a los enemigos.', every: 0.9, dmg: 1.1, pierce: 1 },
     ] }),
 
   // ═══════════ LUZ ═══════════
@@ -284,10 +284,10 @@ export const POWERS = {
   nucleo: P({ id: 'nucleo', element: 'energia', name: 'Núcleo', kind: 'orbit',
     desc: 'Un gran núcleo de energía que orbita rápido.',
     base: { damage: 28, count: 1, radius: 110, size: 20, rotSpeed: 3.5, hitCd: 0.4 },
-    growth: { damage: 9 }, milestones: { 3: { size: 5 }, 5: { count: 1 }, 7: { rotSpeed: 1 } },
+    growth: { damage: 8.1 }, milestones: { 3: { size: 5 }, 5: { count: 1 }, 7: { rotSpeed: 1 } },
     traits: [
-      { at: 3, id: 'arco', name: 'Arco eléctrico', desc: 'Un arco de energía te une al núcleo y lastima a los que quedan en el medio.', every: 0.25, dmg: 0.25 },
-      { at: 6, id: 'pulso', name: 'Pulso', desc: 'Cada 2 segundos el núcleo suelta una onda de energía.', every: 2, radius: 90, dmg: 0.8 },
+      { at: 3, id: 'arco', name: 'Arco eléctrico', desc: 'Un arco de energía te une al núcleo y lastima a los que quedan en el medio.', every: 0.25, dmg: 0.35 },
+      { at: 6, id: 'pulso', name: 'Pulso', desc: 'Cada 2 segundos el núcleo suelta una onda de energía.', every: 2, radius: 90, dmg: 0.5 },
     ] }),
 
   // ═══════════ OSCURIDAD ═══════════
@@ -331,7 +331,7 @@ export const POWERS = {
     growth: { damage: 1.2 }, milestones: { 3: { width: 8 }, 5: { duration: 0.4 }, 7: { width: 10 } },
     traits: [
       { at: 3, id: 'garras', name: 'Garras', desc: 'De la grieta salen garras que atrapan a los que pasan cerca.', every: 0.35, reach: 60, radius: 30, dmg: 1.7, stun: 0.6 },
-      { at: 6, id: 'fisura', name: 'Fisura', desc: 'La grieta queda abierta un momento, atrae a los enemigos y se cierra de golpe.', dur: 1.5, pull: 90, dmg: 1.3 },
+      { at: 6, id: 'fisura', name: 'Fisura', desc: 'La grieta queda abierta un momento, atrae a los enemigos y se cierra de golpe.', dur: 1.5, pull: 90, dmg: 1.1 },
     ] }),
 
   // ═══════════ NATURALEZA ═══════════
@@ -354,10 +354,10 @@ export const POWERS = {
   esporas: P({ id: 'esporas', element: 'naturaleza', name: 'Esporas', kind: 'projectile', aim: 'random', homing: true,
     desc: 'Esporas flotantes que buscan enemigos y los envenenan.',
     base: { damage: 7.5, cooldown: 0.61, speed: 180, count: 2, pierce: 0, size: 7, range: 600, status: { poison: { dps: 4.9, dur: 4 } } },
-    growth: { damage: 2.5 }, milestones: { 3: { count: 1 }, 5: { count: 1 }, 7: { count: 2 } },
+    growth: { damage: 1.3 }, milestones: { 5: { count: 1 }, 7: { count: 2 } },
     traits: [
-      { at: 3, id: 'nube', name: 'Nubecita', desc: 'Al reventar, cada espora deja una nubecita venenosa.', radius: 34, dur: 1.4, tick: 0.35, dmg: 0.15, max: 10 },
-      { at: 6, id: 'brota', name: 'Brotan', desc: 'Los envenenados que mueren sueltan dos esporas más.', n: 2, dmg: 0.5, max: 14 },
+      { at: 3, id: 'nube', name: 'Nubecita', desc: 'Al reventar, cada espora deja una nubecita venenosa.', radius: 34, dur: 1.4, tick: 0.35, dmg: 0.06, max: 10 },
+      { at: 6, id: 'brota', name: 'Brotan', desc: 'Los envenenados que mueren sueltan dos esporas más.', n: 2, dmg: 0.4, max: 14 },
     ] }),
 
   // ═══════════ VENENO (sub naturaleza) ═══════════
@@ -367,15 +367,15 @@ export const POWERS = {
     growth: { damage: 1.4, radius: 6 }, milestones: { 3: { count: 1 }, 5: { duration: 2 }, 7: { count: 1 } },
     traits: [
       { at: 3, id: 'deriva', name: 'A la deriva', desc: 'La nube se mueve de a poco hacia los enemigos.', speed: 45, range: 320 },
-      { at: 6, id: 'contagio', name: 'Contagio', desc: 'El veneno pasa de los que están en la nube a los que tienen al lado.', n: 1, radius: 90, dmg: 1 },
+      { at: 6, id: 'contagio', name: 'Contagio', desc: 'El veneno pasa de los que están en la nube a los que tienen al lado.', n: 1, radius: 90, dmg: 1.1 },
     ] }),
   dardos: P({ id: 'dardos', element: 'veneno', name: 'Dardos venenosos', kind: 'projectile', aim: 'nearest',
     desc: 'Dardos rápidos que envenenan con veneno concentrado.',
     base: { damage: 11, cooldown: 0.49, speed: 650, count: 1, pierce: 0, size: 5, range: 600, status: { poison: { dps: 11, dur: 3 } } },
-    growth: { damage: 2.7 }, milestones: { 3: { count: 1 }, 5: { count: 1 }, 7: { count: 1 } },
+    growth: { damage: 1.2 }, milestones: { 3: { count: 1 }, 5: { count: 1 }, 7: { count: 1 } },
     traits: [
-      { at: 3, id: 'rebota', name: 'Rebotan', desc: 'Cada dardo rebota hacia otro enemigo.', n: 1, range: 240, dmg: 0.5 },
-      { at: 6, id: 'dosis', name: 'Sobredosis', desc: 'El cuarto dardo que recibe un enemigo lo hace reventar en veneno.', hits: 4, radius: 50, dmg: 1.5 },
+      { at: 3, id: 'rebota', name: 'Rebotan', desc: 'Cada dardo rebota hacia otro enemigo.', n: 1, range: 240, dmg: 0.3 },
+      { at: 6, id: 'dosis', name: 'Sobredosis', desc: 'El cuarto dardo que recibe un enemigo lo hace reventar en veneno.', hits: 4, radius: 50, dmg: 0.4 },
     ] }),
 
   // ═══════════ PODERES EVOLUCIONADOS (solo por sinergia) ═══════════
@@ -488,10 +488,10 @@ export const POWERS = {
   rayo_de_energia: P({ id: 'rayo_de_energia', element: 'energia', name: 'Rayo de energía', kind: 'beam',
     desc: 'Un haz de energía pura de gran alcance.',
     base: { damage: 6, cooldown: 4.06, duration: 1.1, tick: 0.1, width: 20, range: 520 },
-    growth: { damage: 1.6 }, milestones: { 3: { width: 8 }, 5: { duration: 0.4 }, 7: { range: 150 } },
+    growth: { damage: 1.2 }, milestones: { 3: { width: 8 }, 5: { duration: 0.4 }, 7: { range: 150 } },
     traits: [
-      { at: 3, id: 'rebota', name: 'Rebote', desc: 'El haz rebota en la punta y sale hacia otro enemigo.', range: 260, width: 0.8, dmg: 0.5 },
-      { at: 6, id: 'atras', name: 'Contrahaz', desc: 'Un segundo haz sale hacia el otro lado y te cubre la espalda.', width: 0.8, dmg: 0.5 },
+      { at: 3, id: 'rebota', name: 'Rebote', desc: 'El haz rebota en la punta y sale hacia otro enemigo.', range: 260, width: 0.8, dmg: 0.25 },
+      { at: 6, id: 'atras', name: 'Contrahaz', desc: 'Un segundo haz sale hacia el otro lado y te cubre la espalda.', width: 0.8, dmg: 0.65 },
     ] }),
   dagas_del_vacio: P({ id: 'dagas_del_vacio', element: 'vacio', name: 'Dagas del vacío', kind: 'projectile', aim: 'ring',
     desc: 'Dagas en todas direcciones que maldicen a quien tocan.',
@@ -504,10 +504,10 @@ export const POWERS = {
   espinas_venenosas: P({ id: 'espinas_venenosas', element: 'veneno', name: 'Espinas venenosas', kind: 'melee',
     desc: 'Un barrido de espinas que envenena en un arco amplio.',
     base: { damage: 21, cooldown: 0.92, radius: 125, arc: 150, status: { poison: { dps: 9, dur: 3 } } },
-    growth: { damage: 6, radius: 6 }, milestones: { 3: { arc: 40 }, 5: { cooldown: -0.15 }, 7: { arc: 60 } },
+    growth: { damage: 5.4, radius: 6 }, milestones: { 3: { arc: 40 }, 5: { cooldown: -0.15 }, 7: { arc: 60 } },
     traits: [
-      { at: 3, id: 'puas', name: 'Púas al vuelo', desc: 'Cada barrido lanza cinco púas venenosas.', n: 5, reach: 0.35, dmg: 0.35 },
-      { at: 6, id: 'erizo', name: 'Erizo', desc: 'Si te lastiman, las espinas salen de golpe en todas direcciones.', wait: 2, size: 1.2, dmg: 1.5 },
+      { at: 3, id: 'puas', name: 'Púas al vuelo', desc: 'Cada barrido lanza cinco púas venenosas.', n: 5, reach: 0.35, dmg: 0.25 },
+      { at: 6, id: 'erizo', name: 'Erizo', desc: 'Si te lastiman, las espinas salen de golpe en todas direcciones.', wait: 2, size: 1.2, dmg: 1.4 },
     ] }),
 
   // ═══════════ SINERGIAS DE TRES ELEMENTOS ═══════════
@@ -549,15 +549,15 @@ export const POWERS = {
     traits: [{ id: 'resaca', de: 'ola', dmg: 0.3 }, { id: 'rompiente', de: 'ola', n: 14, radius: 60, dmg: 0.4 }] }),
   cinturon_asteroides: P({ id: 'cinturon_asteroides', element: 'tierra', kind: 'orbit', evolved: true, ultimate: true, name: 'Cinturón de asteroides',
     desc: 'Un anillo de asteroides gigantes que salen disparados, y otro más lejos que gira para el otro lado.',
-    base: { damage: 82.5, count: 8, radius: 160, size: 22, rotSpeed: 3, hitCd: 0.3, knockback: 250, status: { stun: { dur: 0.5 } } },
+    base: { damage: 82, count: 8, radius: 160, size: 22, rotSpeed: 3, hitCd: 0.3, knockback: 250, status: { stun: { dur: 0.5 } } },
     traits: [{ id: 'pedrada', de: 'rocas_orbitales', every: 1.2, range: 420, dmg: 0.8 }, { id: 'exterior', de: 'rocas_orbitales', reach: 1.6, share: 0.75, dmg: 0.35 }] }),
   falla_tectonica: P({ id: 'falla_tectonica', element: 'tierra', kind: 'strike', target: 'enemy', evolved: true, ultimate: true, name: 'Falla tectónica',
     desc: 'La tierra se abre bajo docenas de enemigos y los pinchos que quedan clavados revientan.',
-    base: { damage: 42.5, cooldown: 2.03, count: 8, radius: 80, delay: 0.3, status: { stun: { dur: 1.2 } } },
+    base: { damage: 42, cooldown: 2.03, count: 8, radius: 80, delay: 0.3, status: { stun: { dur: 1.2 } } },
     traits: [{ id: 'hilera', de: 'estalagmita', n: 1, size: 0.7, dmg: 0.3 }, { id: 'revienta', de: 'estalagmita', wait: 1.2, radius: 90, dmg: 0.3, max: 12 }] }),
   huracan_de_cuchillas: P({ id: 'huracan_de_cuchillas', element: 'aire', kind: 'projectile', aim: 'ring', evolved: true, ultimate: true, name: 'Huracán de cuchillas',
     desc: 'Una tormenta de cuchillas que giran en espiral y dejan remolinos por todos lados.',
-    base: { damage: 27.2, cooldown: 0.7, speed: 700, count: 16, pierce: 6, size: 9, range: 600 },
+    base: { damage: 27, cooldown: 0.7, speed: 700, count: 16, pierce: 6, size: 9, range: 600 },
     traits: [{ id: 'espiral', de: 'cuchillas_viento', turn: 5, open: 1.8, longer: 1.2 }, { id: 'remolino', de: 'cuchillas_viento', radius: 32, dur: 0.8, tick: 0.3, dmg: 0.2, max: 14 }] }),
   ciclon: P({ id: 'ciclon', element: 'aire', kind: 'wanderer', evolved: true, ultimate: true, name: 'Ciclón',
     desc: 'Tornados enormes que levantan todo a su paso y se parten en dos al terminar.',
@@ -565,7 +565,7 @@ export const POWERS = {
     traits: [{ id: 'levanta', de: 'tornado', every: 1, max: 3, dmg: 1, radius: 40 }, { id: 'parte', de: 'tornado', size: 0.5, dur: 2.5, dmg: 0.4 }] }),
   luz_divina: P({ id: 'luz_divina', element: 'luz', kind: 'beam', evolved: true, ultimate: true, name: 'Luz divina',
     desc: 'Un haz colosal que se abre en rayos de colores mientras caen pilares de luz.',
-    base: { damage: 17.6, cooldown: 2.42, duration: 2.5, tick: 0.1, width: 90, range: 800, status: { stun: { dur: 0.4 } } },
+    base: { damage: 18, cooldown: 2.42, duration: 2.5, tick: 0.1, width: 90, range: 800, status: { stun: { dur: 0.4 } } },
     traits: [{ id: 'prisma', de: 'rayo_sagrado', open: 0.45, range: 320, width: 0.4, dmg: 0.3 }, { id: 'pilares', de: 'rayo_sagrado', every: 0.2, range: 420, radius: 60, dmg: 1.8 }] }),
   constelacion: P({ id: 'constelacion', element: 'luz', kind: 'projectile', aim: 'random', homing: true, evolved: true, ultimate: true, name: 'Constelación',
     desc: 'Docenas de estrellas con satélites que persiguen a los enemigos y se dividen.',
@@ -589,11 +589,11 @@ export const POWERS = {
     traits: [{ id: 'esquirlas', de: 'fragmento_hielo', n: 5, dmg: 0.25 }, { id: 'escarcha', de: 'fragmento_hielo', hits: 3, freeze: 1.2, radius: 60, dmg: 0.5 }] }),
   bosque_viviente: P({ id: 'bosque_viviente', element: 'naturaleza', kind: 'melee', evolved: true, ultimate: true, name: 'Bosque viviente',
     desc: 'Lianas gigantes que azotan en círculo completo y dejan brotes y flores carnívoras.',
-    base: { damage: 116, cooldown: 0.67, radius: 210, arc: 360, knockback: 120, status: { slow: { factor: 0.4, dur: 2 } } },
+    base: { damage: 99, cooldown: 0.67, radius: 210, arc: 360, knockback: 120, status: { slow: { factor: 0.4, dur: 2 } } },
     traits: [{ id: 'brotes', de: 'enredadera', n: 5, radius: 30, dur: 2, tick: 0.5, dmg: 0.1, max: 12 }, { id: 'flor', de: 'enredadera', swings: 4, size: 34, range: 150, dur: 5, every: 0.5, dmg: 0.5, max: 3 }] }),
   plaga: P({ id: 'plaga', element: 'naturaleza', kind: 'projectile', aim: 'random', homing: true, evolved: true, ultimate: true, name: 'Plaga',
     desc: 'Esporas letales que dejan nubes de veneno y brotan de cada enemigo que cae.',
-    base: { damage: 27, cooldown: 0.33, speed: 220, count: 4, pierce: 2, size: 8, range: 800, status: { poison: { dps: 17, dur: 5 } } },
+    base: { damage: 23, cooldown: 0.33, speed: 220, count: 4, pierce: 2, size: 8, range: 800, status: { poison: { dps: 17, dur: 5 } } },
     traits: [{ id: 'nube', de: 'esporas', radius: 38, dur: 1.4, tick: 0.35, dmg: 0.12, max: 14 }, { id: 'brota', de: 'esporas', n: 2, dmg: 0.4, max: 20 }] }),
 };
 

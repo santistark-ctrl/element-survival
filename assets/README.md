@@ -28,6 +28,11 @@ Campos opcionales:
 - `ax`/`ay`: punto de apoyo del sprite en píxeles, desde la esquina superior izquierda del frame. Por defecto, el centro.
 - `alto`: píxeles entre el punto de apoyo y la parte de arriba del cuerpo, si el frame tiene aire de más. Ahí va la barra de vida de los élites.
 - `r`: radio en píxeles, dentro del dibujo, de lo que daña. El juego lo escala al radio real.
+- `ancho`: en los tramos repetibles de una característica, el ancho en píxeles que corresponde al ancho real.
+- `lum`: cuánta luz tira un proyectil (por defecto 0,55). Los dibujos claros llevan menos, porque si no se ven blancos.
+- `solido: true`: la cadena o su golpe se dibuja tal cual, sin sumarle luz al fondo.
+- `derecho`: en una figura `radial`, la mitad izquierda va espejada para que no quede cabeza abajo; en un proyectil, no gira con el rumbo.
+- `lazy`: id del poder que usa esa lámina; se carga recién cuando lo tenés. Lo pone solo `generar.py`.
 
 ## Lista de sprites que usa el juego
 
@@ -47,7 +52,7 @@ Campos opcionales:
 - Haces y cadenas: un tramo repetible a lo largo (`tramo`).
 - Con sufijo: `<id>_golpe` (impacto), `<id>_cae` (objeto que cae) y `<id>_punta` (extremos del haz).
 - Aspectos por nivel: `<id>_2` desde el nivel 3 y `<id>_3` desde el 6 (también `<id>_2_golpe`). Si falta uno se usa el anterior.
-- Características: `<id>_<característica>`, como `bola_fuego_explota`, `bola_fuego_llamas`, `cadena_rayos_descarga` y `tornado_parte`.
+- Características: `<id>_<característica>`, como `bola_fuego_explota` o `tornado_parte`. Con `_golpe` va su impacto y con `_marca`, el aviso en el piso.
 - Para todos: `imp_<elemento>` (impacto de un proyectil), `caida` (polvo cuando cae un enemigo que voló) y `estado_quemado` (llamas sobre un enemigo que se quema).
 - Habilidades de clase: `hab_estallido`, `hab_marea`, `hab_rafaga`, `hab_muralla`, `hab_destello`, `hab_sombra`.
 

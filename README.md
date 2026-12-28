@@ -109,7 +109,7 @@ survival/
 
 - **Textos**: todo se escribe en español. Por cada texto nuevo, sumá su línea en `src/lang/en.js` (los números van como `#`). Lo que falte se ve en español y queda anotado en `missing`, de `src/i18n.js`.
 - **Poder**: entrada en `src/data/powers.js` con un `kind` existente. El estilo visual del proyectil sale del elemento (`VISUAL` en `powers.js`).
-- **Característica de un poder** (lo que gana en los niveles 3 y 6): lista `traits` en `src/data/powers.js`, con `at` (nivel), `id`, `name`, `desc` y sus números. Lo que hace cada `id` está en `src/powers.js`. La carta y el compendio la muestran solos. Hoy la tienen bola de fuego, cadena de rayos y tornado.
+- **Característica de un poder** (lo que gana en los niveles 3 y 6): lista `traits` en `src/data/powers.js`, con `at` (nivel), `id`, `name`, `desc` y sus números. Lo que hace va en `src/traits.js` con la clave `'<poder>.<id>'` y una función por momento (`fire`, `fly`, `hit`, `kill`, `jump`, `tick`, `land`, `end`, `hurt`). Las piezas que se repiten (explosión, charco, esquirlas, onda, tramo) están en `src/pieces.js`. La carta y el compendio la muestran solos. La tienen los 51 poderes, y las evoluciones la heredan con `de: '<poder>'`.
 - **Elemento / subcontrol**: `src/data/elements.js` (+ preset de partículas en `particles.js` y sonidos en `audio.js` si querés algo distinto a la familia).
 - **Clase**: `src/data/classes.js` (`look.feature`: flames | sash | staff | pads | halo | hood).
 - **Ítem**: `src/data/items.js` con `apply` (stats) o `powerMod` (modifica poderes).
@@ -124,11 +124,11 @@ Las 6 clases, los enemigos, los jefes, los poderes, los disparos, las gemas, la 
 
 Los **íconos** de la interfaz se dibujan en `tools/arte/iconos.py` y van todos en `assets/icons/iconos.png`. Los datos siguen usando emojis en `icon`: `src/icons.js` los traduce al dibujo, y si un emoji no tiene dibujo se ve el emoji.
 
-Para retocar un sprite, editá su función en `tools/arte/` y regeneralo con `python3 tools/arte/generar.py <id>` (también acepta una categoría, como `decor`; sin nada genera todos; necesita `pillow`, `numpy` y `scipy`). La lista completa de lo que necesita, tamaños y formato está en `assets/README.md`. Los aspectos por nivel de los poderes, sus impactos y sus características se dibujan en `tools/arte/niveles.py`.
+Para retocar un sprite, editá su función en `tools/arte/` y regeneralo con `python3 tools/arte/generar.py <id>` (también acepta una categoría, como `decor`; sin nada genera todos; necesita `pillow`, `numpy` y `scipy`). La lista completa de lo que necesita, tamaños y formato está en `assets/README.md`. Los aspectos por nivel de los poderes, sus impactos y sus características se dibujan en `tools/arte/niveles*.py`, un archivo por grupo de elementos.
 
 ## Campo de pruebas
 
-`sh tools/prueba/armar.sh` arma `dist/prueba/`: el juego como está ahora más un botón "Probar la muestra", para ver un poder en cada nivel sin jugar una partida entera. Ese botón no está en el juego.
+`sh tools/prueba/armar.sh` arma `dist/prueba/`: el juego como está ahora más un botón "Probar los poderes", para ver los 51 poderes en cada nivel, y su evolución, sin jugar una partida entera. Ese botón no está en el juego.
 
 ## Publicar (web, Steam, Play Store)
 
@@ -176,6 +176,13 @@ Todo el arte y el sonido son propios: no se agregó ningún archivo de terceros.
 - **Rendimiento**: con cientos de enemigos se dibuja entre 20% y 30% más rápido, sin cambiar la imagen. Si aun así no llega a 45 fps, la calidad baja sola en cuatro pasos.
 - **Primera partida**: avisos cortos que aparecen una sola vez (moverte, gemas, cartas, habilidad, cofres, zonas rojas, corazones y altares). Se vuelven a ver desde Opciones.
 - **Publicar**: `sh tools/paquete-web.sh` arma el zip para itch.io; los pasos, los textos y las imágenes están en `docs/PUBLICAR.md` y `docs/itch/`.
+
+## Versión 0.7.0 (28/12/2026)
+
+- **Características**: cada uno de los 51 poderes gana algo propio en el nivel 3 y otra cosa en el nivel 6. La carta avisa "NUEVO" y dice qué hace, y el compendio las muestra. Las evoluciones de esos poderes las conservan.
+- **Aspecto**: cada poder se ve distinto en los niveles 1, 3 y 6. Hay un impacto por elemento y el enemigo golpeado destella con el color del poder, no en blanco.
+- **Enemigos**: limo, murciélago y hongo tienen dibujos nuevos, con ataque, golpe y muerte.
+- **Balance**: las características reemplazan parte del daño y de la cantidad que daba subir de nivel. Medido poder por poder; detalle en `docs/BALANCE.md`.
 
 ## Pendiente
 
