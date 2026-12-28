@@ -8,7 +8,7 @@ import json, os, re, sys
 from multiprocessing import Pool
 import personajes, enemigos, jefes, poderes as po, objetos, suelos, lugares, iconos
 BASE = set(po.G_)
-import niveles, niveles_agua, niveles_tierra, niveles_aire, niveles_luz  # noqa: E402  (agregan a po.G_ los aspectos y las piezas)
+import niveles, niveles_agua, niveles_tierra, niveles_aire, niveles_luz, niveles_osc, niveles_verde  # noqa: E402  (agregan a po.G_ los aspectos y las piezas)
 from motor import guardar
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); SAL = os.path.join(RAIZ, 'assets')

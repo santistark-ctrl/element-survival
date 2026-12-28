@@ -470,7 +470,7 @@ class Game {
     const spr = lookSprite(pw), color = pw.color;
     if (spr) {
       const hit = lookSprite(pw, '_golpe');
-      for (let i = 1; i < pts.length - (endHit ? 0 : 1); i++) oneShot(this, hit, pts[i][0], pts[i][1], { additive: !hit.solido, mid: !!hit.solido });
+      for (let i = 1; i < pts.length - (endHit ? 0 : 1); i++) oneShot(this, hit, pts[i][0], pts[i][1], { additive: !hit?.solido, mid: !!hit?.solido });
       const solid = !!spr.solido; // `solido`: figuras con color propio (almas), que sumadas quedarían blancas
       this.addEffect({ dur: 0.24, additive: !solid, mid: solid, draw(ctx, k) {
         ctx.globalAlpha = 1 - k * k;
