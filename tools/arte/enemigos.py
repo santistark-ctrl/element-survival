@@ -1,5 +1,6 @@
 """Los 37 enemigos. Cada función dibuja un cuadro: s = radio del enemigo en el juego, t = fase 0..1."""
 from motor import *
+destello = estrella  # la forma; más abajo hay un enemigo que se llama igual
 
 INK = [(20, 10, 30)] * 5
 HUESO, DIENTE = rampa('d8ccb0'), R5('6a5a58 b8a898 efe6d0 fffaea ffffff')
@@ -26,11 +27,11 @@ def boca(c, x, y, a, h, dientes=0, R=R5('2a0614 5a0f24 8a1a34 b83048 d85060')):
     c.p(R, E(x, y, a, h), R=3, tono=1)
     if dientes: colmillos(c, x, y - h * .75, a * .8, dientes, h * .9)
 def enojo(c, x, y, r, R=INK, d=1): c.l(R, [(x - r, y - r * .5 * d), (x + r, y + r * .5 * d)], max(1.4, r * .5), 0)
-def cerrado(c, e, l, k, cruz=False, inc=0):
-    """Ojo apretado de dolor (> <) o en cruz. l: -1 el de atrás, 1 el de adelante."""
-    g = lambda u, v: V(*e) + rot((u * k, v * k), inc)
-    if cruz: c.l(INK, [g(-.6, -.6), g(.6, .6)], max(1.2, k * .4)); c.l(INK, [g(.6, -.6), g(-.6, .6)], max(1.2, k * .4))
-    else: c.l(INK, [g(.6 * l, -.65), g(-.5 * l, 0), g(.6 * l, .65)], max(1.2, k * .42))
+def cerrado(c, e, l, k, cruz=False, inc=0, R=INK, tono=0):
+    """Ojo apretado de dolor (> <) o en cruz. l: -1 el de atrás, 1 el de adelante. Con R claro sirve sobre caras oscuras."""
+    g = lambda u, v: V(*e) + rot((u * k, v * k), inc); o = dict(g=max(1.2, k * .42), tono=tono, brilla=R is not INK)
+    if cruz: c.l(R, [g(-.6, -.6), g(.6, .6)], **o); c.l(R, [g(.6, -.6), g(-.6, .6)], **o)
+    else: c.l(R, [g(.6 * l, -.65), g(-.5 * l, 0), g(.6 * l, .65)], **o)
 def ojo_malo(c, e, l, k, G, modo='normal', inc=0, pup=True):
     """Ojo rasgado que brilla en la oscuridad. modo: normal, furia, cerrados o cruz."""
     if modo in ('cerrados', 'cruz'): return cerrado(c, e, l, k, modo == 'cruz', inc)
@@ -63,17 +64,6 @@ def puas(c, s, R, n, giro, largo, base=.2, y=0):
     for i in range(n):
         a = giro + TAU * i / n; c.p(R, P(pol(s * .85, a - base, (0, y)), pol(s * largo, a, (0, y)), pol(s * .85, a + base, (0, y))), R=2.5)
 
-@enemigo(62, 46)
-def orbe_violeta(c, s, t):  # planeta vigía
-    A = rampa('f0b0ff'); anillo(c, s, A, -.3, t, False); R = esfera(c, s, '9a34c4', o=(t * 85, 0), tex=.3)
-    c.ojo(4, -1, 7.5, VIOL, (.6, onda(t) * .3), rasga=True); c.p(R, B((-4, -5), (4, -10), (12.5, -5), (4, -7)), R=3); anillo(c, s, A, -.3, t, True)
-@enemigo(92, 76)
-def orbe_dorado(c, s, t):  # sol rey
-    A = rampa('fff0a8'); O = rampa('f0a01c'); puas(c, s, rampa('d87a10'), 10, TAU * t / 10, 1.42 + .06 * onda(t), .24); anillo(c, s, A, .28, t, False, gros=2)
-    c.p(O, E(0, 0, s), R=s, tex=.1)
-    c.p(AMBAR, P((-9, -17), (-12, -30), (-4, -24), (2, -34), (7, -24), (15, -29), (13, -16), (2, -19)), R=4, luz=.1); c.p(ROJO, E(2.2, -23, 2.2), R=2, brilla=True)
-    for x in (0, 12): c.ojo(x, -3, 4.6, ROJO, (.6, .1)); 
-    enojo(c, -.5, -8, 4.5); enojo(c, 12.5, -8, 4.5, d=-1); boca(c, 6, 8.5, 7, 3.4, 5); anillo(c, s, A, .28, t, True, gros=2)
 @enemigo(120, 96)
 def orbe_negro(c, s, t):  # núcleo agrietado con cuernos
     A = R5('5a0818 b0142c ff3048 ff8a78 ffe0c8'); G = rampa('4b5562'); anillo(c, s, A, -.25, t, False, gros=2)
@@ -101,6 +91,20 @@ def gelatina(c, w, h, y, R, puntas=5, t=0, luz=0):
 # Los que tienen `filas` traen cuatro animaciones: f(c, s, t, m) con m = 'mover', 'ataque', 'golpe' o 'muerte'
 # y t = avance 0..1 dentro de esa animación.
 FILAS = dict(mover=(8, 10), ataque=(4, 9), golpe=(2, 12), muerte=(7, 15))
+def cuadro(t, m, filas=FILAS): return int(t * filas[m][0] + 1e-6)
+def suave(pts, n=5):
+    """Línea curva abierta que pasa por los puntos."""
+    p = [V(*q) for q in pts]; p = [2 * p[0] - p[1]] + p + [2 * p[-1] - p[-2]]; out = []
+    for i in range(1, len(p) - 2):
+        a, b, c, d = p[i - 1:i + 3]
+        for j in range(n): t = j / n; out.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    return out + [p[-2]]
+def piedra(c, x, y, rx, ry, R, k=0, a=0., tex=.16, n=8, luz=0, grieta=True):
+    """Roca tallada: borde irregular, cara de arriba clara y una grieta. k: variante, a: giro."""
+    g = lambda u, v: V(x, y) + rot((u * rx, v * ry), a); b = [TAU * i / n + .3 + .5 * (az(i, k) - .5) for i in range(n)]; r = [.92 + .16 * az(i, k + 5) for i in range(n)]
+    c.p(R, P(*[g(r[i] * cos(b[i]), r[i] * sin(b[i])) for i in range(n)]), R=min(rx, ry) * .5, tex=tex, o=(x, y), luz=luz); z = .8 + .1 * az(k, 2)
+    c.p(R, P(g(-.72 * z, -.42), g(-.3, -.8 * z), g(.42 * z, -.78), g(.68, -.4 * z), g(.1, -.3), g(-.4, -.18)), tono=3, linea=False, dentro=R)
+    if grieta and min(rx, ry) > 5: s = 1 if az(k, 9) > .5 else -1; c.l(R, [g(.2 * s, -.2), g(.36 * s, .16), g(.12 * s, .4), g(.24 * s, .78)], 1.2, 0, dentro=R)
 def tramo(t, *v):
     """Valor a lo largo de una lista de claves repartidas en 0..1."""
     x = max(0, min(1, t)) * (len(v) - 1); i = min(int(x), len(v) - 2); return lerp(v[i], v[i + 1], x - i)
@@ -295,30 +299,11 @@ def cuadrupedo(t, x0, x1, y, pata, piso, zanc):
         q = (x + zanc * (1 - 4 * u), piso) if u < .5 else (x + zanc * (-1 + 4 * (u - .5)), piso - pata * .42 * sin(pi * (u - .5) * 2))
         out.append(((x, y), q, at))
     return out
-@enemigo(60, 48, n=8, fps=10)
-def serpiente(c, s, t):
-    R, V_, N = rampa('3a9a3e'), rampa('e4d878'), rampa('1f5a34')
-    q = [(-25 + i * 2.35, 11 + 5 * onda(t, -i / 8) * (.45 + .55 * (i < 13))) for i in range(16)]; cu = [q[-1], (15, 7), (14, -2), (16, -8 + onda(t))]
-    c.p(R, T(q + cu, 1, 5.2), R=5); 
-    for i in range(1, 15, 2): c.p(N, E(q[i][0], q[i][1] - 1.6, 1.8, 1.5), linea=False, dentro=R, tono=2)
-    h = cu[-1][1]
-    c.p(R, B((14, h - 6), (8.6, h - 1), (8, h + 7), (13, h + 13), (18, h + 12), (22, h + 5), (21, h - 2)), R=6); c.p(V_, B((15, h), (13.4, h + 6), (15.6, h + 11.6), (19.6, h + 6), (19, h)), R=4, linea=False, dentro=R)
-    for i in range(3): c.l(V_, [(14, h + 3 + i * 3), (19, h + 3 + i * 3)], 1, 1, dentro=V_)
-    c.p(R, B((12, h - 4), (16, h - 8), (23, h - 6), (27, h - 2), (24, h + 1.6), (16, h + 2)), R=5, luz=.12); c.p(AMBAR, E(20.4, h - 3.4, 2, 1.7), tono=3, brilla=True); c.d(20.6, h - 5, INK[0], 1, 3)
-    if t < .6: c.l(ROJO, [(26, h), (29, h + .6)], 1, 2)
-    colmillos(c, 23.6, h + 1, 2, 2, 3)
 
 def fantasma(c, s, t, R, y=0, w=1., h=1.):
     n = 5; p = [(-s * w, y - s * .15), (-s * .8 * w, y - s * .95 * h), (0, y - s * 1.35 * h), (s * .84 * w, y - s * .95 * h), (s * 1.02 * w, y - s * .1), (s * .98 * w, y + s * .7)]
     for i in range(2 * n + 1): x = s * w * (1 - i / n); p.append((x * .96 - s * .16 * onda(t), y + s * (1.25 if i % 2 else .86) + 1.6 * onda(t, i * .2)))
     p.append((-s * w * 1.0, y + s * .7)); c.p(R, B(*p, n=4), R=s * .8)
-@enemigo(52, 56, fps=8)
-def espectro(c, s, t):
-    R = R5('3a2a6e 7a68b8 b0a0e4 dcd2ff ffffff'); b = onda(t)
-    fantasma(c, s * .9, t, R)
-    for l in (-1, 1): c.p(R, T(curva((l * 12 + 2, -1), (l * 19 + 3, 1 + b * l), (l * 17 + 7, -6 + b * 2)), 3.6, 2.2), R=3)
-    for x in (-1, 8): c.p(INK, E(x, -7, 3, 4)); c.p(VIOL, E(x + .6, -7, 1.4, 1.8), tono=3, brilla=True, linea=False)
-    c.p(INK, E(4, 2, 3, 4 + b), tono=0)
 @enemigo(68, 60, fps=9)
 def ojo(c, s, t):
     R, B_ = rampa('d8286a'), R5('6a3040 b88a90 f0dcd4 fff6ee ffffff')
@@ -330,13 +315,6 @@ def ojo(c, s, t):
     mx = 5 + 1.4 * onda(t); my = 1.2 * onda(t, .25)
     c.p(R, E(mx, my, 9.4), R=9, brilla=True); c.l(R, [pol(8, u, (mx, my)) for u in np.linspace(0, TAU, 24)], 1, 1); c.p(INK, E(mx + .8, my, 2.4, 6.4)); c.d(mx - 4, my - 5, (255, 255, 255), 3, 3)
     c.p(R, [B((-s * 1.02, -4), (-s * .7, -s * .85), (0, -s * 1.1), (s * .75, -s * .8), (s * 1.02, -3), (s * .5, -s * .52), (-s * .2, -s * .6))], R=5)
-@enemigo(48, 60, fps=10)
-def calavera(c, s, t):
-    F = R5('0a5a4a 14a07a 48e8a0 a8ffc8 f4fff0'); b = onda(t)
-    f = [(-13, 4), (-15 - b, -6)] + [(-12 + i * 4.4, (-24 if i % 2 else -15) - 3 * onda(t, i * .3)) for i in range(6)] + [(14, -6), (12, 4)]; c.p(F, B(*f), R=8, luz=.1, brilla=True)
-    c.p(HUESO, [E(4.4, 11 + b * 1.1, 6.6, 3.6)], R=3, luz=-.1); c.p(HUESO, [E(0, -2, 13, 12), C((0, 6), (8, 7), 5)], R=11, luz=.08)
-    for x, r in ((-1, 4.2), (8.6, 3.6)): c.p(INK, E(x, -1, r, r + .4)); c.p(F, E(x + 1, -1, 1.7), tono=4, brilla=True, linea=False)
-    c.p(INK, P((4, 4), (6, 4), (5, 7)), tono=0); colmillos(c, 4.6, 9.4, 6, 5, 2.6); c.l(HUESO, [(-8, -11), (-5, -7), (-7, -4)], 1.2, 1)
 @enemigo(68, 76, n=8, fps=8)
 def medusa(c, s, t):
     k = onda(t); R, I = R5('0f4a6e 1f8aa8 36c8dc 90f0f0 f0ffff'), VIOL; w = s * (1 + .1 * k); y = -8 + 2 * k
@@ -357,34 +335,6 @@ def estrella(c, s, t):
 
 def roca(c, x, y, rx, ry, R, k=0, tex=.2, n=8):
     c.p(R, P(*[(x + rx * cos(TAU * i / n + .3) * (1 + .12 * sin(i * 2.7 + k)), y + ry * sin(TAU * i / n + .3) * (1 + .12 * cos(i * 3.1 + k))) for i in range(n)]), R=min(rx, ry) * .55, tex=tex, o=(x, y))
-@enemigo(88, 80, n=8, fps=8)
-def golem(c, s, t, R=None, N=AMBAR, musgo=True):
-    R = R or rampa('8496a2'); M = rampa('6fae3a'); k = onda(t); y = -abs(k) * 1.6 + 1; z = s / 28
-    q = lambda x, yy: (x * z, yy * z)
-    def br(l, u): roca(c, *q(l * 26 + 2, -8 + y), 7 * z, 7.4 * z, R, 2 + l); roca(c, *q(l * 29 + 2 + u * 4, 8 + y - max(0, u) * 3), 9 * z, 10 * z, R, 5 + l)
-    br(-1, -k)
-    for l, u in ((-1, k), (1, -k)): roca(c, *q(l * 10 + u * 3, 24 - max(0, u) * 4), 9 * z, 7 * z, R, l)
-    roca(c, *q(0, 2 + y), 23 * z, 19 * z, R, 1, n=9)
-    c.l(R, [q(-14, -4 + y), q(-9, 3 + y), q(-12, 10 + y)], 1.4 * z, 0, dentro=R); c.l(R, [q(15, 8 + y), q(11, 12 + y), q(13, 17 + y)], 1.4 * z, 0, dentro=R)
-    f = 1 + .16 * k; c.p(INK, P(*[pol(7.4 * z, i * pi / 3, q(4, 5 + y)) for i in range(6)])); c.p(N, P(*[pol(5.4 * z * f, i * pi / 3, q(4, 5 + y)) for i in range(6)]), R=4 * z, luz=.2, brilla=True)
-    for a in (.5, 2.4, 3.9): c.l(N, [pol(7 * z, a, q(4, 5 + y)), pol(12 * z, a + .2, q(4, 5 + y)), pol(15 * z, a - .1, q(4, 5 + y))], 1.3 * z, 2, brilla=True, dentro=R)
-    roca(c, *q(6, -17 + y), 13 * z, 10 * z, R, 3); c.p(INK, B(q(-1, -17 + y), q(7, -20 + y), q(17, -17 + y), q(7, -13 + y)))
-    for x in (4, 12): c.p(N, E(*q(x, -16.6 + y), 2.6 * z, 1.8 * z), tono=3, brilla=True, linea=False)
-    if musgo:
-        c.p(M, B(q(-6, -23 + y), q(2, -29 + y), q(13, -27 + y), q(8, -23.5 + y), q(3, -21 + y), q(0, -24 + y)), R=3, tex=.2); c.p(M, B(q(-34, -13 + y), q(-24, -17 + y), q(-18, -12 + y), q(-26, -10 + y)), R=3, tex=.2)
-    br(1, k)
-@enemigo(72, 60, n=8, fps=11)
-def escarabajo(c, s, t):
-    R, D, G = rampa('2a78dc'), rampa('28304e'), AMBAR; b = onda(t * 2) * .8; y = 1 + b
-    for i, x in enumerate((-10, 1, 12)):
-        for at in (1, 0):
-            u = onda(t, i * .33 + at * .5); c.p(D, T([(x, y + 6), (x + 2 + u * 3, y + 9 - at * 2), (x + (3 if i else -3) + u * 5, 21 - at * 3 - max(0, u) * 3)], 2, 1), R=1.8, luz=.1 - at * .25)
-    c.p(R, B((-25, y + 5), (-24, y - 7), (-12, y - 17), (2, y - 17), (10, y - 8), (11, y + 6), (-6, y + 11)), R=13); c.l(R, curva((9, y - 9), (-6, y - 6), (-25, y + 1)), 1.6, 0, dentro=R)
-    c.p(R, B((-19, y - 8), (-10, y - 14.6), (-3, y - 14), (-10, y - 10)), tono=4, linea=False)
-    for x, yy in ((-14, 4), (-3, 1), (-8, -7)): c.p(G, E(x, y + yy, 1.9), tono=2, linea=False, dentro=R)
-    c.p(D, B((8, y - 9), (17, y - 9), (22, y), (18, y + 8), (9, y + 7)), R=7, luz=.12)
-    c.p(D, T(curva((18, y - 6), (28, y - 7), (30, y - 20)), 3, 1), R=2.6, luz=.2); c.p(D, T(curva((14, y - 8), (19, y - 14), (17, y - 19)), 2, .8), R=2, luz=.2)
-    c.p(ROJO, E(18, y - 1.6, 2.4), tono=3, brilla=True); c.p(D, T(curva((20, y + 5), (26, y + 5), (26, y + 1 + b)), 1.6, .8), R=2)
 def gema(c, x, y, w, h, R, inc=0, brilla=False):
     """Cristal facetado de cuatro caras."""
     q = lambda a, b: V(x, y) + rot((a * w, b * h), inc); t, b, l, r, m = q(0, -1), q(0, 1), q(-1, -.1), q(1, -.25), q(.15, 0)

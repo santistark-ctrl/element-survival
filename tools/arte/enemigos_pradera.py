@@ -281,3 +281,352 @@ def orbe_rojo(c, s, t, m):  # erizo de brasa: rueda sobre sus púas y las dispar
     if m == 'ataque' and i in (1, 2):
         for j in range(8): a = TAU * j / 8 + .2 * i; d = s * (1.5 + .28 * i); c.p(LAVA, E(X + cos(a) * d, -z + sin(a) * d, 1.5), tono=3, linea=False, brilla=True)
     if m == 'golpe': gotas(c, LAVA, 6, s * 1.8, .45 + .35 * t, -s * .4, .3, 4)
+
+
+@enemigo(108, 84, filas=dict(FILAS, mover=(8, 11), muerte=(8, 14)))
+def serpiente(c, s, t, m):  # cobra: el cuerpo ondula por el piso, la capucha se abre y ataca como un resorte
+    R = R5('0e2418 246228 50a836 a4dc58 ecffb4'); V_ = R5('5a4a1c b89c38 f0dc74 fff6b4 ffffe8'); N = R5('0a1a1a 15403a 226652 3f9a70 84d8a0'); C_ = R5('3a0a2c 8a1c50 e0406c ff9090 ffdcc8'); O_ = R5('1a0a1c 6a1238 b02848 e0586a ff9a90'); P0 = 16
+    i = cuadro(t, m, dict(FILAS, muerte=(8, 14))); hd = 1; ab = .12; ha = .06; ojos = 'normal'; amp = 3.6; lengua = 0
+    piso = lambda f, a: [V(-33 + 2.5 * j, P0 - 5 + a * sin(TAU * (f + j / 8)) * (1.05 - .035 * j)) for j in range(16)]
+    if m == 'muerte' and i >= 2:  # panza arriba
+        k = (i - 2) / 5; q = [V(-32 + 3 * j, P0 - 4 + (3.4 - 2.2 * k) * sin(TAU * (j / 7 + .2))) for j in range(18)]
+        c.p(V_, T(q, 1.2, 5.4 - .8 * k), R=5, luz=-.05); c.p(R, T([p + V(0, 3.4) for p in q], .6, 2.4), R=4, linea=False, dentro=V_, luz=-.1)
+        for j in range(2, 18, 2): c.l(V_, [q[j] + V(-.6, -3), q[j] + V(.6, 1.4)], 1.2, 1, dentro=V_)
+        h = q[-1] + V(5, (-3, 1, 2, 2, 2, 2)[i - 2]); g = lambda u, v: h + rot((u, -v), -.1); c.p(R, B(g(-9, -4.4), g(-3, -7), g(2, -6), g(3, 3), g(-3, 7), g(-9, 5)), R=5, luz=-.1); c.p(V_, B(g(-7, -3), g(-2, -5), g(0, 2), g(-4, 4.6), g(-7, 3)), R=4, linea=False, dentro=R)
+        c.p(R, B(g(-4, 0), g(-3, -4.4), g(3, -5), g(10, -2), g(10, 1.6), g(3, 3), g(-3, 3)), R=5); cerrado(c, g(3, -1), 1, 3.2, True); c.p(O_, T([g(10, 1), g(13, 0), g(15, -1.6)], .9, .7), tono=3)
+        if i < 5: [polvo(c, l * 14, P0 + 1, k * 1.4, l) for l in (-1, 1)]
+        return
+    if m == 'mover': b = onda(t); cu = [(6, 11), (13, 5), (13 - b, -4), (12 + 1.6 * b, -13 + 1.2 * onda(t, .2))]; hd = 1 + .08 * onda(t, .1); ha = .05 + .07 * onda(t, -.1); lengua = max(0, sin(TAU * t * 1 - .6)) > .35
+    elif m == 'ataque': cu = [[(6, 11), (8, 3), (1, -5), (4, -15)], [(6, 11), (14, 6), (21, 0), (29, -6)], [(6, 11), (15, 8), (23, 4), (32, 0)], [(6, 11), (13, 4), (13, -4), (15, -11)]][i]; hd = (1.34, .74, .7, 1)[i]; ab = (.5, 1.25, .2, .2)[i]; ha = (-.12, .1, .2, .06)[i]; ojos = ('furia', 'furia', 'furia', 'normal')[i]; amp = (4.4, 2, 1.6, 3)[i]
+    elif m == 'golpe': cu = [[(5, 11), (9, 3), (2, -4), (-1, -12)], [(6, 11), (12, 4), (10, -5), (8, -13)]][i]; ojos = 'cerrados'; ab = (.8, .4)[i]; ha = (-.5, -.15)[i]; hd = (.7, .9)[i]
+    else: cu = [[(5, 11), (8, 2), (5, -8), (5, -18)], [(6, 11), (13, 3), (19, -4), (26, -3)]][i]; ojos = 'cruz'; ab = .9; ha = (-.4, .7)[i]; hd = (.8, .6)[i]
+    q = piso(t if m == 'mover' else .1, amp); q = q[:-1] + suave([q[-1]] + cu, 4); n = len(q); r_ = lambda j: 1.1 + 4.3 * min(1, j / 13) ** .8 - .9 * max(0, (j - 17) / (n - 17))
+    c.p(V_, [E(*(q[0] + V(-1.6 * j, -.8 * j + onda(t * 2) * .6 * j)), 1.7 - .25 * j, 1.4 - .2 * j) for j in range(3)], R=2, luz=-.1)  # cascabel
+    c.p(R, [C(q[j], q[j + 1], r_(j), r_(j + 1)) for j in range(n - 1)], R=4.6, luz=-.02)
+    for j in range(2, n - 6): d = q[j + 1] - q[j - 1]; d = V(d[1], -d[0]) / max(1e-6, np.hypot(*d)); d = d if d[1] < 0 or j > 17 else -d; c.p(V_, E(*(q[j] - d * r_(j) * .72), 1.9, 1.2), linea=False, dentro=R, luz=-.15)
+    for j in range(2, 17, 3): c.p(N, B(q[j] + V(-3.2, -1.2), q[j] + V(0, -r_(j) - .4), q[j] + V(3.2, -1.2), q[j] + V(0, 1.2)), linea=False, dentro=R, tono=2); c.d(q[j][0], q[j][1] - 2, N[4], 1, 1)
+    H = q[-1]; d = q[-7] - H; d = d / max(1e-6, np.hypot(*d)); n_ = V(-d[1], d[0]); n_ = n_ if n_[0] > 0 else -n_; k_ = lambda a, b: H + d * a + n_ * b * hd  # capucha: a lo largo del cuello y hacia adelante
+    c.p(R, B(k_(-3, -1), k_(0, -7.6), k_(6, -10.4), k_(12, -8), k_(18, -2.4), k_(18, 2.4), k_(12, 6.8), k_(6, 8.4), k_(0, 5.6)), R=6, luz=-.04, tex=.05)
+    c.p(V_, B(k_(1, 1), k_(5, 6.8), k_(11, 5.6), k_(17, 2), k_(17, -.6), k_(11, -1.4), k_(5, -1.6)), R=5, linea=False, dentro=R, luz=.02)
+    for a in (5, 8.4, 11.8, 15): c.l(V_, [k_(a, -1.2), k_(a + .7, 6.6 - .24 * a)], 1.1, 1, dentro=V_)
+    c.p(N, E(*k_(6.4, -5.8), 2.8, 3), tono=1, linea=False, dentro=R); c.p(C_, E(*k_(6.4, -5.8), 1.7, 1.9), R=2, linea=False, dentro=N, brilla=True, luz=.1)
+    g = lambda u, v: H + rot((u, v), ha); j_ = lambda u, v: g(1, 1) + rot((u, v), ha + .62 * ab)
+    if lengua or (m == 'ataque' and i == 0): c.p(C_, [*T([g(9, 1.4), g(14, 2), g(17, .6)], .8, .6), *T([g(14, 2), g(17, 3.4)], .7, .6)], tono=2, linea=False)
+    c.p(R, B(j_(-4, -.4), j_(3, -.6), j_(10, -.4), j_(10.4, 1.2), j_(4, 3), j_(-3, 3)), R=3, luz=-.1); c.p(O_, B(j_(-1, -1), j_(5, -1.4), j_(10, -.8), j_(4, 1.2)), tono=2, linea=False, dentro=R)
+    if ab > .4: c.p(O_, B(g(0, 1), g(10.6, .8), j_(9, 0), j_(1, .4)), tono=0, linea=False); c.p(DIENTE, P(j_(8, -.4), j_(9.8, -.4), j_(9, -3.4)), tono=3, linea=False)
+    c.p(R, B(g(-7, -.4), g(-5.4, -5), g(0, -6.8), g(5.6, -5.8), g(10, -3.4), g(13.2, -1), g(12.6, 1.4), g(7, 1.8), g(0, 2.8), g(-5.6, 2.4)), R=5, luz=.06, tex=.04)
+    c.p(N, B(g(-5, -3.4), g(-1.6, -6.4), g(1.4, -6.2), g(-2.4, -3)), linea=False, dentro=R, tono=2); c.d(*g(11, -1.6), INK[0], 1, 1); c.l(R, [g(-3, 1.4), g(4, 1), g(11.6, .6)], 1.1, 0, dentro=R)
+    for u, h_ in ((10.6, 5.4), (7.4, 3.8)): c.p(DIENTE, P(g(u - 1, 1), g(u + 1, 1), g(u - .3, 1 + h_ * min(1, .55 + ab))), tono=3, linea=False)
+    ojo_malo(c, g(4.6, -2.2), 1, 3.3, AMBAR, ojos, ha - .1)
+
+
+@enemigo(100, 92, filas=dict(FILAS, mover=(8, 9), muerte=(8, 13)))
+def espectro(c, s, t, m):  # capa rota sin cuerpo: capucha vacía con ojos que arden, garras largas y grilletes cortados
+    R = R5('1e1650 5442a8 9a8ce4 d6d0ff ffffff'); D = R5('140e38 34287a 5e4eb4 8e80dc c8c0ff'); G = R5('2a2a40 5a6080 98a2c4 ccd6ec ffffff')
+    i = cuadro(t, m, dict(FILAS, muerte=(8, 13))); inc = X = y = 0; ojos = 'normal'; ab = .3; w = h = 1; fl = t if m == 'mover' else 0
+    m0, m1 = V(23, -9), V(20, 3); lev = 0
+    if m == 'mover': y = 1.8 * onda(t); inc = .05 + .05 * onda(t, .2); m0, m1 = V(23, -9 + 2.6 * onda(t, .1)), V(20, 3 + 2.6 * onda(t, -.25)); ab = .3 + .2 * onda(t, .3)
+    elif m == 'ataque': X, y, inc, m0, m1, ab = ((-4, -2, -.16, V(10, -30), V(-2, -26), .5), (5, 0, .24, V(33, -14), V(29, -2), 1.3), (8, 2, .3, V(32, 10), V(26, 16), 1.2), (3, 1, .1, V(25, -4), V(21, 8), .5))[i]; ojos = ('furia', 'furia', 'furia', 'normal')[i]
+    elif m == 'golpe': X, y, inc, m0, m1, ab, w, h = ((-5, 0, -.3, V(16, -20), V(12, -6), .9, .9, 1.04), (-2, 0, -.1, V(20, -12), V(17, 0), .5, 1.04, .97))[i]; ojos = 'cerrados'
+    q = lambda u, v: V(X, y) + rot((u * w, v * h), inc)
+    if m == 'muerte':
+        k = i / 7; ojos = 'grande' if i == 0 else 'cruz'; y = -5 * k; h = 1 + .1 * k; inc = -.1 - .1 * k; ab = 1; m0, m1 = V(20, -20 - 6 * k), V(14, -10 - 8 * k)
+        for j in range(12):  # jirones que suben y se apagan
+            if i < 2: break
+            u = (i - 2) / 5; a = az(j) * TAU; p = V(cos(a) * (13 + 9 * u) * (.4 + az(j, 3)), 10 - 34 * az(j, 1) - 20 * u * (.5 + az(j, 2))); r = 4.4 * (1 - u) * (.6 + .6 * az(j, 4))
+            r > .8 and c.p(R if j % 3 else D, T(curva(p + V(-r * .6, r * 1.6), p + V(r * 1.2, 0), p + V(-r * .4, -r * 2.2)), r * .7, .4), R=2.4, luz=.05)
+        if i >= 5:
+            for j in range(5): p = V(-12 + 7 * j, -14 - 16 * az(j, 6) - 5 * (i - 5)); c.p(VIOL, E(*p, 1.3), tono=3, linea=False, brilla=True)
+            return
+    puntas = [(8, 25), (-1, 22), (-10, 23), (-19, 17), (-27, 8)]; valles = [(3, 13), (-5, 12), (-12, 10), (-18, 3)]; corte = 1 if m != 'muerte' else (1, .9, .62, .34, .12)[i]
+    def brazo(hom, mano, atras):
+        a, b = q(*hom), V(X, y) + V(*mano); cd = (a + b) / 2 + V(-2, 5); Q = D if atras else R
+        c.p(Q, B(a + V(-3, -3), lerp(a, b, .5) + V(0, -3.6), b + V(-2.6, -4.2), b + V(-1, 3.4), cd + V(1, 5.6), cd + V(-2, 7.4), a + V(-3, 4)), R=4, luz=-.05)
+        e = math.atan2(b[1] - a[1], b[0] - a[0]); c.p(INK, E(*(b + V(-1.4, -.2)), 2.2, 3, e), tono=0, linea=False, dentro=Q)
+        for j in (-1, 0, 1): d = e + j * .42; p1 = b + V(cos(d), sin(d)) * 5; c.p(HUESO, T([b, p1, p1 + V(cos(d + .5), sin(d + .5)) * 4.6], 1.35, .5), R=1.4, luz=.12, brilla=ojos == 'furia')
+        p = b + V(-3.6, 2.6); [c.p(G, [E(*(p + V(-.4 * j - onda(fl, .1 * j) * .5 * j, 2.6 * j)), 1.7, 1.9), ('-', E(*(p + V(-.4 * j - onda(fl, .1 * j) * .5 * j, 2.6 * j)), .6, .8))], R=2, luz=.1) for j in range(3)]
+    if corte > .5: brazo((12, -3), m0, True)
+    # capa con jirones que quedan atrás
+    pun = [(x * (.55 + .45 * corte) - 1.8 * onda(fl, -.14 * j) - (2 if m == 'ataque' and i in (1, 2) else 0) * j, v * corte + 2 * onda(fl, -.14 * j + .2)) for j, (x, v) in enumerate(puntas)]; val = [(x * (.6 + .4 * corte) - onda(fl, -.14 * j) * .8, v * corte) for j, (x, v) in enumerate(valles)]
+    borde = []
+    for j in range(5): borde += [pun[j]] + ([val[j]] if j < 4 else [])
+    f = [B(*[q(*p) for p in [(1, -26), (9, -24), (15, -17), (16, -8), (13, 0), (13, 9 * corte)] + borde + [(-18, -3), (-12, -13), (-7, -22)]], n=5)]
+    if m == 'muerte' and i: f += [('-', E(*q(x, v), r * (.5 + .34 * i))) for x, v, r in ((-6, 0, 3), (5, 8, 3.4), (-13, 4, 2.6), (8, -1, 2))]
+    c.p(R, f, R=12, luz=-.04)
+    if corte > .3:
+        for a, b, e in (((-4, -18), (-9, -4), val[2]), ((6, -4), (3, 4), val[0]), ((-1, -8), (-3, 2), val[1])): c.l(R, curva(q(*a), q(*b), q(*e)), 1.6, 1, dentro=R)
+        c.l(R, curva(q(-8, -20), q(-15, -8), q(-20, 2)), 1.4, 3, dentro=R)
+    c.p(R, B(q(-6.4, -17), q(-3, -23), q(3, -25), q(-1, -20), q(-4, -14)), tono=4, linea=False, dentro=R)
+    # hueco de la capucha
+    c.p(D, B(q(-1.6, -13), q(1, -20), q(8, -22), q(14, -17), q(15, -9), q(11, -3), q(4, -3), q(0, -7)), R=4, luz=-.2, linea=False, dentro=R); c.p(INK, B(q(.2, -12.4), q(2.6, -18.6), q(8, -20.2), q(13, -16), q(13.8, -9), q(10.4, -4), q(5, -4.2), q(1.6, -7.4)), tono=0, linea=False, dentro=[R, D])
+    for l, u in ((-1, 4.6), (1, 11)):
+        if ojos in ('cerrados', 'cruz'): cerrado(c, q(u, -13), l, 3.1, ojos == 'cruz', inc, VIOL, 2)
+        elif ojos == 'grande': c.p(VIOL, E(*q(u, -13), 2.4, 3), tono=3, linea=False, brilla=True)
+        else: ojo_malo(c, q(u, -13), l, 3.3, VIOL, ojos, inc, False)
+    r = 1 + 2.6 * ab; b = q(7.8, -7.4 + ab); c.p(VIOL, B(b + V(-3.6, -.6 * r), b + V(0, -.4 * r), b + V(3.8, -.7 * r), b + V(3, .8 * r), b + V(0, 1.1 * r), b + V(-2.8, .8 * r)), tono=1 if ab < .8 else 2, linea=False, dentro=INK, brilla=True)
+    if corte > .5: brazo((5, 0), m1, False)
+    if m == 'ataque' and i in (1, 2):  # zarpazo
+        for j in range(3): c.l(VIOL, curva((X + 14 + 6 * j, -26 + 2 * j + 6 * (i - 1)), (X + 30 + 6 * j, -12 + 8 * (i - 1)), (X + 20 + 6 * j, 10 + 8 * (i - 1) - 2 * j)), 1.5, 3 if j == 1 else 2, brilla=True)
+    if m == 'golpe':
+        for j in range(5): a = -2.8 + .55 * j; p = V(X, -8) + V(cos(a), sin(a)) * (20 + 8 * t); c.p(R, T([p, p + V(cos(a), sin(a)) * 3.4], 1.5, .5), R=1.6)
+
+
+@enemigo(104, 84, filas=dict(FILAS, mover=(8, 9), muerte=(8, 14)))
+def orbe_violeta(c, s, t, m):  # planeta vigía: cráteres que giran, cinturón de asteroides y un ojo que dispara
+    R = R5('180a38 45208a 7f3ccc c07cf0 f6d8ff'); B_ = R5('180a38 341870 5e2ca8 9c5ae0 dcaaff'); G = R5('4a1838 a0406a e87a9a ffb8b8 fff0e0'); K = R5('1e1430 4a3a6a 8070a4 b8a8d4 f0e8ff')
+    i = cuadro(t, m, dict(FILAS, muerte=(8, 14))); X = y = inc = 0; w = h = 1; par = .34; iris = 1; ojos = 'normal'; gir = 0; an = 1; car = 0
+    if m == 'mover': gir = t; y = 1.6 * onda(t); inc = -.3 + .05 * onda(t, .2); par = .34 + (.5 if abs(t - .75) < .07 else 0)
+    elif m == 'ataque': X, y, inc, par, iris, an, car = ((-2, 1, -.2, .62, .7, .84, .5), (3, -1, -.42, -.05, 1.3, 1.16, 1), (-4, 0, -.5, .05, 1.2, 1.2, .5), (-1, 0, -.36, .3, 1, 1.05, 0))[i]; gir = .06 * i; w, h = ((.94, .96), (1.05, 1.04), (.98, 1.02), (1, 1))[i]
+    elif m == 'golpe': X, inc, w, h, an = ((-4, .05, .88, 1.06, 1.1), (-1, -.16, 1.05, .96, 1.04))[i]; ojos = 'cerrados'
+    def cinta(del_, sep=1., al=1.):  # la mitad de atrás va antes que el planeta y la de adelante después
+        pt = lambda a, f=1.: V(X, y) + rot((s * 1.68 * an * f * cos(a), s * .58 * an * f * sin(a)), inc)
+        rg = np.linspace(0 if del_ else pi, pi if del_ else TAU, 22)
+        if sep == 1: c.l(G, [pt(a) for a in rg], 1.5, 2 if del_ else 1, brilla=del_); c.l(G, [pt(a, .86) for a in rg], 1, 1, brilla=del_)
+        for j in range(16):
+            a = TAU * (j + gir) / 16 * 1.; ab_ = a % TAU
+            if (sin(ab_) >= 0) != del_: continue
+            r = (1.4 + (1.4 if j % 3 else .2) * az(j, 3)) * al; r > .7 and piedra(c, *pt(a, sep * (.93 + .14 * az(j, 5))), r * 1.2, r, K if j % 4 else G, j, j, luz=.06 if del_ else -.25, n=6, grieta=False)
+    if m == 'muerte':
+        ojos = 'grande'; k = i / 7
+        if i >= 2:  # se parte en gajos con el centro encendido
+            u = (i - 2) / 5; f = 1 - (1 - u) ** 2; r = s * (.9 - .8 * u)
+            if u < .9: c.p(VIOL, destello(0, 0, r * 1.25, r * .55, 8, u * 2), tono=2, linea=False, brilla=True); c.p(VIOL, E(0, 0, r * .6), tono=4, linea=False, brilla=True)
+            for j in range(6):
+                a = TAU * j / 6 + .3; d = s * (.42 + 1.25 * f) * (.85 + .3 * az(j)); p = V(cos(a) * d * 1.15, sin(a) * d * .85 + 12 * u * u); z = s * (.62 - .34 * u) * (.8 + .3 * az(j, 2)); g = lambda e, q_: p + rot((e * z, q_ * z), a + 2.2 * u * (az(j, 4) - .5) * 2)
+                z > 2.5 and (c.p(R, P(g(-.7, 0), g(-.1, -.8), g(.7, -.6), g(.95, .1), g(.6, .7), g(-.1, .7)), R=z * .5, tex=.18), c.l(VIOL, [g(-.5, -.35), g(-.7, 0), g(-.3, .5)], 1.3, 3, brilla=True))
+            for j in range(12): a = TAU * j / 12; d = s * (1.6 + 1.0 * f); p = V(cos(a) * d, sin(a) * d * .5 + 16 * u * u * az(j)); r = (1.5 + 1.3 * az(j, 3)) * (1 - .6 * u); piedra(c, *p, r * 1.2, r, K, j, j + 3 * u, n=6, grieta=False)
+            return
+        w, h, inc = ((.94, 1.08, -.2), (1.14, 1.12, -.1))[i]; ojos = ('grande', 'cruz')[i]; an = (1.05, 1.2)[i]
+    cinta(False); q = lambda u, v: V(X, y) + rot((u * w * s, v * h * s), inc * .4)
+    c.p(R, E(*q(0, 0), s * w, s * h), R=s * .95, luz=-.02)
+    for v, a in ((-.62, .5), (-.16, .1), (.42, .3), (.74, .8)): c.p(B_, B(*[q(sgn * (1.02 * math.sqrt(max(0, 1 - (v + dv) ** 2))) * (1 - abs(k_) * .0) * f_, v + dv + .05 * sin(5 * f_ + a * 9)) for dv, rng in ((-.08, (-1, -.5, 0, .5, 1)), (.09, (1, .5, 0, -.5, -1))) for f_ in rng for sgn, k_ in ((1, 0),)]), R=s, linea=False, dentro=R, luz=-.02)
+    for v, r, n_, f in ((-.52, .15, 5, 0), (.36, .2, 5, .5), (.02, .12, 5, .25)):  # cráteres que dan la vuelta
+        for j in range(n_):
+            a = TAU * (j + gir + f) / n_; z = cos(a)
+            if z > .12: p = q(.93 * sin(a) * math.sqrt(1 - v * v), v); c.p(R, E(*p, r * s * z ** .7, r * s * .9), tono=1, linea=False, dentro=[R, B_]); c.p(R, E(*(p + V(-.6, .9)), r * s * z ** .7 * .66, r * s * .56), tono=0, linea=False, dentro=[R, B_]); c.l(R, [p + V(r * s * z ** .7 * cos(e), r * s * .9 * sin(e)) for e in (.2, .9, 1.6, 2.3)], 1, 3, dentro=[R, B_])
+    c.p(R, B(q(-.72, -.4), q(-.5, -.72), q(-.2, -.88), q(-.34, -.62), q(-.56, -.34)), tono=4, linea=False, dentro=[R, B_])
+    # ojo
+    e, r = q(.24, -.12), s * .56
+    if ojos == 'cerrados': c.p(B_, E(*e, r * 1.02, r * .92), R=r, luz=.02); cerrado(c, e + V(.6, 0), -1, r * 1.05)
+    elif ojos == 'cruz': c.p(BLANCO, E(*e, r, r), R=r, luz=.1); cerrado(c, e, 1, r * 1.1, True)
+    else:
+        c.p(BLANCO, E(*e, r * 1.02, r), R=r, luz=.12); g_ = V(1.4 + (onda(t) if m == 'mover' else 0), .3)
+        for a in (2.5, 3.5): c.l(ROJO, [e + pol(r * .98, a), e + pol(r * .8, a + .12)], 1, 2, dentro=BLANCO)
+        c.p(VIOL, E(*(e + g_), r * .66 * iris, r * .66 * iris), R=r * .6, linea=False, dentro=BLANCO, brilla=True, luz=.05); c.l(VIOL, [e + g_ + pol(r * .62 * iris, a) for a in np.linspace(0, TAU, 16)], 1, 1, dentro=VIOL)
+        c.p(INK, E(*(e + g_), r * (.2 if car < 1 else .34), r * .52 * iris), tono=0, linea=False, dentro=[VIOL, BLANCO]); c.d(*(e + g_ + V(-3, -3.6)), (255, 255, 255), 2, 2)
+        if ojos == 'grande': c.p(INK, E(*(e + g_), 1.4), tono=0, linea=False)
+        if car == 1: c.p(VIOL, destello(*(e + g_), r * .9, r * .3, 4, .4), tono=4, linea=False, brilla=True)
+        if ojos != 'grande':
+            y0 = e[1] - r * (1.25 - .9 * par); pa = lambda u, v: V(e[0] + u * r, y0 + v * r)
+            c.p(B_, B(pa(-1.2, .16), pa(-.9, -.44), pa(0, -.7), pa(.86, -.5), pa(1.2, .06), pa(.86, .5), pa(.1, .28), pa(-.7, .06)), R=4, luz=-.02, dentro=[R, B_, BLANCO, VIOL, INK, ROJO]); c.l(INK, [pa(-1.16, .14), pa(-.7, .08), pa(.1, .3), pa(.86, .52), pa(1.16, .3)], 1.5)
+            for u in (.5, .94): c.l(INK, [pa(u, .4), pa(u + .4, .1)], 1.2)
+    if m == 'muerte': [c.l(VIOL, [q(*p) for p in L], 1.8, 3, brilla=True, dentro=[R, B_]) for L in ([(-.9, -.3), (-.4, -.1), (-.5, .4), (-.1, .9)], [(-.4, -.1), (-.1, -.6), (.1, -1)], [(.96, .3), (.6, .6), (.3, .5)])]
+    cinta(True)
+    if car == .5 and i == 0:
+        for j in range(7): a = TAU * j / 7 + .3; c.p(VIOL, E(*(e + pol(r * (1.9 - .3 * az(j)), a)), 1.3), tono=3, linea=False, brilla=True)
+    if m == 'golpe': gotas(c, K, 5, s * 1.9, .45 + .3 * t, y - 4, .4, 6)
+
+
+@enemigo(140, 128, filas=dict(FILAS, mover=(8, 7), muerte=(9, 13)))
+def golem(c, s, t, m):  # gigante de piedra con runas, musgo y un arbolito en el hombro
+    R = R5('1a2029 46525f 7f909e b9c6cb eef4ef'); D = R5('12171f 343f4b 5f6e7c 8f9da8 c4d0d2'); M = R5('16300e 3c7a22 6cb432 a8dc58 e4ffa0'); N = AMBAR; H = R5('2c1a10 5a3a22 8a5c36 bc8a54 e8c08a'); P0 = 33
+    i = cuadro(t, m, dict(FILAS, mover=(8, 7), muerte=(9, 13))); X = y = inc = 0; luz = 2; f0, f1 = V(-33, 17), V(34, 17); pie = [0, 0]; ojos = 1; an = 0; cab = V(0, 0)
+    if m == 'mover':
+        k = onda(t); X = 1.6 * k; y = -2.4 * abs(onda(t)) + 1; inc = .045 * k; pie = [max(0, k) * 5, max(0, -k) * 5]; f0 = V(-33 + 4 * k, 17 - 3 * abs(k)); f1 = V(34 + 4 * k, 17 - 3 * abs(k)); an = onda(t, -.15); cab = V(.8 * onda(t, -.1), 0); luz = 2 + (onda(t) > .5)
+    elif m == 'ataque': X, y, inc, f0, f1, cab, luz = ((-4, -3, -.14, V(-22, -40), V(16, -45), V(-2, -1), 3), (4, 0, .12, V(12, -26), V(38, -20), V(3, 1), 3), (8, 6, .24, V(20, 25), V(44, 24), V(4, 3), 4), (3, 2, .08, V(-20, 20), V(38, 21), V(2, 1), 2))[i]
+    elif m == 'golpe': X, y, inc, f0, f1, cab, luz = ((-5, 1, -.12, V(-38, 8), V(26, 6), V(-4, -2), 1), (-2, 0, -.04, V(-35, 14), V(32, 13), V(-1, 0), 2))[i]; ojos = i
+    caida = 0
+    if m == 'muerte': k = i / 8; caida = max(0, (i - 1) / 5); X, inc = ((-3, -.08), (2, .05), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0))[i]; luz = 3 if i == 1 else 1; ojos = 0
+    q = lambda u, v: V(X, y) + rot((u, v), inc)
+    def en(p, fin, a=0., j=0):  # al morir cada bloque cae y rueda hasta su lugar en la pila
+        if not caida: return p, a
+        u = max(0, min(1, caida * 1.5 - .09 * j)); g = u * u; f = V(*fin); r = V(lerp(p[0], f[0], u), lerp(p[1], f[1], g)); reb = 5 * sin(pi * max(0, min(1, (caida * 1.5 - .09 * j - 1) * 2.4))); return r - V(0, reb), a + (1.5 if f[0] > 0 else -1.5) * u
+    def bloque(p, rx, ry, Q, k, fin, a=0., j=0, **o): r, a = en(p, fin, a, j); piedra(c, r[0], r[1], rx, ry, Q, k, a, **o); return r, a
+    def brazo(l, f, Q):
+        hb = q(l * 25 + 1, -11); f = V(X * .4, y * .5) + f; cd = lerp(hb, f, .5) + V(l * 4, -1.5)
+        bloque(cd, 8.6, 8, Q, 4 + l, (l * 30, P0 - 5), .2 * l, 3); r, a = bloque(f, 11, 10.4, Q, 7 + l, (l * 42, P0 - 7), 0, 5)
+        for u in (-4.4, 0, 4.4): c.l(Q, [r + rot((u, 2), a), r + rot((u * 1.1, 8.6), a)], 1.3, 0, dentro=Q)
+        r, a = bloque(hb, 11.6, 10.6, Q, 2 + l, (l * 17, P0 - 9), .1 * l, 1); return r, a
+    r, a = brazo(-1, f0, D)
+    if not caida: c.p(M, B(r + V(-11, -3), r + V(-6, -10.6), r + V(3, -11), r + V(10, -6), r + V(6, -4), r + V(4, -1), r + V(0, -5), r + V(-5, -2), r + V(-8, 1)), R=4, tex=.25)
+    # arbolito
+    if caida < .5:
+        b = r + V(-3, -9); g = lambda u, v: b + rot((u, v), -.12 + .16 * an + inc); c.p(H, T([g(0, 2), g(.6, -5), g(-.4, -10)], 1.7, 1.1), R=1.6); c.p(M, [E(*g(-3.6, -11), 4.6, 4), E(*g(3.4, -11.6), 4.4, 3.8), E(*g(0, -15.4), 4.8, 4.2)], R=4, tex=.3, luz=.06); c.d(*g(3, -12), (255, 150, 170), 2, 2); c.d(*g(-3, -15), (255, 150, 170), 2, 2)
+    for l, z in ((-1, pie[0]), (1, pie[1])):
+        p = V(l * 12 + 2 + X * .3, P0 - 5 - z); bloque(lerp(q(l * 10, 13), p, .45), 8, 7.6, D if l < 0 else R, 11 + l, (l * 9, P0 - 4), 0, 0); bloque(p + V(1.4, 0), 11.4, 5.8, D if l < 0 else R, 14 + l, (l * 25, P0 - 4), 0, 2, grieta=False)
+    # torso
+    if caida < .24:
+        c.p(R, P(q(-24, -9), q(-17, -20), q(-2, -23), q(16, -21), q(25, -9), q(22, 5), q(12, 16), q(-10, 17), q(-21, 6)), R=12, tex=.2); c.p(R, P(q(-20, -11), q(-15, -18.6), q(-2, -21.6), q(13, -20), q(4, -13), q(-10, -11)), tono=3, linea=False, dentro=R); c.p(R, P(q(-19, 5), q(-9, 7), q(4, 13.6), q(12, 15), q(-9.6, 16), q(-19, 8)), tono=1, linea=False, dentro=R)
+        for L in ([(-22, -4), (-15, 0), (-17, 8)], [(20, -12), (15, -5), (19, 2)], [(-6, 17), (-3, 11), (-8, 7)]): c.l(R, [q(*p) for p in L], 1.6, 0, dentro=R)
+        # núcleo y runas
+        o = q(3, -2); c.p(INK, P(*[pol(9.4, j * pi / 3 + inc, o) for j in range(6)]), tono=0); c.p(N, P(*[pol(7 + .5 * (luz > 2), j * pi / 3 + inc, o) for j in range(6)]), R=5, luz=-.45 + .32 * luz, brilla=luz > 1); luz > 1 and c.p(N, P(*[pol(3.4, j * pi / 3 + inc, o) for j in range(6)]), tono=4, linea=False, brilla=True)
+        for L in ([(-6.4, -3), (-12, -5), (-13, -11)], [(-5, 4), (-10, 9)], [(11, 2), (15, 6), (13, 11)], [(9, -8), (12, -13)]): c.l(N, [q(*p) for p in L], 1.6, max(0, luz - (luz < 3)), brilla=luz > 1, dentro=R)
+        if caida or m == 'muerte': [c.l(INK, [q(*p) for p in L], 2) for L in ([(2, -23), (-3, -14), (4, -8)], [(5, 6), (0, 11), (4, 17)])]
+    else:
+        for l, fin in ((-1, (-13, P0 - 13)), (1, (12, P0 - 14))): bloque(q(l * 11, -2), 14, 15, R, 20 + l, fin, 0, 1)
+        r, a = en(q(3, -2), (1, P0 - 7), 0, 0); c.p(INK, P(*[pol(8, j * pi / 3 + a, r) for j in range(6)]), tono=0); c.p(N, P(*[pol(6, j * pi / 3 + a, r) for j in range(6)]), R=4, luz=-.6 - .3 * caida)
+    # cabeza hundida entre los hombros
+    H_ = q(9, -23) + cab; r, a = en(H_, (4, P0 - 24), inc, 2); a = inc + (a - inc) * .28; g = lambda u, v: r + rot((u, v), a)
+    c.p(R, P(g(-12, -2), g(-9, -9), g(-1, -12), g(9, -10), g(13.4, -3), g(12.4, 5), g(6, 9), g(-6, 8.4), g(-11, 5)), R=7, tex=.16); c.p(R, P(g(-9, -4), g(-7, -8.4), g(-1, -11), g(8, -9.4), g(3, -5)), tono=3, linea=False, dentro=R)
+    c.p(INK, B(g(-5, -3), g(3, -3.4), g(13, -3.6), g(13, 1.6), g(4, 2.2), g(-4, 1.6)), tono=0, linea=False, dentro=R)
+    for u, l in ((0, -1), (8.6, 1)):
+        if ojos: c.p(N, P(g(u - 2.8, -1.8 - (l < 0)), g(u + 2.6, -1.8 - (l > 0)), g(u + 2.2, 1.2), g(u - 2.2, 1.2)), tono=3, linea=False, brilla=True); c.d(*g(u, -.8), N[4], 1, 1, True)
+        else: c.d(*g(u - 1, 0), R[1], 3, 1)
+    c.p(R, P(g(-6, -4.6), g(2, -5.6), g(5, -2.4), g(2, -1.6), g(-6, -2)), tono=2, linea=False, dentro=[R, INK, N]); c.p(R, P(g(4.4, -2.4), g(8, -5.4), g(14, -5), g(13, -2.6), g(7, -1.4)), tono=2, linea=False, dentro=[R, INK, N])  # cejas
+    c.l(R, [g(-2, 5), g(2, 4.2), g(5, 5.4), g(9, 4.4), g(12, 5)], 1.6, 0, dentro=R)
+    if not caida: c.p(M, B(g(-10, -6), g(-6, -11), g(1, -13), g(5, -11), g(2, -9), g(1, -6), g(-3, -8.6), g(-6, -4)), R=3, tex=.25)
+    r, a = brazo(1, f1, R)
+    if not caida: c.p(M, B(r + V(-6, -8), r + V(1, -11), r + V(8, -8), r + V(5, -6), r + V(2, -3), r + V(-1, -7)), R=3, tex=.25)
+    if m == 'ataque' and i == 2:  # impacto contra el piso
+        for x in (22, 44): [polvo(c, x, P0, .35, l, n=3, r=5) for l in (-1, 1)]
+        for j in range(6): a = -2.7 + .44 * j; p = V(33, P0 - 3) + V(cos(a), sin(a)) * (15 + 6 * az(j)); piedra(c, *p, 2.6 - .2 * j, 2.2, R, j, j, n=6, grieta=False)
+    if m == 'golpe':
+        for j in range(6): a = -2.9 + .42 * j; p = V(X, -12) + V(cos(a) * 1.2, sin(a)) * (26 + 9 * t + 5 * az(j)); piedra(c, *p, 2.8 - .8 * t, 2.4 - .6 * t, R, j, j, n=6, grieta=False)
+    if m == 'muerte' and i >= 3: [polvo(c, l * (20 + 8 * j), P0 + 1, min(1, (i - 3) / 5 + .1 * j), l, n=3, r=6) for l in (-1, 1) for j in (0, 1)]
+
+
+@enemigo(92, 88, filas=dict(FILAS, mover=(8, 12), muerte=(8, 14)))
+def calavera(c, s, t, m):  # cráneo en llamas fantasma: el fuego queda atrás, castañetea y embiste a mordiscones
+    H = R5('2c2034 837086 d2c4ae fbf0d6 ffffff'); F = R5('06463e 109468 3ee09a a0ffc4 f2fff0'); P0 = 17
+    i = cuadro(t, m, dict(FILAS, muerte=(8, 14))); X = y = inc = 0; ab = .25; fu = 1; ojos = 1; fl = 0
+    if m == 'mover': fl = t; y = 1.8 * onda(t); inc = .05 + .06 * onda(t, .15); ab = .12 + .34 * abs(onda(t))
+    elif m == 'ataque': X, y, inc, ab, fu = ((-5, 1, -.34, .9, .8), (4, -2, .1, 1.25, 1.25), (9, 0, .24, 0, 1.35), (3, 0, .05, .3, 1.05))[i]; fl = .3 * i; ojos = 1.25 if i in (1, 2) else 1
+    elif m == 'golpe': X, y, inc, ab, fu = ((-5, 0, -.42, .7, .6), (-2, 0, -.12, .3, .85))[i]; fl = .4 * i; ojos = .5
+    rota = 0; q0 = None
+    if m == 'muerte':
+        fu = (.7, .35, .12, 0, 0, 0, 0, 0)[i]; ojos = (.6, .3, 0, 0, 0, 0, 0, 0)[i]; y = (-3, 3, 8, 5, 8, 8, 8, 8)[i]; inc = (-.3, -.1, .16, .34, .42, .42, .42, .42)[i]; ab = .5; rota = max(0, i - 2) / 5
+    q = lambda u, v: V(X, y) + rot((u, v), inc)
+    if fu:  # llamas que se van para atrás
+        for capa, (R_, esc, luz) in enumerate(((1, 1, -.05), (3, .62, 0))):
+            for j in range(9):
+                a = 2.5 + j * .3; b = V(cos(a) * 11, -3 + sin(a) * 10); L = (12 + 6 * az(j, 1) + 3.4 * onda(fl, j * .23)) * fu * esc * (1.15 - .05 * abs(j - 3)); d = V(cos(a) * .5 - .82, sin(a) * .62 - .3); d = d / np.hypot(*d); n_ = V(-d[1], d[0]); w_ = 3.1 * onda(fl, j * .31 + .2)
+                pts = curva(q(*b), q(*(b + d * L * .55 + n_ * w_)), q(*(b + d * L - n_ * w_ * .8)))
+                if capa: c.p(F, T(pts, 3.4, .5), tono=3, linea=False, brilla=True)
+                else: c.p(F, T(pts, 5.2, .7), R=5, luz=.02, brilla=True)
+    # mandíbula
+    ma = V(0, 0) if not rota else V(3 * min(1, rota * 2), -7 * min(1, rota * 2)); mj = lambda u, v: q(-4, 5) + ma + rot((u + 4, v - 5), inc * .8 + .5 * ab + (.5 * min(1, rota * 2)))
+    if not rota: c.p(INK, B(q(-2, 5), q(11, 4), mj(11, 8), mj(4, 11), mj(-3, 9)), tono=0, linea=False)
+    c.p(H, B(mj(-6, 3), mj(-3, 7), mj(4, 8.4), mj(11, 6.4), mj(12.6, 9), mj(10, 13.4), mj(3, 14.4), mj(-4, 11.6), mj(-7.4, 6)), R=4, luz=-.06)
+    for u in (1.4, 4.4, 7.4, 10): c.p(DIENTE, P(mj(u - 1.3, 8), mj(u + 1.3, 8), mj(u + .9, 4.8), mj(u - .9, 4.8)), tono=3)
+    # cráneo; al romperse se abre en dos
+    cas = [(-13, -2), (-12.6, -9), (-8, -14.4), (0, -16), (8, -14.2), (12.8, -8.6), (13.2, -3), (14, 1.4), (12, 4.4), (11.4, 7.4), (2, 7.8), (-1, 5), (-6, 6), (-11, 3)]
+    if rota < .3:
+        c.p(H, B(*[q(*p) for p in cas]), R=11, luz=.0, tex=.05); c.p(H, B(q(-9, -8.6), q(-5, -13), q(1, -14.6), q(-2, -11), q(-7, -6)), tono=4, linea=False, dentro=H)
+        c.l(H, [q(-3, -15.6), q(-5, -11), q(-1.6, -9), q(-4, -5)], 1.4, 0, dentro=H); c.l(H, [q(-1.6, -9), q(1.4, -7.6)], 1.2, 0, dentro=H); c.l(H, [q(-10, -3), q(-7, 0), q(-8.6, 3)], 1.2, 1, dentro=H); c.p(H, B(q(-5, 2), q(1, .6), q(1.6, 4), q(-3.4, 5)), tono=1, linea=False, dentro=H)
+    else:
+        for l, A in ((-1, cas[:4] + [(-3, -9), (1, -6), (-2, 0), (-1, 5)] + cas[12:]), (1, cas[3:11] + [(-1, 5), (-2, 0), (1, -6), (-3, -9)])):
+            u = min(1, (rota - .2) * 1.6); a = l * .62 * u; g = lambda p: q(0, 0) + V(l * 6.4 * u, 3.4 * u) + rot(rot(p, inc), a); c.p(H, B(*[g(p) for p in A], n=4), R=8, tex=.05, luz=-.04); c.l(INK, [g(p) for p in ((-3, -9), (1, -6), (-2, 0), (-1, 5))], 1.4)
+            if l > 0: c.p(INK, E(*g((9, -3.4)), 3.4, 3.8, a), tono=0, linea=False); c.p(INK, P(g((4, .4)), g((6.6, .4)), g((5.4, 4))), tono=0, linea=False)
+            else: c.p(INK, E(*g((-5, -2)), 3, 3.6, a), tono=0, linea=False)
+        for j in range(4): k = (rota * 1.2 + j / 4) % 1; c.p(F, E(-10 + 7 * j + 2 * sin(6 * k + j), 2 - 26 * k, 1.8 * (1 - k) + .4), tono=1 if k > .4 else 2, linea=False, brilla=True)
+        if i in (3, 4): [polvo(c, l * 9, P0 + 1, (i - 3) * .5 + .2, l) for l in (-1, 1)]
+        return
+    for l, u, r in ((-1, .4, 4.6), (1, 9.2, 4.1)):  # cuencas con fuego adentro
+        e = q(u, -3.4); g = lambda a, b: e + rot((a * l * r, b * r), inc); c.p(INK, B(g(-1, .1), g(-.7, -.7), g(.5, -1.12), g(1.06, -.4), g(.8, .7), g(-.2, 1), g(-.86, .8), n=4), tono=0, linea=False, dentro=H)
+        if ojos: c.p(F, E(*(e + V(.8, .3)), 2.3 * ojos, 2.3 * ojos), tono=2, linea=False, brilla=True, dentro=INK); c.p(F, E(*(e + V(1, .1)), 1.2 * ojos), tono=4, linea=False, brilla=True, dentro=[INK, F]); ojos > 1 and c.p(F, T([e, e + V(-3, -5), e + V(-7, -8)], 1.6, .5), tono=3, linea=False, brilla=True)
+    c.p(INK, P(q(4, 1), q(5.6, -1.6), q(7.2, 1), q(6.6, 2.4), q(5.6, 1.4), q(4.6, 2.4)), tono=0, linea=False)
+    for u in (1.8, 4.8, 7.8, 10.6): c.p(DIENTE, P(q(u - 1.4, 6.4), q(u + 1.4, 6.4), q(u + 1, 9.8 - (u > 10) * .8), q(u - 1, 9.8 - (u > 10) * .8)), tono=3)
+    if m == 'ataque' and i == 2: [c.l(F, [V(X + 15, 6) + pol(4, a), V(X + 15, 6) + pol(9, a)], 1.6, 4, brilla=True) for a in (-1, -.2, .6)]
+    if m == 'golpe': gotas(c, H, 5, s * 1.8, .45 + .35 * t, -6, .4, 4)
+
+
+@enemigo(120, 112, filas=dict(FILAS, mover=(8, 9), muerte=(9, 14)))
+def orbe_dorado(c, s, t, m):  # sol rey: rayos de fuego en dos capas, barba de llamas, corona con joyas y dos planetas de escolta
+    O = R5('5a2404 b86410 f4a81c ffdc5c fffcd4'); F = R5('6a1404 d04410 ff8420 ffc040 fff0a0'); A = R5('5a3408 b87c14 ffcc34 fff08c fffff0'); J = ROJO; Z = R5('0f2f6e 2468c8 4aa4ff b4e4ff ffffff')
+    i = cuadro(t, m, dict(FILAS, muerte=(9, 14))); X = y = inc = 0; w = h = 1; ray = 1; ojos = 'normal'; ab = .28; gir = 0; cor = V(0, 0); ca = .1; fr = 0
+    if m == 'mover': gir = t; y = 1.8 * onda(t); inc = .04 * onda(t, .2); ray = 1 + .06 * onda(t * 2); cor = V(0, -1.4 * onda(t, -.12)); ca = .1 + .05 * onda(t, -.15); ab = .28 + .08 * onda(t)
+    elif m == 'ataque': w, h, ray, ab, X, y, inc, cor, ca = ((.93, .93, .7, .1, -2, 1, -.08, V(0, 1), 0), (1.07, 1.07, 1.34, 1, 2, -2, .04, V(0, -5), .2), (1.09, 1.06, 1.42, 1.15, 3, -1, .08, V(0, -3), .28), (1, 1, 1.1, .4, 1, 0, 0, V(0, 0), .1))[i]; ojos = ('furia', 'furia', 'furia', 'normal')[i]; gir = .1 * i
+    elif m == 'golpe': w, h, ray, ab, X, inc, cor, ca = ((.9, 1.05, .82, .8, -5, -.18, V(-2, -5), -.3), (1.05, .96, .95, .5, -2, -.06, V(0, -2), -.05))[i]; ojos = 'cerrados'
+    if m == 'muerte':  # se apaga: brasa, enana roja y chau; la corona cae al piso
+        fr = (0, .1, .3, .5, .7, .85, .95, 1, 1)[i]; e_ = (1.04, 1.1, .96, .84, .7, .52, .34, .2, 0)[i]; w = h = e_; ray = (.9, 1.2, .7, .45, .3, .2, .1, 0, 0)[i]; ojos = 'grande' if i == 0 else 'cruz'; ab = .7; y = (0, 0, 1, 3, 6, 10, 14, 17, 18)[i]; gir = .05 * i
+        O, F, A2 = [[mez(a, b, fr) for a, b in zip(Q, R5('1a0a10 3a1418 6a2420 9a3a28 c86038'))] for Q in (O, F, A)]
+        k = i / 8; cor = V(6 * k + 2, (0, -10, -14, -10, 4, 22, 30, 28, 29)[i] - (y if i else 0) + 0); ca = .1 + (0, .3, .8, 1.3, 1.6, 1.75, 1.66, 1.66, 1.66)[i]
+    q = lambda u, v: V(X, y) + rot((u * w * s, v * h * s), inc)
+    def planeta(a, r, Q, del_):
+        if (sin(a) >= 0) != del_ or m == 'muerte' and i > 5: return
+        d = s * (1.62 + .5 * (m == 'muerte') * i / 5); p = V(X, y) + rot((cos(a) * d, sin(a) * d * .34), -.22); c.p(Q, E(*p, r), R=r, tex=.18); c.p(Q, E(*(p + V(r * .2, -r * .45)), r * .4, r * .24, -.4), tono=4, linea=False, dentro=Q)
+    for k in (0, 1): planeta(TAU * (gir + k * .5) + .3, (3.8, 3)[k], (J, Z)[k], False)
+    n = 11
+    for capa, (Q, r1, an, luz) in enumerate(((F, 1.62, .27, -.05), (O, 1.38, .22, .06))):
+        for j in range(n):
+            a = TAU * (j + .5 * capa + gir * (1 if capa else -1)) / n + .2 * capa; L = 1 + (r1 - 1) * ray * (1 + .16 * (az(j, capa) - .5)); cv = .16 * (1 if capa else -1) * ray
+            if ray > .05: c.p(Q, B(q(*(pol(.84, a - an))), q(*(pol(lerp(.9, L, .42), a - an * .62 + cv * .2))), q(*(pol(L, a + cv))), q(*(pol(lerp(.9, L, .5), a + an * .5 + cv * .5))), q(*(pol(.84, a + an))), n=4), R=4, luz=luz, brilla=capa == 0 and fr < .6)
+    if e_ if m == 'muerte' else True:
+        c.p(O, E(*q(0, 0), s * w, s * h, inc), R=s * .92, tex=.1 + .12 * fr, luz=-.04)
+        c.p(O, B(q(-.74, -.36), q(-.52, -.7), q(-.22, -.86), q(-.36, -.6), q(-.58, -.3)), tono=4 if fr < .5 else 3, linea=False, dentro=O)
+        for u, v, r in ((-.6, .3, .1), (-.42, .62, .07), (-.76, .02, .06)): c.p(O, E(*q(u, v), r * s, r * s * .8), tono=1, linea=False, dentro=O)  # manchas solares
+    if m != 'muerte' or i < 6:
+        g = lambda u, v: q(u, v); b = g(.25, .4); r = s * .26
+        # barba y bigote de llamas
+        for j in range(7): u = -.34 + j * .19; L = .42 + .2 * sin(pi * (j + .7) / 7.4) + .05 * onda(gir * 2, j * .2); c.p(F, B(g(u - .13, .5), g(u - .04 - .03 * j / 7, .5 + L * .6), g(u + .02, .5 + L), g(u + .11, .5 + L * .5), g(u + .14, .48)), R=3, luz=.05)
+        if ab > .5: c.p(R5('2a0610 6a1018 b02420 ff7a30 ffe08a'), E(b[0], b[1] + 1 + 2 * ab, s * .32 * w, s * .27 * ab), tono=1); c.p(LAVA, E(b[0], b[1] + 1 + 5 * ab, s * .18, s * .1 * ab), tono=2, linea=False, brilla=True); colmillos(c, b[0], b[1] + 1 - 3.4 * ab, s * .26, 4, 3.4)
+        else: c.p(R5('2a0610 6a1018 b02420 ff7a30 ffe08a'), B(b + V(-7, .4), b + V(0, 1.4), b + V(8, -.8), b + V(5, 4.4), b + V(-4, 4.4)), tono=1); colmillos(c, b[0] + .4, b[1] + 1.4, 5.6, 4, 2.6)
+        for l in (-1, 1): c.p(F, B(g(.25 + .02 * l, .3), g(.25 + .3 * l, .26), g(.25 + .62 * l, .1 - .03 * onda(gir * 2)), g(.25 + .46 * l, .4), g(.25 + .16 * l, .48)), R=3, luz=.14)
+        for l, u in ((-1, -.04), (1, .5)):
+            ojo_vivo(c, g(u, -.12), l, 5, O, ojos, iris=J)
+            if ojos in ('normal', 'furia'): c.p(F, B(g(u - .28 * l, -.12), g(u - .12 * l, -.34), g(u + .3 * l, -.62), g(u + .24 * l, -.4), g(u + .02 * l, -.2)), R=2.4, luz=.2)
+    # corona
+    k_ = V(X, y) + rot((.08 * s * w, -.84 * s * h), inc) + cor
+    if m == 'muerte' and i: k_ = V(X + cor[0], -.84 * s + cor[1] + (y if i else 0))
+    g = lambda u, v: k_ + rot((u, v), inc + ca)
+    c.p(A, P(g(-12, 3), g(-14.6, -10), g(-7.4, -4), g(-1, -15), g(5.6, -4), g(13, -11), g(11.4, 3), g(0, 5.4)), R=4, luz=.04); c.p(A, P(g(-12, 3), g(-12.4, -.6), g(0, 1.8), g(11.8, -.6), g(11.4, 3), g(0, 5.4)), R=2, luz=.16, linea=False, dentro=A); c.l(A, [g(-12.4, -.6), g(0, 1.8), g(11.8, -.6)], 1.2, 1, dentro=A)
+    for u, v, Q, r in ((-14.6, -10.6, J, 1.9), (-1, -15.6, Z, 2.3), (13, -11.6, J, 1.9)): c.p(Q, E(*g(u, v), r), R=r, brilla=m != 'muerte', luz=.1)
+    c.p(J, P(g(-2.6, -3), g(0, -6), g(2.6, -3), g(0, .2)), R=2, brilla=m != 'muerte', luz=.12)
+    for k in (0, 1): planeta(TAU * (gir + k * .5) + .3, (3.8, 3)[k], (J, Z)[k], True)
+    if m == 'ataque' and i in (1, 2):
+        for j in range(10): a = TAU * j / 10 + .15 * i; c.p(LAVA, E(X + cos(a) * s * (1.7 + .24 * i), y + sin(a) * s * (1.7 + .24 * i), 1.8), tono=3, linea=False, brilla=True)
+    if m == 'golpe': gotas(c, F, 6, s * 1.7, .45 + .3 * t, -8, .3, 5)
+    if m == 'muerte' and i >= 5: [c.p(SOMB, E(X - 5 + 5 * j + 2 * sin(i + j), y - 6 - 5 * (i - 4) - 4 * j, max(.8, 4.4 - .8 * (i - 4) - .4 * j)), R=3, tex=.2) for j in range(3)]
+
+
+@enemigo(112, 92, filas=dict(FILAS, mover=(8, 13), muerte=(9, 14)))
+def escarabajo(c, s, t, m):  # rinoceronte acorazado: caparazón tornasolado con filetes de oro y un cuerno que levanta de golpe
+    R = R5('0a1038 1a3a9c 2c78e0 68c4ff e4faff'); D = R5('12101e 2a2a44 4c4e72 7f84a8 c4cae0'); G = AMBAR; T_ = R5('0a2a38 0f7a7a 28c4a8 90f4d0 f0fff8'); W = R5('2a5a8a 5aa0d0 a4d8f4 dcf4ff ffffff'); P0 = 18
+    i = cuadro(t, m, dict(FILAS, mover=(8, 13), muerte=(9, 14))); X = y = inc = 0; ala_ = 0; cu = 0; ojos = 'normal'; mb = .3
+    base = [(-16, 1), (-2, 1), (12, 1)]
+    if m == 'mover': y = .9 * onda(t * 2); inc = .025 * onda(t); cu = .06 * onda(t); mb = .3 + .3 * onda(t * 2)
+    elif m == 'ataque': X, y, inc, cu, ala_, mb = ((-5, 2, .1, .34, 0, .1), (3, -2, -.1, -.2, .7, 1), (8, -4, -.2, -.5, 1, 1), (3, 0, -.02, 0, .3, .4))[i]; ojos = ('normal', 'furia', 'furia', 'normal')[i]
+    elif m == 'golpe': X, y, inc, cu, mb = ((-4, 1, -.12, -.2, 1), (-1, 0, -.03, 0, .5))[i]; ojos = 'cerrados'
+    if m == 'muerte' and i >= 2:  # panza arriba: el caparazón se hamaca y las patas se cierran
+        k = min(1, (i - 2) / 5); a = .34 * sin(i * 1.9) * (1 - k); y = (-4, 7, 9, 9, 9, 9, 9)[i - 2]; q = lambda u, v: V(-2, y) + rot((u, v), a)
+        c.p(R, B(q(-24, -4), q(-21, 5), q(-11, 9), q(3, 9), q(11, 5), q(13, -4)), R=9, luz=-.16); c.p(G, T([q(-24, -4), q(-6, -1.6), q(13, -4)], 1.2, 1.2), R=1.4); c.p(D, B(q(-22, -4.6), q(-14, -8), q(0, -8.4), q(11, -5), q(0, -2.6), q(-12, -2.6)), R=4, luz=.05)
+        for u in (-14, -7, 0, 6): c.l(D, [q(u, -7.4), q(u + .8, -3)], 1.2, 0, dentro=D)
+        for j in range(6): u = -14 + 4.6 * j; l = -1 if j < 3 else 1; b = 1.6 * onda(j * .31 + i * .4) * (1 - k); p0 = q(u, -6.6); p1 = p0 + V(l * lerp(5, 2.4, k) + b, -lerp(9, 7, k)); c.p(D, T([p0, p1, p1 + V(l * lerp(5, -4.4, k) + b, -lerp(4, 1, k))], 2, .9), R=2, luz=.12)
+        c.p(D, B(q(11, -7), q(18, -8), q(23, -3), q(20, 3), q(12, 4)), R=5, luz=.06); c.p(D, T(curva(q(20, 2), q(30, 5), q(35, -3)), 3, 1), R=2.6, luz=.1); cerrado(c, q(18, -3), 1, 3.4, True)
+        if i in (3, 4, 5): [polvo(c, l * 15, P0 + 1, (i - 3) * .4 + .1, l) for l in (-1, 1)]
+        return
+    if m == 'muerte': X, y, inc = ((-3, -4, -.4), (-3, -12, -1.4))[i]; ojos = 'cruz'; mb = 1
+    q = lambda u, v: V(X, y) + rot((u, v), inc)
+    def pata(j, atras):
+        a = q(-11 + j * 10 + (2 if atras else 0), 4); x = (-19, -3, 14)[j] + (3 if atras else 0); f = (j % 2) * .5 + (.5 if atras else 0)
+        if m == 'mover': u = (t + f) % 1; k = (u - .5) * 2; pie = V(x + (5 - 20 * u if u < .5 else -5 + 10 * k), P0 - (2 if atras else 0) - (0 if u < .5 else 5.4 * sin(pi * k)))
+        elif m == 'muerte': pie = a + V((-7, 0, 7)[j], 12 - 4 * i)
+        else: pie = V(x + X * .3, P0 - (2 if atras else 0))
+        k_, p = ik(a, pie, 9.4, 10.6, 1 if j == 0 else -1); c.p(D, [C(a, k_, 2.6, 2), C(k_, p, 1.8, 1)], R=2.2, luz=-.22 if atras else .06); c.p(D, P(k_ + V(-1.6, -.6), k_ + V(0, -3.6), k_ + V(1.6, -.6)), R=1.6, luz=-.1 if atras else .1)
+        c.p(D, C(p, p + V(2.6, .2), 1, .7), R=1.2, luz=-.2 if atras else 0)
+    for j in range(3): pata(j, True)
+    if ala_:  # abre el caparazón y zumban las alas
+        for l, z in ((-1, .3), (1, .06)):
+            b = q(4, -11); a = pi + z + inc + .1 * (i % 2); g = lambda u, v: b + rot((u * (30 + 14 * ala_), v * 9), a); c.p(W, B(g(0, 0), g(.4, -.7), g(.9, -.62), g(1.05, .1), g(.8, .6), g(.3, .4)), R=5, alfa=205, luz=.06); c.l(W, [g(.05, 0), g(.95, -.1)], 1, 1, dentro=W); c.l(W, [g(.3, 0), g(.8, .4)], 1, 1, dentro=W)
+        c.p(D, B(q(-24, 3), q(-20, -5), q(-6, -10), q(8, -8), q(9, 6), q(-8, 9)), R=7, luz=-.1); [c.l(D, [q(u, -8.4 + abs(u + 6) * .16), q(u - 1, 6)], 1.2, 0, dentro=D) for u in (-17, -11, -5, 1)]
+    # caparazón (dos élitros); al abrirse se levantan desde adelante
+    e = -.42 * ala_; b0 = V(7, -13); g = lambda u, v: q(*(b0 + rot((u - b0[0], v - b0[1]), -e if False else .0) if not ala_ else b0 + rot((u - b0[0], v - b0[1]), .34 * ala_)))
+    c.p(R, B(g(-27, 4), g(-26, -7), g(-18, -16), g(-6, -20.4), g(6, -18), g(12, -9), g(12, 5), g(2, 9), g(-14, 9.4), g(-24, 7)), R=13, luz=-.04)
+    c.p(T_, B(g(-25, 3), g(-22, -3), g(-10, 1), g(6, 1.6), g(11, 0), g(11, 5), g(0, 8), g(-14, 8.4), g(-23, 6)), R=6, linea=False, dentro=R, luz=-.12)
+    c.p(G, T([g(-26.4, 4.6), g(-14, 8.6), g(2, 8.4), g(12, 4.6)], 1.3, 1.3), R=1.4, luz=.06)
+    c.l(R, suave([g(9, -15), g(-4, -12), g(-17, -5), g(-26.6, 2)]), 1.7, 0, dentro=[R, T_])
+    for L in ([g(4, -17.6), g(-8, -15.6), g(-20, -8)], [g(10, -8), g(-2, -5), g(-14, 1), g(-22, 5)], [g(11, -2), g(2, 2), g(-8, 6)]): c.l(R, suave(L), 1, 1, dentro=[R, T_])
+    for u, v, r in ((-3, -8.6, 2.1), (-12.6, -3.4, 1.9), (3.4, -1.4, 1.8), (-6, 3.4, 1.5), (-15, -11.4, 1.5)): c.p(G, E(*g(u, v), r, r * .85), R=2, linea=False, dentro=[R, T_], luz=.1)
+    c.p(R, B(g(-20, -9), g(-14, -15), g(-5, -18.4), g(-9, -14), g(-16, -8)), tono=4, linea=False, dentro=R)
+    # pronoto y cabeza
+    c.p(D, B(q(5, -14), q(13, -15.4), q(20, -10), q(21.4, -1), q(17, 6), q(7, 7), q(4, -3)), R=8, luz=.05, tex=.05); c.p(G, T([q(5.6, -13.6), q(3.8, -3), q(7, 7)], 1.2, 1.2), R=1.4, luz=.1); c.p(D, B(q(9, -11.6), q(14, -13), q(18, -9), q(13, -10)), tono=3, linea=False, dentro=D)
+    for j in range(3): pata(j, False)
+    h = lambda u, v: q(18, -1) + rot((u, v), inc + cu)
+    for l in (-1, 1): a = h(7, 4.6 + l * .8); c.p(D, T(curva(a, a + rot((5, l * (1.4 + 2.6 * mb)), inc + cu), a + rot((7.6, l * 1.4 * mb), inc + cu)), 1.5, .6), R=1.6, luz=.18)  # mandíbulas
+    c.p(D, B(h(-3, -6), h(4, -6.6), h(9.6, -2), h(9.4, 4), h(3, 6.6), h(-3, 5)), R=5, luz=.08)
+    L_ = suave([h(6, -4), h(13, -6.4), h(18, -14), h(17.4, -23)]); c.p(D, T(L_, 3.6, 1.3), R=3, luz=.16); c.p(D, T([L_[-1], h(20.6, -27)], 1.3, .6), R=1.4, luz=.2); c.p(D, T([L_[-2], h(13, -26)], 1.3, .6), R=1.4, luz=.2)
+    c.p(D, T(curva(h(1, -6), h(5, -12), h(3.4, -17)), 2.2, .8), R=2, luz=.18)
+    if ojos in ('normal', 'furia'): c.p(INK, E(*h(4, -.8), 2.9, 2.7), tono=0, linea=False); c.p(ROJO, E(*h(4.3, -.7), 2.1, 1.8), R=2, linea=False, brilla=True, luz=.2 + .2 * (ojos == 'furia')); c.l(D, [h(.6, -4), h(7.4, -2)], 1.8, 0)
+    else: cerrado(c, h(4, -.6), 1, 3.6, ojos == 'cruz', inc, ROJO, 3)
+    for l in (0, 1): c.p(D, T(curva(h(7, -2 + l * 2), h(12, -3 + l * 3 + onda(t * (m == 'mover'), l * .3)), h(15, 0 + l * 3)), .9, .7), R=1.2, luz=.1)
+    if m == 'golpe': [c.l(AMBAR, [V(X + 2, -14) + pol(7, a), V(X + 2, -14) + pol(12 + 4 * t, a)], 1.5, 3, brilla=True) for a in (-2.6, -1.9, -1.2, -.5)]
