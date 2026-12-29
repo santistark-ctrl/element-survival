@@ -39,10 +39,16 @@ export class Enemy {
     this.status = {};
     this.kx = 0; this.ky = 0;
     this.contactCd = 0;
-    this.flash = 0;
+    this.flash = 0; this.flashColor = '#ffe6b8'; // destello del color de lo que lo golpeó
+    this.hurtAt = -9; // cuándo empezó la última pose de golpe
     this.spawnT = 0;
     this.burnTick = 0; this.poisonTick = 0; this.spreadTick = 0;
     this.dead = false;
+    this.air = null; // { z, rot... } mientras un tornado lo tiene en el aire
+    this.marks = null; // lo que tiene que pasar si muere (ver onDeath en src/pieces.js)
+    this.fear = 0; // hasta cuándo huye (ver el espanto de la proyección espiritual)
+    this.ally = null; // función que lo mueve mientras pelea de tu lado; en ese tiempo nadie lo puede golpear
+    this.mem = {}; // lo que las características recuerdan de él: golpes de escarcha, espinas clavadas...
     this.wobble = rand(0, Math.PI * 2);
     this.summonDef = def.summon || null;
     this.summonTimer = this.summonDef ? this.summonDef.every : 0;
@@ -97,7 +103,9 @@ export function damageEnemy(game, e, dmg, element, source = null, silent = false
   if (e.guardT > 0) { dmg *= 1 - e.guardK; e.guardHit = 0.15; }
   if (e.armor) dmg = Math.max(dmg * 0.2, dmg - e.armor);
   e.hp -= dmg;
-  e.flash = 0.08;
+  e.flash = 0.1;
+  if (ELEMENTS[element]) e.flashColor = ELEMENTS[element].color;
+  if (!silent && game.time - e.hurtAt > (e.boss ? 1.8 : 0.5)) e.hurtAt = game.time; // con daño continuo no se queda clavado en la pose
   if (source) game.damageByPower[source] = (game.damageByPower[source] || 0) + dmg;
   if (game.settings.damageNumbers && (crit || ((!silent || Math.random() < 0.2) && (e.boss || e.elite || Math.random() < 0.5)))) {
     const col = crit ? '#ffeb3b' : (ELEMENTS[element] || {}).color || '#fff';
@@ -111,6 +119,7 @@ export function damageEnemy(game, e, dmg, element, source = null, silent = false
 export function killEnemy(game, e) {
   if (e.dead) return;
   e.dead = true;
+  if (e.marks) for (const m of e.marks.values()) if (m.until >= game.time) m.fn(game, e); // características que esperan esta muerte
   const p = game.player;
   const ev = game.eventMods();
   p.kills++;
@@ -151,11 +160,24 @@ export function killEnemy(game, e) {
   const sp = spr ? null : getEnemySprite(e, false);
   const scale = e.size / e.def.size, x = e.x, y = e.y;
   const flip = p.x < e.x ? -1 : 1;
-  const big = e.boss || e.elite;
-  game.addEffect({ dur: big ? 0.5 : 0.28, draw(ctx, k) {
+  const big = e.boss || e.elite, tint = e.flashColor;
+  const die = spr && spr.anims && spr.anims.muerte, z = e.air ? e.air.z : 0;
+  if (die) {
+    const dur = die.frames / die.fps, rest = e.boss ? 3 : 0;
+    const pose = (ctx, f, alpha, up = 0) => {
+      ctx.save(); ctx.translate(x, y - up); ctx.scale(flip, 1);
+      ctx.globalAlpha = alpha;
+      ASSETS.put(ctx, spr, f, { k: scale, row: die.row });
+      if (f === 0) { ctx.globalAlpha = 0.9; ASSETS.putTint(ctx, spr, f, die.row, scale, tint); }
+      ctx.restore(); ctx.globalAlpha = 1;
+    };
+    game.addEffect({ dur, low: !e.boss, draw(ctx, k) { pose(ctx, Math.min(die.frames - 1, Math.floor(k * die.frames)), rest ? 1 : Math.min(1, (1 - k) * 4), z * (1 - k)); } });
+    // lo que queda de un jefe (la corona, el martillo, la espada) sigue unos segundos en el piso, debajo del botín
+    if (rest) game.addEffect({ dur: dur + rest, floor: true, draw(ctx, k) { const t = k * (dur + rest); if (t >= dur) pose(ctx, die.frames - 1, Math.min(1, dur + rest - t)); } });
+  } else game.addEffect({ dur: big ? 0.5 : 0.28, draw(ctx, k) {
     ctx.save(); ctx.translate(x, y - k * 10); ctx.scale(flip * scale * (1 + k * 0.5), scale * (1 - k * 0.4));
     ctx.globalAlpha = (1 - k) * 0.9;
-    if (spr) ASSETS.put(ctx, spr, 0, { white: k < 0.25 }); else ctx.drawImage(sp.canvas, -sp.pad, -sp.pad, sp.size, sp.size);
+    if (spr && k < 0.25) ASSETS.putTint(ctx, spr, 0, 0, 1, tint); else if (spr) ASSETS.put(ctx, spr, 0); else ctx.drawImage(sp.canvas, -sp.pad, -sp.pad, sp.size, sp.size);
     ctx.restore(); ctx.globalAlpha = 1;
   } });
   if (game.particles.list.length < game.particles.max * 0.85 || big) {
@@ -243,16 +265,19 @@ export function updateSpawner(game, dt) {
   const bossIdx = Math.floor(t / CONFIG.boss.intervalSec);
   if (bossIdx >= 1 && bossIdx > game.bossesSpawned) {
     game.bossesSpawned = bossIdx;
-    const list = game.map.def.bosses;
-    if (game.endless) {
-      // sin fin: dos jefes juntos cada vez
-      for (let i = 0; i < 2; i++) spawnBoss(game, list[(bossIdx + i) % list.length]);
-    } else if (bossIdx * CONFIG.boss.intervalSec >= FINAL_BOSS_TIME) {
-      if (!game.finalBoss) spawnBoss(game, FINAL_BOSS, true);
-    } else {
-      spawnBoss(game, list[(bossIdx - 1) % list.length]);
-    }
+    for (const id of bossesAt(game, bossIdx)) if (id !== FINAL_BOSS) spawnBoss(game, id); else if (!game.finalBoss) spawnBoss(game, id, true);
   }
+  // sus láminas son grandes: se piden un minuto antes de que lleguen
+  for (const id of bossesAt(game, Math.floor((t + 60) / CONFIG.boss.intervalSec))) if (ASSETS.lazy[id]) ASSETS.need(id);
+}
+
+// Qué jefes llegan en el turno `i` (uno cada `boss.intervalSec`): el del mapa, el final a los 30 minutos
+// o, en el modo sin fin, dos juntos cada vez.
+function bossesAt(game, i) {
+  const list = game.map.def.bosses;
+  if (i < 1) return [];
+  if (game.endless) return [list[i % list.length], list[(i + 1) % list.length]];
+  return [i * CONFIG.boss.intervalSec >= FINAL_BOSS_TIME ? FINAL_BOSS : list[(i - 1) % list.length]];
 }
 
 // Saca (sin botín) a los enemigos comunes más lejanos para dejar `n` lugares libres.
@@ -295,6 +320,38 @@ function spawnBoss(game, type, final = false) {
 }
 
 // ─── Actualización ─────────────────────────────────────────
+// Enemigo por el aire (lo levantó un tornado): da vueltas subiendo, sale despedido lejos del jugador y cae.
+// Mientras tanto no camina, no dispara ni lastima. `z` es la altura, solo para el dibujo.
+const AIR = { spin: 0.55, flight: 0.45, height: 62, throwDist: 170 };
+function updateAir(game, e, dt) {
+  const a = e.air;
+  a.t += dt;
+  if (a.hold) { // adentro de una burbuja: flota en el lugar hasta que revienta
+    a.z = Math.min(24, a.t * 80) + Math.sin(a.t * 4) * 3; a.rot = Math.sin(a.t * 3) * 0.25;
+    if (a.t >= a.hold) { e.air = null; e.kx = e.ky = 0; a.land(game); }
+    return;
+  }
+  a.rot += dt * 13 * e.side;
+  if (!a.fly && a.t < AIR.spin && !a.by.dead) {
+    const k = a.t / AIR.spin, r = a.r + (a.by.radius * 0.5 - a.r) * k;
+    a.a += dt * 11;
+    e.x = a.by.x + Math.cos(a.a) * r; e.y = a.by.y + Math.sin(a.a) * r * 0.6;
+    a.z = AIR.height * k * (2 - k);
+    return;
+  }
+  if (!a.fly) {
+    const out = Math.atan2(e.y - game.player.y, e.x - game.player.x) + rand(-0.8, 0.8), v = AIR.throwDist * rand(0.75, 1.15) / AIR.flight;
+    a.fly = { vx: Math.cos(out) * v, vy: Math.sin(out) * v, t: 0, z: a.z };
+  }
+  const f = a.fly;
+  f.t = Math.min(1, f.t + dt / AIR.flight);
+  e.x += f.vx * dt; e.y += f.vy * dt;
+  a.z = f.z * (1 - f.t * f.t) + 40 * f.t * (1 - f.t);
+  if (f.t < 1) return;
+  e.air = null; e.kx = e.ky = 0;
+  a.land(game);
+}
+
 export function updateEnemies(game, dt) {
   const p = game.player;
   const toAdd = [];
@@ -337,6 +394,9 @@ export function updateEnemies(game, dt) {
       e.poisonTick -= dt;
       if (e.poisonTick <= 0) { e.poisonTick = 0.5; damageEnemy(game, e, st.poison.dps * 0.5, 'veneno', 'veneno', true); if (e.dead) continue; }
     }
+
+    if (e.air) { updateAir(game, e, dt); continue; }
+    if (e.ally) { e.ally(dt); continue; }
 
     const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1;
 
@@ -385,8 +445,10 @@ export function updateEnemies(game, dt) {
     const casting = e.boss && !st.stun && updateBossAttacks(game, e, dt);
     if (casting) sp = 0;
 
+    const flee = e.fear > game.time;
+
     // embestida
-    if (e.def.dash && !st.stun && !casting) {
+    if (e.def.dash && !st.stun && !casting && !flee) {
       e.dashCd -= dt;
       if (e.dashT > 0) {
         e.dashT -= dt;
@@ -450,7 +512,7 @@ export function updateEnemies(game, dt) {
           if (n++ < 10) game.particles.emit(o.x, o.y - o.size, 2, { colors: ['#69f07a', '#c8ffb8'], speed: 20, life: [0.4, 0.7], size: [2, 4], grav: -80, add: true });
         });
         e.healCd = n ? h.every : 0.5;
-        if (n) game.addRing(e.x, e.y, 20, h.r, '#69f07a', 0.45);
+        if (n) { game.addRing(e.x, e.y, 20, h.r, '#69f07a', 0.45); e.atkT = 0.45; } // levanta el bastón (solo visual)
       }
     }
     // bomba: se enciende cuando te alcanza y explota donde está
@@ -475,6 +537,7 @@ export function updateEnemies(game, dt) {
         const back = d < e.def.keep - 30 ? -1 : 0, x = ux;
         ux = x * back - uy * 0.5 * e.side; uy = uy * back + x * 0.5 * e.side;
       }
+      if (flee) { ux = -dx / d * 1.3; uy = -dy / d * 1.3; }
       e.x += ux * sp * dt; e.y += uy * sp * dt;
     }
 
@@ -503,6 +566,7 @@ export function updateEnemies(game, dt) {
 
     // daño por contacto
     e.contactCd -= dt;
+    if (!e.boss && !(e.atkT > 0) && e.contactCd <= 0.15 && !st.stun && d < e.size + p.size + 24) e.atkT = 0.45; // pose de ataque al llegar
     if (e.contactCd <= 0) {
       const r = e.size + p.size;
       if (dist2(e.x, e.y, p.x, p.y) < r * r) {

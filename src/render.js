@@ -4,7 +4,8 @@ import { ORB_SIZES } from './pickups.js';
 import { getEnemySprite, getEnemyEmissive, drawGlow, setLightSink, FACING_ROTATE, SYMMETRIC, FLOATING, shade } from './sprites.js';
 import { Lighting, Bloom, colorGrade, drawSoftShadow, parseColor, mix, rgb, makeCanvas } from './gfx.js';
 import { drawSilhouette } from './character.js';
-import { Pool, Mine } from './powers.js';
+import { Pool, isGround } from './powers.js';
+import { Patch } from './pieces.js';
 import { ASSETS } from './assets.js';
 import { drawIcon, iconId } from './icons.js';
 import { auraTexture } from './fxtex.js';
@@ -12,10 +13,9 @@ import { drawHazards, drawHazardRims, DANGER } from './events.js';
 import { tr } from './i18n.js';
 import { drawPlaces } from './places.js';
 import { drawAltarZones, drawAltars, drawMarks, altarLabel, altarSprite } from './altars.js';
-import { powerSprite, putAimed, ringSprites } from './fxsprites.js';
+import { powerSprite, lookSprite, putAimed, ringSprites, tileLine } from './fxsprites.js';
 
 export { drawSilhouette };
-const isGround = (z) => z instanceof Pool || z instanceof Mine;
 
 // ═══════════════════════════════════════════════════════════
 // Render principal
@@ -81,7 +81,7 @@ export function render(game) {
 
   ctx.save();
   ctx.translate(-cam.x, -cam.y);
-  ASSETS.glowQueue = [];
+  ASSETS.beginGlow(game.quality.light); // en los escalones livianos no se repite la capa de brillo
   game.map.draw(ctx, cam, game.time);
   drawPlaces(ctx, game, vis, false);
 
@@ -103,20 +103,23 @@ export function render(game) {
   drawHazards(ctx, game);
   drawShadows(ctx, game, vis);
   drawAltars(ctx, game, vis);
+  for (const ef of game.effects) if (ef.floor) ef.draw(ctx, Math.min(1, ef.t / ef.dur)); // restos de los jefes: debajo del botín
   drawPickups(ctx, game, vis);
   fade(ctx, fx);
   drawFields(ctx, game);
   for (const z of game.zones) if (!isGround(z)) z.draw(ctx, game);
   unfade(ctx);
+  for (const ef of game.effects) if (ef.low) ef.draw(ctx, Math.min(1, ef.t / ef.dur)); // enemigos cayendo: debajo de los vivos
   drawEnemies(ctx, game, vis);
   fade(ctx, fx);
   game.particles.draw(ctx, cam, false);
   for (const pr of game.projectiles) if (vis(pr.x, pr.y)) pr.draw(ctx);
+  for (const ef of game.effects) if (ef.mid) ef.draw(ctx, Math.min(1, ef.t / ef.dur));
   unfade(ctx);
   drawPlayer(ctx, game);
   drawPlaces(ctx, game, vis, true);
   fade(ctx, fx);
-  for (const ef of game.effects) if (!ef.additive) ef.draw(ctx, Math.min(1, ef.t / ef.dur));
+  for (const ef of game.effects) if (!ef.additive && !ef.low && !ef.mid && !ef.floor) ef.draw(ctx, Math.min(1, ef.t / ef.dur));
   unfade(ctx);
   drawEnemyShots(ctx, game, vis); // al final: ningún poder propio los tapa
 
@@ -395,7 +398,8 @@ function drawShadows(ctx, game, vis) {
   for (const e of game.enemies) {
     if (e.dead || !vis(e.x, e.y, e.size * 2)) continue;
     const fl = FLOATING.has(e.shape);
-    drawSoftShadow(ctx, e.x, e.y + e.size * (fl ? 1.05 : 0.8), e.size * (fl ? 0.85 : 1.1), e.size * (fl ? 0.3 : 0.42), fl ? 0.4 : 0.6);
+    const k = e.air ? 1 - e.air.z / 160 : 1; // más chica cuanto más alto
+    drawSoftShadow(ctx, e.x, e.y + e.size * (fl ? 1.05 : 0.8), e.size * (fl ? 0.85 : 1.1) * k, e.size * (fl ? 0.3 : 0.42) * k, (fl ? 0.4 : 0.6) * k);
   }
 }
 
@@ -516,8 +520,9 @@ function drawGlows(ctx, game, vis) {
     if (pw.def.kind === 'orbit') { const solid = familyOf(pw.def.element) === 'tierra'; for (const [ox, oy] of pw.orbs) drawGlow(ctx, ox, oy, pw.stats.size * (solid ? 1.8 : 2.4), pw.color, solid ? 0.12 : 0.3); }
   }
   for (const z of game.zones) {
+    if (z instanceof Patch) { if (z.glow && vis(z.x, z.y, z.r)) drawGlow(ctx, z.x, z.y, z.r * 1.35, z.color, z.glow * Math.min(1, z.t / 0.5)); continue; }
     if (!(z instanceof Pool) || !vis(z.x, z.y, z.power.stats.radius)) continue;
-    const glow = z.style === 'lava' ? 0.42 : z.style === 'bubbles' ? 0.22 : z.style === 'vortex' ? 0.18 : 0;
+    const glow = z.style === 'lava' ? (z.power.look > 1 ? 0.2 : 0.42) : z.style === 'bubbles' ? 0.22 : z.style === 'vortex' ? 0.18 : 0;
     if (glow) drawGlow(ctx, z.x, z.y, z.power.stats.radius * 1.25, z.color, glow * Math.min(1, z.t / 0.5));
   }
   for (const s of game.enemyShots) if (vis(s.x, s.y, 20)) drawGlow(ctx, s.x, s.y, s.size * 3, s.color, 0.5);
@@ -552,7 +557,7 @@ function drawFields(ctx, game) {
   const p = game.player;
   for (const pw of game.player.allPowers()) {
     const s = pw.stats;
-    const spr = powerSprite(pw.def.id);
+    const spr = lookSprite(pw);
     if (pw.def.kind === 'aura') {
       const pulse = 1 + Math.sin(game.time * 4) * 0.03;
       const r = s.radius * pulse;
@@ -583,6 +588,19 @@ function drawFields(ctx, game) {
       ctx.globalAlpha = 1;
     } else if (pw.def.kind === 'orbit') {
       const solid = familyOf(pw.def.element) === 'tierra';
+      // arcos que te unen a cada uno, si alguna característica los suma
+      const te = pw.tether && ASSETS.get('powers', pw.tether);
+      if (te) for (const [ox, oy] of pw.orbs) {
+        const len = Math.hypot(ox - p.x, oy - p.y) - s.size * 0.6;
+        if (len < 8) continue;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.atan2(oy - p.y, ox - p.x)); tileLine(ctx, te, len, ASSETS.frame(te, game.time), 1, true); ctx.restore();
+      }
+      // y los que unen a cada uno con el que sigue
+      const fe = pw.fence && ASSETS.get('powers', pw.fence);
+      if (fe && pw.orbs.length > 1) pw.orbs.forEach(([ax, ay], i) => {
+        const [bx, by] = pw.orbs[(i + 1) % pw.orbs.length];
+        ctx.save(); ctx.translate(ax, ay); ctx.rotate(Math.atan2(by - ay, bx - ax)); tileLine(ctx, fe, Math.hypot(bx - ax, by - ay), (ASSETS.frame(fe, game.time) + i) % fe.frames, 1, true); ctx.restore();
+      });
       for (let oi = 0; oi < pw.orbs.length; oi++) {
         const [ox, oy] = pw.orbs[oi];
         if (spr) {
@@ -599,6 +617,9 @@ function drawFields(ctx, game) {
         ctx.beginPath(); ctx.ellipse(ox - s.size * 0.32, oy - s.size * 0.36, s.size * 0.3, s.size * 0.18, -0.7, 0, Math.PI * 2); ctx.fill();
         ctx.globalAlpha = 1;
       }
+      // segundo anillo, si alguna característica lo suma
+      const out = pw.outer, os = out && ASSETS.get('powers', out.spr);
+      if (os) out.at.forEach(([x, y], i) => { ctx.save(); ctx.translate(x, y); ASSETS.put(ctx, os, ASSETS.frame(os, game.time, i * 1.7), { k: out.k }); ctx.restore(); });
     }
   }
 }
@@ -621,7 +642,7 @@ function enemyTransform(ctx, e, p, t) {
 function drawEmissive(ctx, game, vis) {
   const p = game.player, t = game.time;
   for (const e of game.enemies) {
-    if (e.dead || !vis(e.x, e.y, e.size * 2 + 40)) continue;
+    if (e.dead || !vis(e.x, e.y, e.size * (e.boss ? 3 : 2) + 40)) continue;
     if (ASSETS.get(e.boss ? 'bosses' : 'enemies', e.type)) continue;
     const em = getEnemyEmissive(e);
     if (!em) continue;
@@ -661,31 +682,64 @@ function mark(ctx, kind, x, y, r) {
   ctx.drawImage(c, x - r - 2, y - r - 2, r * 2 + 4, r * 2 + 4);
 }
 
+// Llamitas sobre un enemigo que se quema: una, o dos si es grande.
+function burnFlames(ctx, e, t) {
+  const fl = powerSprite('estado_quemado'), s = e.size, k = Math.min(1.6, 0.5 + s / 40);
+  if (!fl) return false;
+  for (let i = s > 15 ? 1 : 0; i >= 0; i--) {
+    const x = e.x + (i ? -0.5 : 0.3) * s, y = e.y + (i ? 0.15 : -0.4) * s;
+    ctx.translate(x, y);
+    ASSETS.put(ctx, fl, ASSETS.frame(fl, t, e.wobble + i), { k, glow: 0 });
+    ctx.translate(-x, -y);
+  }
+  return true;
+}
+
+// Cuadro que le toca a un enemigo: ataque, golpe recibido o movimiento. Los que solo tienen una tira usan esa.
+const HURT_POSE = 0.16;
+function enemyPose(e, asset, t) {
+  const A = asset.anims;
+  if (A && A.golpe && e.air) return [A.golpe.row, 0];
+  if (A && A.ataque && e.fuseT > 0) return [A.ataque.row, Math.min(A.ataque.frames - 1, Math.floor((1 - e.fuseT / e.def.fuse.delay) * A.ataque.frames))]; // se infla hasta explotar
+  if (A && A.carga && e.castPose && !(e.dashT > 0)) return [A.carga.row, ASSETS.animFrame(A.carga, t)]; // el jefe prepara su ataque
+  if (A && A.ataque && (e.atkT > 0 || e.dashT > 0)) return [A.ataque.row, e.dashT > 0 ? 1 + (Math.floor(t * 8) % 2) : ASSETS.animFrame(A.ataque, 0.45 - e.atkT)];
+  if (A && A.golpe && t - e.hurtAt < HURT_POSE) return [A.golpe.row, ASSETS.animFrame(A.golpe, t - e.hurtAt)];
+  const an = ASSETS.anim(asset, 'mover');
+  return [an.row, ASSETS.animFrame(an, t + e.wobble)];
+}
+
 function drawEnemies(ctx, game, vis) {
-  const p = game.player, t = game.time;
+  const p = game.player, t = game.time, M = ctx.getTransform(); // la cámara: solo escala y corrimiento
   for (const e of game.enemies) {
-    if (e.dead || !vis(e.x, e.y, e.size * 2 + 40)) continue;
+    if (e.dead || !vis(e.x, e.y, e.size * (e.boss ? 3 : 2) + 40)) continue;
     const st = e.status;
     const asset = ASSETS.get(e.boss ? 'bosses' : 'enemies', e.type);
     const sp = asset ? null : getEnemySprite(e, false);
     const scale = e.size / e.def.size;
     const spawnK = Math.min(1, e.spawnT / 0.35);
-    ctx.save();
-    if (asset) {
-      // el sprite ya trae su propio movimiento: solo se ubica, se espeja y se estira al embestir
-      ctx.translate(e.x, e.y + (FLOATING.has(e.shape) ? Math.sin(t * 5 + e.wobble) * 3 : 0));
-      if (p.x < e.x) ctx.scale(-1, 1);
-      if (e.dashT > 0) ctx.scale(1.1, 0.94);
-    } else enemyTransform(ctx, e, p, t);
-    ctx.globalAlpha = (e.ghost ? 0.82 : 1) * spawnK;
+    let at = null;
+    if (asset && !e.air && !(e.sinkT > t)) {
+      // casi todos: se ubica, se espeja y se estira al embestir de una sola vez. Con cientos de enemigos, guardar y recuperar el estado del lienzo se nota.
+      const dash = e.dashT > 0, y = e.y + (FLOATING.has(e.shape) ? Math.sin(t * 5 + e.wobble) * 3 : 0);
+      at = [M.a * (p.x < e.x ? -1 : 1) * (dash ? 1.1 : 1), M.d * (dash ? 0.94 : 1), M.a * e.x + M.e, M.d * y + M.f];
+      ctx.setTransform(at[0], 0, 0, at[1], at[2], at[3]);
+    } else {
+      ctx.save();
+      if (asset) {
+        ctx.translate(e.x, e.y + (FLOATING.has(e.shape) ? Math.sin(t * 5 + e.wobble) * 3 : 0) - (e.air ? e.air.z : 0));
+        if (e.air) ctx.rotate(e.air.rot);
+        else { ctx.beginPath(); ctx.rect(-e.size * 3, -e.size * 5, e.size * 6, e.size * 5.75); ctx.clip(); ctx.translate(0, e.size * e.sink); } // se hunde en la arena
+        if (p.x < e.x) ctx.scale(-1, 1);
+        if (e.dashT > 0) ctx.scale(1.1, 0.94);
+      } else enemyTransform(ctx, e, p, t);
+    }
+    ctx.globalAlpha = (e.ghost ? 0.82 : 1) * spawnK * (e.air && !e.air.fly && Math.sin(e.air.a) < 0 ? 0.6 : 1); // detrás del tornado se ve a través del viento
     if (asset) {
       // sprite de assets/: animado por tiempo, escalado al tamaño del enemigo
       const k = ((e.size * 2.4 * asset.scale) / asset.fh) * (0.5 + spawnK * 0.5) * (e.flash > 0 ? 1 + e.flash * 0.6 : 1);
-      const atk = asset.anims && (e.atkT > 0 || e.dashT > 0);
-      const an = ASSETS.anim(asset, atk ? 'ataque' : 'mover');
-      const fr = !atk ? ASSETS.animFrame(an, t + e.wobble) : e.dashT > 0 ? 1 + (Math.floor(t * 8) % 2) : ASSETS.animFrame(an, 0.45 - e.atkT);
-      ASSETS.put(ctx, asset, fr, { k, row: an.row });
-      if (e.flash > 0) { ctx.globalAlpha = 0.7; ASSETS.put(ctx, asset, fr, { k, row: an.row, white: true }); }
+      const [row, fr] = enemyPose(e, asset, t);
+      ASSETS.put(ctx, asset, fr, { k, row, at });
+      if (e.flash > 0) { ctx.globalAlpha = Math.min(1, e.flash / 0.06) * (e.boss ? 0.5 : 1); ASSETS.putTint(ctx, asset, fr, row, k, e.flashColor); }
     } else {
       const pop = e.flash > 0 ? 1 + e.flash * 1.8 : 1; // el enemigo "salta" un instante al recibir un golpe
       ctx.scale(scale * (0.5 + spawnK * 0.5) * pop, scale * (0.5 + spawnK * 0.5) * pop);
@@ -696,12 +750,13 @@ function drawEnemies(ctx, game, vis) {
         ctx.drawImage(fs.canvas, -fs.pad, -fs.pad, fs.size, fs.size);
       }
     }
-    ctx.restore();
+    if (at) { ctx.setTransform(M); ctx.globalAlpha = 1; } else ctx.restore();
+    if (e.air) continue;
 
     // indicadores de estado
     const s = e.size;
     // alto real del sprite, para que barras y nombres no lo tapen
-    const top = asset ? Math.max(s, asset.fh * 0.5 * ((s * 2.4 * asset.scale) / asset.fh) - 4) : s;
+    const top = asset ? Math.max(s, (asset.alto ?? asset.fh * 0.5) * ((s * 2.4 * asset.scale) / asset.fh) - 4) : s;
     if (e.guardT > 0) { // cubierto por un guardián
       ctx.strokeStyle = '#7fb8ff'; ctx.lineWidth = e.guardHit > 0 ? 3 : 1.5; ctx.globalAlpha = e.guardHit > 0 ? 0.95 : 0.5;
       ctx.beginPath(); ctx.arc(e.x, e.y, s + 5, -2.4, -0.7); ctx.stroke(); ctx.globalAlpha = 1;
@@ -711,7 +766,7 @@ function drawEnemies(ctx, game, vis) {
       mark(ctx, 'aturdido', e.x, e.y, s + 2);
       for (let i = 0; i < 3; i++) { const a = t * 3 + (i * Math.PI * 2) / 3; mark(ctx, 'estrellita', e.x + Math.cos(a) * (s + 6), e.y - s * 0.6 + Math.sin(a) * 4, 2); }
     }
-    if (st.burn) for (let i = 0; i < 3; i++) mark(ctx, 'llama', e.x + Math.sin(t * 10 + i * 2) * s * 0.5, e.y - s - 4 - ((t * 40 + i * 9) % 12), 3);
+    if (st.burn && !burnFlames(ctx, e, t)) for (let i = 0; i < 3; i++) mark(ctx, 'llama', e.x + Math.sin(t * 10 + i * 2) * s * 0.5, e.y - s - 4 - ((t * 40 + i * 9) % 12), 3);
     if (st.poison) for (let i = 0; i < 2; i++) mark(ctx, 'veneno', e.x + Math.cos(t * 6 + i * 3) * s * 0.6, e.y - s - 2 - ((t * 25 + i * 7) % 10), 2.5);
     if (st.wet) mark(ctx, 'mojado', e.x, e.y, s + 4);
     if (st.slow) mark(ctx, 'lento', e.x, e.y, s + 7);

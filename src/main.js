@@ -26,7 +26,7 @@ import { resetTips, updateTips } from './tips.js';
 import { render } from './render.js';
 import { loadAssets } from './assets.js';
 import { installIcons } from './icons.js';
-import { powerSprite, oneShot, tileLine } from './fxsprites.js';
+import { lookSprite, oneShot, tileLine } from './fxsprites.js';
 import { setupTouch } from './touch.js';
 import { dist2, rand } from './utils.js';
 
@@ -347,7 +347,13 @@ class Game {
     const beforeItemSyn = new Set(p.itemSynergies.map((s) => s.id));
     const syn = applyOption(this, opt);
     if (opt.type === 'element') this.audio.play('element');
-    for (const s of syn) { this.ui.announce(`¡Sinergia: ${s.name}!`, '#ce93d8', 3); this.audio.play('synergy'); this.flash('#ce93d8', 0.4); }
+    for (const { syn: s, up } of syn) {
+      this.ui.announce(up ? `¡Sinergia mejorada: ${s.name}!` : `¡Sinergia: ${s.name}!`, '#ce93d8', 3);
+      this.audio.play('synergy'); this.flash('#ce93d8', 0.4);
+      if (!up) continue;
+      this.addRing(p.x, p.y, 20, 260, '#ce93d8', 0.7);
+      for (const el of s.elements) this.particles.emitElement(p.x, p.y, el, 22, { speed: 240 });
+    }
     const evos = checkEvolutions(this);
     for (const ev of evos) {
       this.ui.announce(`¡Evolución: ${ev.to.name}!`, '#ffd54f', 3.5);
@@ -466,16 +472,19 @@ class Game {
     } });
   }
 
-  addLightning(pts, color, id) {
-    const spr = powerSprite(id);
+  addLightning(pts, pw, endHit = true) {
+    const spr = lookSprite(pw), color = pw.color;
     if (spr) {
-      for (let i = 1; i < pts.length; i++) oneShot(this, id + '_golpe', pts[i][0], pts[i][1], { additive: true });
-      this.addEffect({ dur: 0.24, additive: true, draw(ctx, k) {
+      const hit = lookSprite(pw, '_golpe');
+      for (let i = 1; i < pts.length - (endHit ? 0 : 1); i++) oneShot(this, hit, pts[i][0], pts[i][1], { additive: !hit?.solido, mid: !!hit?.solido });
+      const solid = !!spr.solido; // `solido`: figuras con color propio (almas), que sumadas quedarían blancas
+      this.addEffect({ dur: 0.24, additive: !solid, mid: solid, draw(ctx, k) {
         ctx.globalAlpha = 1 - k * k;
         for (let i = 1; i < pts.length; i++) {
           const [ax, ay] = pts[i - 1], [bx, by] = pts[i];
           ctx.save(); ctx.translate(ax, ay); ctx.rotate(Math.atan2(by - ay, bx - ax));
-          tileLine(ctx, spr, Math.hypot(bx - ax, by - ay), (Math.floor(k * 0.24 * spr.fps) + i) % spr.frames, 1, true);
+          const len = Math.hypot(bx - ax, by - ay);
+          tileLine(ctx, spr, len, (Math.floor(k * 0.24 * spr.fps) + i) % spr.frames, solid ? Math.max(0.5, Math.min(1, len / spr.fw)) : 1, true);
           ctx.restore();
         }
         ctx.globalAlpha = 1;
@@ -601,7 +610,7 @@ class Game {
     this.player.update(dt);
 
     this.grid.clear();
-    for (const e of this.enemies) this.grid.insert(e);
+    for (const e of this.enemies) if (!e.ally) this.grid.insert(e);
 
     updateSpawner(this, dt);
     updateOrbSpawner(this, dt);

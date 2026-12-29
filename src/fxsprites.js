@@ -6,6 +6,18 @@ const TAU = Math.PI * 2;
 
 export const powerSprite = (id) => ASSETS.get('powers', id);
 
+// Sprite de un poder según su aspecto: `<id>_2` desde la primera característica y `<id>_3` desde la segunda.
+// Si ese dibujo no existe usa el anterior. `suf` elige una pieza ('_golpe', '_punta'...).
+export function lookSprite(pw, suf = '') {
+  let e = pw.sprites[suf];
+  if (e !== undefined) return e;
+  e = null;
+  for (let n = pw.look; n > 1 && !e; n--) e = powerSprite(`${pw.def.id}_${n}${suf}`);
+  e = e || powerSprite(pw.def.id + suf);
+  if (ASSETS.loaded && !ASSETS.lazy[pw.def.id]) pw.sprites[suf] = e;
+  return e;
+}
+
 // Sprite que apunta en `angle`. Si mira a la izquierda se espeja, para no quedar cabeza abajo.
 export function putAimed(ctx, entry, frame, angle, opts) {
   ctx.rotate(angle);
@@ -26,15 +38,15 @@ export function ringSprites(ctx, entry, x, y, r, { t = 0, rot = 0, k = 1, n = 0,
     const f = Math.floor(t * e.fps + i * 2.6) % e.frames;
     ctx.save();
     ctx.translate(x + Math.cos(a) * r, y + Math.sin(a) * r);
-    if (entry.forma === 'pie') { if (i % 2) ctx.scale(-1, 1); } else ctx.rotate(a);
+    if (entry.forma === 'pie') { if (i % 2) ctx.scale(-1, 1); } else { ctx.rotate(a); if (entry.derecho && Math.cos(a) < 0) ctx.scale(1, -1); }
     ASSETS.put(ctx, e, f, { k, glow });
     ctx.restore();
   }
 }
 
-// Onda que se abre: usada por las novas y las habilidades de clase. `k` va de 0 a 1.
+// Onda que se abre: usada por las novas y las habilidades de clase. `k` va de 0 a 1; `id` puede ser el sprite ya elegido.
 export function waveSprites(ctx, id, x, y, maxR, k, t, spin = 0) {
-  const e = powerSprite(id);
+  const e = typeof id === 'string' ? powerSprite(id) : id;
   if (!e) return false;
   const alpha = ctx.globalAlpha;
   ctx.globalAlpha = alpha * Math.min(1, (1 - k) / 0.3);
@@ -43,16 +55,19 @@ export function waveSprites(ctx, id, x, y, maxR, k, t, spin = 0) {
   return true;
 }
 
-// Animación de una sola vez (impactos y explosiones) como efecto del juego.
-export function oneShot(game, id, x, y, { k = 1, angle = null, follow = null, additive = false } = {}) {
-  const e = powerSprite(id);
+// Animación de una sola vez (impactos y explosiones) como efecto del juego. `id` puede ser el sprite ya elegido.
+// `r`: radio en el mundo, para los sprites que guardan el suyo. `low`: se dibuja en el piso, debajo de los enemigos.
+// `mid`: encima de los enemigos pero debajo del jugador, para que las explosiones no lo tapen.
+export function oneShot(game, id, x, y, { k = 1, r = 0, angle = null, follow = null, additive = false, low = false, mid = false, glow = 0.35 } = {}) {
+  const e = typeof id === 'string' ? powerSprite(id) : id;
   if (!e) return false;
-  game.addEffect({ dur: e.frames / e.fps, additive, draw(ctx, q) {
+  if (r && e.r) k = r / e.r;
+  game.addEffect({ dur: e.frames / e.fps, additive, low, mid, draw(ctx, q) {
     ctx.save();
     ctx.globalAlpha = Math.min(1, (1 - q) * 5);
     ctx.translate(follow ? follow.x : x, follow ? follow.y : y);
     const f = Math.min(e.frames - 1, Math.floor(q * e.frames));
-    if (angle === null) ASSETS.put(ctx, e, f, { k, glow: 0.35 }); else putAimed(ctx, e, f, angle, { k, glow: 0.35 });
+    if (angle === null) ASSETS.put(ctx, e, f, { k, glow }); else putAimed(ctx, e, f, angle, { k, glow });
     ctx.restore(); ctx.globalAlpha = 1;
   } });
   return true;

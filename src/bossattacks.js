@@ -67,7 +67,7 @@ function updateCharge(g, e, dt) {
   const c = e.charges;
   if (c.wait > 0) { c.wait -= dt; return false; }
   if (!c.on) {
-    if (c.n-- <= 0) { e.charges = null; return false; }
+    if (c.n-- <= 0) { e.charges = null; e.castPose = false; return false; }
     c.on = true; c.t = 0; c.ang = aim(g, e);
     line(g, e, e.x, e.y, c.ang, c.len, e.size * 1.5, c.delay, 0, { dmgPlayer: 0, quiet: true });
   }
@@ -105,12 +105,12 @@ export function updateBossAttacks(g, e, dt) {
     return true;
   }
   if (e.charges && updateCharge(g, e, dt)) return true;
-  if (e.castT > 0) { e.castT -= dt; e.atkT = 0.3; return true; }
+  if (e.castT > 0) { e.castT -= dt; e.atkT = 0.3; if (e.castT <= 0) e.castPose = false; return true; }
   e.skillCd = (e.skillCd ?? 3) - dt;
   if (e.skillCd > 0 || dist(p.x, p.y, e.x, e.y) > 780) return false;
   const at = list[(e.skillN = (e.skillN ?? Math.floor(rand(0, list.length))) + 1) % list.length];
   e.skillCd = (e.phase2 ? 3.6 : 5.2) + at.cast;
-  e.castT = at.cast; e.atkT = 0.45;
+  e.castT = at.cast; e.atkT = 0.45; e.castPose = true;
   at.run(g, e, e.phase2);
   g.addText(e.x, e.y - e.size - 34, at.name, '#ff8a94', 17);
   g.audio.play('bossCast');

@@ -1,5 +1,6 @@
 // Corre muchas partidas en paralelo y resume.
 //   node tools/simulador/medir.mjs salida.jsonl semillas=2 clases=fuego,agua mapas=pradera perfiles=bueno,nuevo dificultades=0 modos=normal mejoras=0
+// Para sumar partidas a un archivo que ya existe: desde=3 arranca en la semilla 3.
 import { spawn } from 'node:child_process';
 import { appendFileSync, readFileSync, existsSync } from 'node:fs';
 import { cpus } from 'node:os';
@@ -8,25 +9,27 @@ const [salida, ...resto] = process.argv.slice(2);
 const op = Object.fromEntries(resto.map((x) => x.split('=')));
 const lista = (k, d) => (op[k] || d).split(',');
 
-if (salida === '--uno') { // proceso hijo: recibe partidas de a una
+if (salida === '--uno') { // proceso hijo: juega una sola partida, así la misma semilla da siempre la misma
   const { sembrar } = await import('./juego.mjs');
   const { jugar } = await import('./bot.mjs');
   process.on('message', (c) => { sembrar(c.semilla); process.send({ ...c, ...jugar(c) }); });
   process.send('listo');
 } else if (!salida) { console.log('Falta el archivo de salida'); process.exit(1); } else {
   const casos = [];
-  for (let s = 1; s <= Number(op.semillas || 1); s++) for (const mapa of lista('mapas', 'pradera')) for (const perfil of lista('perfiles', 'bueno,nuevo')) for (const dificultad of lista('dificultades', '0').map(Number)) for (const modo of lista('modos', 'normal')) for (const mejoras of lista('mejoras', '0').map(Number)) for (const clase of lista('clases', 'fuego,agua,aire,tierra,luz,oscuridad')) casos.push({ semilla: s * 1000 + 7, mapa, perfil, dificultad, modo, mejoras, clase, hasta: Number(op.hasta || 2400) });
+  const desde = Number(op.desde || 1);
+  for (let s = desde; s < desde + Number(op.semillas || 1); s++) for (const mapa of lista('mapas', 'pradera')) for (const perfil of lista('perfiles', 'bueno,nuevo')) for (const dificultad of lista('dificultades', '0').map(Number)) for (const modo of lista('modos', 'normal')) for (const mejoras of lista('mejoras', '0').map(Number)) for (const clase of lista('clases', 'fuego,agua,aire,tierra,luz,oscuridad')) casos.push({ semilla: s * 1000 + 7, mapa, perfil, dificultad, modo, mejoras, clase, hasta: Number(op.hasta || 2400) });
   const antes = existsSync(salida) ? readFileSync(salida, 'utf8').split('\n').filter(Boolean).map(JSON.parse) : [];
   const res = [];
   let i = 0;
-  await Promise.all(Array.from({ length: Math.min(Number(op.procesos) || cpus().length, casos.length) }, () => new Promise((fin) => {
+  const una = (c) => new Promise((fin) => {
     const h = spawn(process.execPath, ['--no-warnings', new URL(import.meta.url).pathname, '--uno'], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
     h.on('message', (m) => {
-      if (m !== 'listo') { res.push(m); appendFileSync(salida, JSON.stringify(m) + '\n'); }
-      if (i < casos.length) h.send(casos[i++]); else h.kill();
+      if (m === 'listo') return h.send(c);
+      res.push(m); appendFileSync(salida, JSON.stringify(m) + '\n'); h.kill();
     });
     h.on('exit', fin);
-  })));
+  });
+  await Promise.all(Array.from({ length: Number(op.procesos) || cpus().length }, async () => { while (i < casos.length) await una(casos[i++]); }));
   resumen(antes.concat(res));
 }
 

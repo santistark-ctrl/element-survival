@@ -7,6 +7,18 @@ export const ASSETS = {
   loaded: false,
   data: {},          // { categoria: { id: entrada } }
   whites: new Map(), // versiones blancas (flash de daño)
+  lazy: {},          // { grupo: [[categoria, id, def]] } láminas que se piden recién cuando hacen falta (`lazy` en el manifest)
+
+  // Pide las láminas de un grupo (los aspectos y piezas de un poder). Mientras llegan se dibuja con lo que haya.
+  need(group) {
+    const l = this.lazy[group];
+    if (!l) return Promise.resolve();
+    return l.job || (l.job = (async () => {
+      const got = await Promise.all(l.map(([cat, id, def]) => loadSprite(cat, id, def)));
+      delete this.lazy[group];
+      await trimAll(got.filter(Boolean));
+    })());
+  },
 
   get(cat, id) {
     const c = this.data[cat];
@@ -21,15 +33,20 @@ export const ASSETS = {
 
   // Dibuja un frame centrado en (0,0) del contexto actual, con altura destino `h`.
   draw(ctx, entry, frame, h, white = false) {
-    const img = white ? this.white(entry) : entry.img;
-    const w = h * (entry.fw / entry.fh);
-    ctx.drawImage(img, frame * entry.fw, 0, entry.fw, entry.fh, -w / 2, -h / 2, w, h);
+    const { fw, fh } = entry, k = h / fh, c = entry.cuadros ? entry.cells : null, i = frame * CELL;
+    if (!c) ctx.drawImage(white ? this.white(entry) : entry.img, frame * fw, 0, fw, fh, -fw * k / 2, -h / 2, fw * k, h);
+    else if (c[i + 2]) ctx.drawImage(white ? this.white(entry) : entry.img, c[i], c[i + 1], c[i + 2], c[i + 3], (c[i + 4] - fw / 2) * k, (c[i + 5] - fh / 2) * k, c[i + 2] * k, c[i + 3] * k);
   },
 
   // ─── Sprites con filas de animación, ancla y capa de brillo ───
-  // Durante la escena, `glowQueue` guarda qué partes brillan; el render las repite
-  // después de la iluminación para que se vean en la oscuridad.
+  // Durante la escena, `glowQueue` junta las láminas con partes que brillan y cada una guarda en `pend`
+  // cuáles; el render las repite después de la iluminación para que se vean en la oscuridad.
+  // Van agrupadas por lámina (al sumarse, el orden no importa): así la placa de video cambia menos de imagen.
   glowQueue: null,
+  beginGlow(on) {
+    if (this.glowQueue) for (const e of this.glowQueue) e.pend.length = 0;
+    this.glowQueue = on ? [] : null;
+  },
 
   // Animación `name` de una entrada (o la tira entera si no tiene filas).
   anim(entry, name) {
@@ -41,15 +58,20 @@ export const ASSETS = {
   },
 
   // Dibuja un frame con su ancla en (0,0), `k` px de mundo por px de sprite, sin suavizado.
-  put(ctx, entry, frame, { k = 1, row = 0, white = false, glow = 0.7, dw = 0 } = {}) {
-    const { fw, fh, ax, ay } = entry, kx = dw ? dw / fw : k;
+  // `at`: [escala x, escala y, x, y] de la transformación en uso, si ya se sabe; pedírsela al lienzo cuesta.
+  put(ctx, entry, frame, { k = 1, row = 0, white = false, glow = 0.7, dw = 0, at = null } = {}) {
+    const { ax, ay, cells: c } = entry, kx = dw ? dw / entry.fw : k, i = (row * entry.cols + frame) * CELL, w = c[i + 2], h = c[i + 3];
     const smooth = ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled = false;
-    const b = entry.boxes, i = (row * entry.cols + frame) * 4;
-    const x = b ? b[i] : 0, y = b ? b[i + 1] : 0, w = b ? b[i + 2] : fw, h = b ? b[i + 3] : fh;
-    if (w) ctx.drawImage(white ? this.white(entry) : entry.img, frame * fw + x, row * fh + y, w, h, -ax * k + x * kx, -ay * k + y * k, w * kx, h * k);
+    if (w) ctx.drawImage(white ? this.white(entry) : entry.img, c[i], c[i + 1], w, h, -ax * k + c[i + 4] * kx, -ay * k + c[i + 5] * k, w * kx, h * k);
     ctx.imageSmoothingEnabled = smooth;
-    if (entry.glow && this.glowQueue && !white && glow > 0 && (!b || b[((row + entry.rows) * entry.cols + frame) * 4 + 2])) this.glowQueue.push([entry, frame, row, k, dw, ctx.globalAlpha * (ctx.fadeK || 1) * glow, ctx.getTransform()]);
+    if (!entry.glow || !this.glowQueue || white || !(glow > 0)) return;
+    const g = i + entry.rows * entry.cols * CELL, p = entry.pend;
+    if (!c[g + 2]) return;
+    if (!p.length) this.glowQueue.push(entry);
+    const a = ctx.globalAlpha * (ctx.fadeK || 1) * glow;
+    if (at) p.push(g, k, kx, a, at[0], 0, 0, at[1], at[2], at[3]);
+    else { const m = ctx.getTransform(); p.push(g, k, kx, a, m.a, m.b, m.c, m.d, m.e, m.f); }
   },
 
   // Repite la capa de brillo de todo lo dibujado con put(). El contexto ya debe estar en modo aditivo.
@@ -58,13 +80,40 @@ export const ASSETS = {
     if (!q || !q.length) return;
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    for (const [e, frame, row, k, dw, alpha, m] of q) {
-      ctx.setTransform(m); ctx.globalAlpha = alpha;
-      const { fw, fh, ax, ay, boxes: b } = e, r = row + e.rows, i = (r * e.cols + frame) * 4, kx = dw ? dw / fw : k;
-      const x = b ? b[i] : 0, y = b ? b[i + 1] : 0, w = b ? b[i + 2] : fw, h = b ? b[i + 3] : fh;
-      ctx.drawImage(e.img, frame * fw + x, r * fh + y, w, h, -ax * k + x * kx, -ay * k + y * k, w * kx, h * k);
+    for (const { img, ax, ay, cells: c, pend: p } of q) {
+      for (let j = 0; j < p.length; j += 10) {
+        const i = p[j], k = p[j + 1], kx = p[j + 2], w = c[i + 2], h = c[i + 3];
+        ctx.setTransform(p[j + 4], p[j + 5], p[j + 6], p[j + 7], p[j + 8], p[j + 9]); ctx.globalAlpha = p[j + 3];
+        ctx.drawImage(img, c[i], c[i + 1], w, h, -ax * k + c[i + 4] * kx, -ay * k + c[i + 5] * k, w * kx, h * k);
+      }
+      p.length = 0;
     }
     ctx.restore();
+  },
+
+  // Cuadro teñido, para el destello al recibir un golpe. Se guarda por cuadro y no la lámina entera:
+  // cada poder tiñe de su color y una lámina por color ocuparía demasiada memoria.
+  tints: 0,
+  tint(entry, frame, row, color) {
+    const m = entry.tint || (entry.tint = new Map()), key = color + (row * entry.cols + frame);
+    let c = m.get(key);
+    if (c) return c;
+    if (++this.tints > 900) { for (const cat in this.data) for (const id in this.data[cat]) delete this.data[cat][id].tint; this.tints = 0; return this.tint(entry, frame, row, color); }
+    const e = entry.cells, i = (row * entry.cols + frame) * CELL;
+    c = document.createElement('canvas');
+    c.x = e[i + 4]; c.y = e[i + 5]; c.width = Math.max(1, e[i + 2]); c.height = Math.max(1, e[i + 3]);
+    const cx = c.getContext('2d'), pinta = () => cx.drawImage(entry.img, e[i], e[i + 1], c.width, c.height, 0, 0, c.width, c.height);
+    pinta();
+    cx.globalCompositeOperation = 'source-atop'; cx.globalAlpha = 0.6; cx.fillStyle = color; cx.fillRect(0, 0, c.width, c.height);
+    cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = 0.45; pinta(); // se aclara sin perder el dibujo
+    m.set(key, c);
+    return c;
+  },
+  putTint(ctx, entry, frame, row, k, color) {
+    const c = this.tint(entry, frame, row, color), smooth = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(c, (c.x - entry.ax) * k, (c.y - entry.ay) * k, c.width * k, c.height * k);
+    ctx.imageSmoothingEnabled = smooth;
   },
 
   // Silueta blanca cacheada (para el parpadeo al recibir daño).
@@ -72,7 +121,7 @@ export const ASSETS = {
     let c = this.whites.get(entry);
     if (c) return c;
     c = document.createElement('canvas');
-    c.width = entry.img.width; c.height = entry.fh * entry.rows; // sin la mitad de brillo
+    c.width = entry.img.width; c.height = entry.cuadros ? entry.img.height : entry.fh * entry.rows; // en grilla, sin la mitad de brillo
     const cx = c.getContext('2d');
     cx.drawImage(entry.img, 0, 0);
     cx.globalCompositeOperation = 'source-in';
@@ -83,23 +132,33 @@ export const ASSETS = {
   },
 };
 
-// Caja justa de cada cuadro (x, y, ancho, alto de lo que no es transparente), cuerpo y brillo.
-// Con cientos de enemigos, no pintar lo vacío ahorra buena parte del dibujo. Si el navegador no
-// deja leer la imagen, se dibuja el cuadro entero como siempre.
-function findBoxes(e) {
-  const { img, fw, fh, cols } = e, rows = Math.floor(img.height / fh);
+// Dónde está cada cuadro: x, y, ancho y alto dentro de la lámina, y su corrimiento x, y desde la esquina
+// del cuadro. Primero el cuerpo y después el brillo, fila por fila; ancho 0 = cuadro vacío.
+// Las láminas compactas lo traen en el manifest (`cuadros`); en una grilla se calcula acá.
+const CELL = 6;
+function gridCells({ img, fw, fh, cols }) {
+  const rows = Math.max(1, Math.floor(img.height / fh)), out = new Int16Array(rows * cols * CELL);
+  for (let r = 0, i = 0; r < rows; r++) for (let f = 0; f < cols; f++, i += CELL) { out[i] = f * fw; out[i + 1] = r * fh; out[i + 2] = fw; out[i + 3] = fh; }
+  return out;
+}
+
+// Ajusta los cuadros de una grilla a lo que no es transparente. Con cientos de enemigos, no pintar lo
+// vacío ahorra buena parte del dibujo. Si el navegador no deja leer la imagen, se dibuja el cuadro entero.
+function trimCells(e) {
+  const { img, fw, fh } = e, out = gridCells(e);
   const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
   const cx = c.getContext('2d', { willReadFrequently: true });
   cx.drawImage(img, 0, 0);
   const px = new Uint32Array(cx.getImageData(0, 0, c.width, c.height).data.buffer), W = c.width;
-  const out = new Int16Array(rows * cols * 4);
-  for (let r = 0, i = 0; r < rows; r++) for (let f = 0; f < cols; f++, i += 4) {
+  for (let i = 0; i < out.length; i += CELL) {
+    const sx = out[i], sy = out[i + 1];
     let x0 = fw, y0 = fh, x1 = -1, y1 = -1;
-    for (let y = 0; y < fh; y++) for (let x = 0, p = (r * fh + y) * W + f * fw; x < fw; x++, p++) {
+    for (let y = 0; y < fh; y++) for (let x = 0, p = (sy + y) * W + sx; x < fw; x++, p++) {
       if (!(px[p] >>> 24)) continue;
       if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y;
     }
-    if (x1 >= 0) { out[i] = x0; out[i + 1] = y0; out[i + 2] = x1 - x0 + 1; out[i + 3] = y1 - y0 + 1; }
+    if (x1 < 0) { out[i + 2] = 0; continue; }
+    out[i] = sx + x0; out[i + 1] = sy + y0; out[i + 2] = x1 - x0 + 1; out[i + 3] = y1 - y0 + 1; out[i + 4] = x0; out[i + 5] = y0;
   }
   return out;
 }
@@ -111,6 +170,31 @@ function loadImage(src) {
     img.onerror = () => resolve(null);
     img.src = src;
   });
+}
+
+async function loadSprite(cat, id, def) {
+  const img = await loadImage('assets/' + def.file);
+  if (!img) { console.warn(`[assets] no se pudo cargar ${def.file}`); return null; }
+  const fh = def.fh || img.height;
+  const fw = def.fw || fh;
+  const cols = def.cols || Math.max(1, Math.floor(img.width / fw));
+  const e = {
+    ...def, img, fw, fh, cols, frames: def.frames || cols, fps: def.fps || 6, scale: def.scale || 1,
+    rows: def.rows || 1, ax: def.ax ?? fw / 2, ay: def.ay ?? fh / 2, pend: [],
+  };
+  e.cells = def.cuadros ? Int16Array.from(def.cuadros) : gridCells(e);
+  return ASSETS.data[cat][id] = e;
+}
+
+// Ajusta las grillas de a poco, sin trabar el juego.
+async function trimAll(list) {
+  let t = performance.now();
+  for (const e of list) {
+    if (e.cuadros || e.fw > 512) continue;
+    try { e.cells = trimCells(e); } catch (_) { return false; }
+    if (performance.now() - t > 6) { await new Promise((r) => setTimeout(r)); t = performance.now(); }
+  }
+  return true;
 }
 
 export async function loadAssets() {
@@ -125,29 +209,14 @@ export async function loadAssets() {
     ASSETS.data[cat] = {};
     for (const id in manifest[cat]) {
       const def = manifest[cat][id];
-      jobs.push(loadImage('assets/' + def.file).then((img) => {
-        if (!img) { console.warn(`[assets] no se pudo cargar ${def.file}`); return; }
-        const fh = def.fh || img.height;
-        const fw = def.fw || fh;
-        ASSETS.data[cat][id] = {
-          ...def, img, fw, fh, frames: def.frames || Math.max(1, Math.floor(img.width / fw)), fps: def.fps || 6, scale: def.scale || 1,
-          cols: Math.floor(img.width / fw), rows: def.rows || 1, ax: def.ax ?? fw / 2, ay: def.ay ?? fh / 2,
-        };
-      }));
+      if (def.lazy) (ASSETS.lazy[def.lazy] || (ASSETS.lazy[def.lazy] = [])).push([cat, id, def]);
+      else jobs.push(loadSprite(cat, id, def));
     }
   }
   await Promise.all(jobs);
   ASSETS.loaded = true;
-  // las cajas se calculan de a poco mientras se ve el menú
-  (async () => {
-    let t = performance.now();
-    for (const cat in ASSETS.data) if (cat !== 'tiles' && cat !== 'icons') for (const e of Object.values(ASSETS.data[cat])) {
-      if (e.fw > 512) continue;
-      try { e.boxes = findBoxes(e); } catch (_) { return; }
-      if (performance.now() - t > 6) { await new Promise((r) => setTimeout(r)); t = performance.now(); }
-    }
-    ASSETS.boxed = true;
-  })();
+  // las que vinieron en grilla se ajustan de a poco mientras se ve el menú
+  trimAll(Object.keys(ASSETS.data).filter((c) => c !== 'tiles' && c !== 'icons').flatMap((c) => Object.values(ASSETS.data[c]))).then((ok) => { if (ok) ASSETS.boxed = true; });
   const n = Object.values(ASSETS.data).reduce((a, c) => a + Object.keys(c).length, 0);
   if (n) console.log(`[assets] ${n} sprites cargados`);
 }

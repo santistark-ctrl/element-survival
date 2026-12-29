@@ -76,6 +76,12 @@ function decidir(P) {
   return cerca;
 }
 
+// Dirección en la que camina el bot en este cuadro, para usarlo en otras mediciones.
+export function caminar(perfil = 'bueno') {
+  if (game.frame % PERFILES[perfil].cada === 0) decidir(PERFILES[perfil]);
+  return { x: paso[0], y: paso[1] };
+}
+
 // Juega una partida entera. Devuelve un resumen.
 export function jugar({ clase, mapa, perfil = 'bueno', dificultad = 0, modo = 'normal', mejoras = 0, hasta = 3000, cadaCuadro }) {
   const P = PERFILES[perfil], D = game.save.data;
