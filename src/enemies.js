@@ -173,7 +173,7 @@ export function killEnemy(game, e) {
     };
     game.addEffect({ dur, low: !e.boss, draw(ctx, k) { pose(ctx, Math.min(die.frames - 1, Math.floor(k * die.frames)), rest ? 1 : Math.min(1, (1 - k) * 4), z * (1 - k)); } });
     // lo que queda de un jefe (la corona, el martillo, la espada) sigue unos segundos en el piso, debajo del botín
-    if (rest) game.addEffect({ dur: dur + rest, low: true, draw(ctx, k) { const t = k * (dur + rest); if (t >= dur) pose(ctx, die.frames - 1, Math.min(1, dur + rest - t)); } });
+    if (rest) game.addEffect({ dur: dur + rest, floor: true, draw(ctx, k) { const t = k * (dur + rest); if (t >= dur) pose(ctx, die.frames - 1, Math.min(1, dur + rest - t)); } });
   } else game.addEffect({ dur: big ? 0.5 : 0.28, draw(ctx, k) {
     ctx.save(); ctx.translate(x, y - k * 10); ctx.scale(flip * scale * (1 + k * 0.5), scale * (1 - k * 0.4));
     ctx.globalAlpha = (1 - k) * 0.9;

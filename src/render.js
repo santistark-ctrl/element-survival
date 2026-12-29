@@ -81,7 +81,7 @@ export function render(game) {
 
   ctx.save();
   ctx.translate(-cam.x, -cam.y);
-  ASSETS.glowQueue = game.quality.light ? [] : null; // en los escalones livianos no se repite la capa de brillo
+  ASSETS.beginGlow(game.quality.light); // en los escalones livianos no se repite la capa de brillo
   game.map.draw(ctx, cam, game.time);
   drawPlaces(ctx, game, vis, false);
 
@@ -103,6 +103,7 @@ export function render(game) {
   drawHazards(ctx, game);
   drawShadows(ctx, game, vis);
   drawAltars(ctx, game, vis);
+  for (const ef of game.effects) if (ef.floor) ef.draw(ctx, Math.min(1, ef.t / ef.dur)); // restos de los jefes: debajo del botín
   drawPickups(ctx, game, vis);
   fade(ctx, fx);
   drawFields(ctx, game);
@@ -118,7 +119,7 @@ export function render(game) {
   drawPlayer(ctx, game);
   drawPlaces(ctx, game, vis, true);
   fade(ctx, fx);
-  for (const ef of game.effects) if (!ef.additive && !ef.low && !ef.mid) ef.draw(ctx, Math.min(1, ef.t / ef.dur));
+  for (const ef of game.effects) if (!ef.additive && !ef.low && !ef.mid && !ef.floor) ef.draw(ctx, Math.min(1, ef.t / ef.dur));
   unfade(ctx);
   drawEnemyShots(ctx, game, vis); // al final: ningún poder propio los tapa
 
@@ -708,7 +709,7 @@ function enemyPose(e, asset, t) {
 }
 
 function drawEnemies(ctx, game, vis) {
-  const p = game.player, t = game.time;
+  const p = game.player, t = game.time, M = ctx.getTransform(); // la cámara: solo escala y corrimiento
   for (const e of game.enemies) {
     if (e.dead || !vis(e.x, e.y, e.size * (e.boss ? 3 : 2) + 40)) continue;
     const st = e.status;
@@ -716,21 +717,28 @@ function drawEnemies(ctx, game, vis) {
     const sp = asset ? null : getEnemySprite(e, false);
     const scale = e.size / e.def.size;
     const spawnK = Math.min(1, e.spawnT / 0.35);
-    ctx.save();
-    if (asset) {
-      // el sprite ya trae su propio movimiento: solo se ubica, se espeja y se estira al embestir
-      ctx.translate(e.x, e.y + (FLOATING.has(e.shape) ? Math.sin(t * 5 + e.wobble) * 3 : 0) - (e.air ? e.air.z : 0));
-      if (e.air) ctx.rotate(e.air.rot);
-      else if (e.sinkT > t) { ctx.beginPath(); ctx.rect(-e.size * 3, -e.size * 5, e.size * 6, e.size * 5.75); ctx.clip(); ctx.translate(0, e.size * e.sink); } // se hunde en la arena
-      if (p.x < e.x) ctx.scale(-1, 1);
-      if (e.dashT > 0) ctx.scale(1.1, 0.94);
-    } else enemyTransform(ctx, e, p, t);
+    let at = null;
+    if (asset && !e.air && !(e.sinkT > t)) {
+      // casi todos: se ubica, se espeja y se estira al embestir de una sola vez. Con cientos de enemigos, guardar y recuperar el estado del lienzo se nota.
+      const dash = e.dashT > 0, y = e.y + (FLOATING.has(e.shape) ? Math.sin(t * 5 + e.wobble) * 3 : 0);
+      at = [M.a * (p.x < e.x ? -1 : 1) * (dash ? 1.1 : 1), M.d * (dash ? 0.94 : 1), M.a * e.x + M.e, M.d * y + M.f];
+      ctx.setTransform(at[0], 0, 0, at[1], at[2], at[3]);
+    } else {
+      ctx.save();
+      if (asset) {
+        ctx.translate(e.x, e.y + (FLOATING.has(e.shape) ? Math.sin(t * 5 + e.wobble) * 3 : 0) - (e.air ? e.air.z : 0));
+        if (e.air) ctx.rotate(e.air.rot);
+        else { ctx.beginPath(); ctx.rect(-e.size * 3, -e.size * 5, e.size * 6, e.size * 5.75); ctx.clip(); ctx.translate(0, e.size * e.sink); } // se hunde en la arena
+        if (p.x < e.x) ctx.scale(-1, 1);
+        if (e.dashT > 0) ctx.scale(1.1, 0.94);
+      } else enemyTransform(ctx, e, p, t);
+    }
     ctx.globalAlpha = (e.ghost ? 0.82 : 1) * spawnK * (e.air && !e.air.fly && Math.sin(e.air.a) < 0 ? 0.6 : 1); // detrás del tornado se ve a través del viento
     if (asset) {
       // sprite de assets/: animado por tiempo, escalado al tamaño del enemigo
       const k = ((e.size * 2.4 * asset.scale) / asset.fh) * (0.5 + spawnK * 0.5) * (e.flash > 0 ? 1 + e.flash * 0.6 : 1);
       const [row, fr] = enemyPose(e, asset, t);
-      ASSETS.put(ctx, asset, fr, { k, row });
+      ASSETS.put(ctx, asset, fr, { k, row, at });
       if (e.flash > 0) { ctx.globalAlpha = Math.min(1, e.flash / 0.06) * (e.boss ? 0.5 : 1); ASSETS.putTint(ctx, asset, fr, row, k, e.flashColor); }
     } else {
       const pop = e.flash > 0 ? 1 + e.flash * 1.8 : 1; // el enemigo "salta" un instante al recibir un golpe
@@ -742,7 +750,7 @@ function drawEnemies(ctx, game, vis) {
         ctx.drawImage(fs.canvas, -fs.pad, -fs.pad, fs.size, fs.size);
       }
     }
-    ctx.restore();
+    if (at) { ctx.setTransform(M); ctx.globalAlpha = 1; } else ctx.restore();
     if (e.air) continue;
 
     // indicadores de estado

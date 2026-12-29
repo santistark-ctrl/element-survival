@@ -39,9 +39,14 @@ export const ASSETS = {
   },
 
   // ─── Sprites con filas de animación, ancla y capa de brillo ───
-  // Durante la escena, `glowQueue` guarda qué partes brillan; el render las repite
-  // después de la iluminación para que se vean en la oscuridad.
+  // Durante la escena, `glowQueue` junta las láminas con partes que brillan y cada una guarda en `pend`
+  // cuáles; el render las repite después de la iluminación para que se vean en la oscuridad.
+  // Van agrupadas por lámina (al sumarse, el orden no importa): así la placa de video cambia menos de imagen.
   glowQueue: null,
+  beginGlow(on) {
+    if (this.glowQueue) for (const e of this.glowQueue) e.pend.length = 0;
+    this.glowQueue = on ? [] : null;
+  },
 
   // Animación `name` de una entrada (o la tira entera si no tiene filas).
   anim(entry, name) {
@@ -53,13 +58,20 @@ export const ASSETS = {
   },
 
   // Dibuja un frame con su ancla en (0,0), `k` px de mundo por px de sprite, sin suavizado.
-  put(ctx, entry, frame, { k = 1, row = 0, white = false, glow = 0.7, dw = 0 } = {}) {
+  // `at`: [escala x, escala y, x, y] de la transformación en uso, si ya se sabe; pedírsela al lienzo cuesta.
+  put(ctx, entry, frame, { k = 1, row = 0, white = false, glow = 0.7, dw = 0, at = null } = {}) {
     const { ax, ay, cells: c } = entry, kx = dw ? dw / entry.fw : k, i = (row * entry.cols + frame) * CELL, w = c[i + 2], h = c[i + 3];
     const smooth = ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled = false;
     if (w) ctx.drawImage(white ? this.white(entry) : entry.img, c[i], c[i + 1], w, h, -ax * k + c[i + 4] * kx, -ay * k + c[i + 5] * k, w * kx, h * k);
     ctx.imageSmoothingEnabled = smooth;
-    if (entry.glow && this.glowQueue && !white && glow > 0 && c[i + entry.rows * entry.cols * CELL + 2]) this.glowQueue.push([entry, frame, row, k, dw, ctx.globalAlpha * (ctx.fadeK || 1) * glow, ctx.getTransform()]);
+    if (!entry.glow || !this.glowQueue || white || !(glow > 0)) return;
+    const g = i + entry.rows * entry.cols * CELL, p = entry.pend;
+    if (!c[g + 2]) return;
+    if (!p.length) this.glowQueue.push(entry);
+    const a = ctx.globalAlpha * (ctx.fadeK || 1) * glow;
+    if (at) p.push(g, k, kx, a, at[0], 0, 0, at[1], at[2], at[3]);
+    else { const m = ctx.getTransform(); p.push(g, k, kx, a, m.a, m.b, m.c, m.d, m.e, m.f); }
   },
 
   // Repite la capa de brillo de todo lo dibujado con put(). El contexto ya debe estar en modo aditivo.
@@ -68,10 +80,13 @@ export const ASSETS = {
     if (!q || !q.length) return;
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    for (const [e, frame, row, k, dw, alpha, m] of q) {
-      ctx.setTransform(m); ctx.globalAlpha = alpha;
-      const { ax, ay, cells: c } = e, i = ((row + e.rows) * e.cols + frame) * CELL, kx = dw ? dw / e.fw : k, w = c[i + 2], h = c[i + 3];
-      ctx.drawImage(e.img, c[i], c[i + 1], w, h, -ax * k + c[i + 4] * kx, -ay * k + c[i + 5] * k, w * kx, h * k);
+    for (const { img, ax, ay, cells: c, pend: p } of q) {
+      for (let j = 0; j < p.length; j += 10) {
+        const i = p[j], k = p[j + 1], kx = p[j + 2], w = c[i + 2], h = c[i + 3];
+        ctx.setTransform(p[j + 4], p[j + 5], p[j + 6], p[j + 7], p[j + 8], p[j + 9]); ctx.globalAlpha = p[j + 3];
+        ctx.drawImage(img, c[i], c[i + 1], w, h, -ax * k + c[i + 4] * kx, -ay * k + c[i + 5] * k, w * kx, h * k);
+      }
+      p.length = 0;
     }
     ctx.restore();
   },
@@ -165,7 +180,7 @@ async function loadSprite(cat, id, def) {
   const cols = def.cols || Math.max(1, Math.floor(img.width / fw));
   const e = {
     ...def, img, fw, fh, cols, frames: def.frames || cols, fps: def.fps || 6, scale: def.scale || 1,
-    rows: def.rows || 1, ax: def.ax ?? fw / 2, ay: def.ay ?? fh / 2,
+    rows: def.rows || 1, ax: def.ax ?? fw / 2, ay: def.ay ?? fh / 2, pend: [],
   };
   e.cells = def.cuadros ? Int16Array.from(def.cuadros) : gridCells(e);
   return ASSETS.data[cat][id] = e;
