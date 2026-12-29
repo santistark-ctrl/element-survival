@@ -391,6 +391,8 @@ Con 350 enemigos y seis poderes al nivel 8 a la vez, la lógica tarda 0,6 ms por
 
 Con 350 enemigos y seis sinergias mejoradas a la vez, dibujar cuesta entre lo mismo y un 20% más que con las seis sin mejorar.
 
+Los dibujos nuevos de los 37 enemigos y los 9 jefes no lo cambiaron: en los cinco mapas con 350 enemigos, en tres con 900 y en cuatro peleas con jefe y 120 enemigos, dibujar cuesta lo mismo que antes, con un margen de 7%, medido sin placa de video. Al empezar, las imágenes ocupan 118 MB de memoria en vez de 233, y cada jefe suma entre 6 y 24 MB cuando le toca. La simulación da lo mismo partida por partida.
+
 ### Cómo medirlo
 
 ```bash

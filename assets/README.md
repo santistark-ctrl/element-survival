@@ -32,7 +32,8 @@ Campos opcionales:
 - `lum`: cuánta luz tira un proyectil (por defecto 0,55). Los dibujos claros llevan menos, porque si no se ven blancos.
 - `solido: true`: la cadena o su golpe se dibuja tal cual, sin sumarle luz al fondo.
 - `derecho`: en una figura `radial`, la mitad izquierda va espejada para que no quede cabeza abajo; en un proyectil, no gira con el rumbo.
-- `lazy`: id del poder que usa esa lámina; se carga recién cuando lo tenés. Lo pone solo `generar.py`.
+- `cols` y `cuadros`: lámina compacta. En vez de ir en una grilla, cada cuadro va recortado y pegado donde entra, así ocupa mucha menos memoria. `cuadros` tiene seis números por cuadro (`x`, `y`, ancho y alto del recorte en el PNG, y en qué lugar del frame va), fila por fila de a `cols`; con `glow`, después siguen los de la capa de brillo. Ancho 0 es un cuadro vacío. Lo arma solo `generar.py` para `player`, `enemies`, `bosses`, `powers` y `shots`. Un archivo tuyo puede ir en grilla: no pongas estos dos campos.
+- `lazy`: esa lámina no se carga al empezar. En un poder es el id del que la usa (se carga cuando lo tenés); en un jefe, su propio id (se carga un minuto antes de que llegue). Lo pone solo `generar.py`.
 
 ## Lista de sprites que usa el juego
 
@@ -40,11 +41,11 @@ Campos opcionales:
 - Filas: `reposo`, `caminar`, `lanzar`, `dano`, `muerte`. Si no hay `anims`, se usa la tira entera.
 
 ### `enemies` (ids = los de `src/data/enemies.js`)
-- Filas: `mover`, `ataque`, `golpe` y `muerte`. Las tres últimas van con `"loop": false`. Hoy las tienen `limo`, `murcielago` y `hongo`.
+- Filas: `mover`, `ataque`, `golpe` y `muerte`. Las tres últimas van con `"loop": false`. Las tienen los 37.
 - Con una sola fila en bucle también anda: el ataque, el golpe y la muerte se hacen por código.
 
 ### `bosses` (ids = los de `src/data/enemies.js`)
-- Filas: `mover` y `ataque` (4 frames, se usa al disparar y al embestir).
+- Filas: `mover`, `carga` (en bucle, mientras prepara un ataque), `ataque` (al disparar y al embestir), `golpe` y `muerte`. El último cuadro de `muerte` es lo que queda en el piso tres segundos más.
 
 ### `powers` (ids = los de `src/data/powers.js`)
 - Proyectiles, órbitas, zonas, trampas y golpes: una animación, apuntando a la derecha los que tienen dirección. El tamaño corresponde al `base` del poder; el juego lo escala con las mejoras.

@@ -116,7 +116,7 @@ survival/
 - **Clase**: `src/data/classes.js` (`look.feature`: flames | sash | staff | pads | halo | hood).
 - **Ítem**: `src/data/items.js` con `apply` (stats) o `powerMod` (modifica poderes).
 - **Sinergia**: `src/data/synergies.js` + su poder `evolved: true`. `minLevel` es el nivel que la activa y `upLevel` el que la mejora.
-- **Enemigo**: `src/data/enemies.js` (`shape` existente o nuevo en `sprites.js`) y sumarlo al `roster` de un mapa.
+- **Enemigo**: `src/data/enemies.js` (`shape` existente o nuevo en `sprites.js`) y sumarlo al `roster` de un mapa. Su dibujo va en `tools/arte/enemigos*.py`; sin él se dibuja por código.
 - **Mapa**: `src/data/maps.js` (colores, `decorStyle` (`grass`, `stone`, `lava`, `ice` o `void`), `darkness`, `hpMult`/`dmgMult` opcionales, `roster`, `bosses`).
 - **Balance**: `src/config.js` y `Game.difficulty()` en `main.js`.
 
@@ -126,11 +126,11 @@ Las 6 clases, los enemigos, los jefes, los poderes, los disparos, las gemas, la 
 
 Los **íconos** de la interfaz se dibujan en `tools/arte/iconos.py` y van todos en `assets/icons/iconos.png`. Los datos siguen usando emojis en `icon`: `src/icons.js` los traduce al dibujo, y si un emoji no tiene dibujo se ve el emoji.
 
-Para retocar un sprite, editá su función en `tools/arte/` y regeneralo con `python3 tools/arte/generar.py <id>` (también acepta una categoría, como `decor`; sin nada genera todos; necesita `pillow`, `numpy` y `scipy`). La lista completa de lo que necesita, tamaños y formato está en `assets/README.md`. Los aspectos por nivel de los poderes, sus impactos y sus características se dibujan en `tools/arte/niveles*.py`, un archivo por grupo de elementos y otro para las sinergias.
+Para retocar un sprite, editá su función en `tools/arte/` y regeneralo con `python3 tools/arte/generar.py <id>` (también acepta una categoría, como `decor`; sin nada genera todos; necesita `pillow`, `numpy` y `scipy`). La lista completa de lo que necesita, tamaños y formato está en `assets/README.md`. Los aspectos por nivel de los poderes, sus impactos y sus características se dibujan en `tools/arte/niveles*.py`, un archivo por grupo de elementos y otro para las sinergias. Los enemigos están en `enemigos*.py` y los jefes en `jefes*.py`: una función por enemigo, que recibe el movimiento (`mover`, `ataque`, `golpe`, `muerte`) y el momento.
 
 ## Campo de pruebas
 
-`sh tools/prueba/armar.sh` arma `dist/prueba/`: el juego como está ahora más un botón "Probar los poderes", para ver los 51 poderes en cada nivel, su evolución y las 22 sinergias (activas y mejoradas) sin jugar una partida entera. Ese botón no está en el juego. Los dibujos por nivel van juntos en un `.json` por poder, porque el visor donde se sube admite hasta 512 archivos.
+`sh tools/prueba/armar.sh` arma `dist/prueba/`: el juego como está ahora más un botón "Campo de pruebas", para ver los enemigos y los jefes de cada mapa, los 51 poderes en cada nivel, su evolución y las 22 sinergias (activas y mejoradas) sin jugar una partida entera. Ese botón no está en el juego. Los dibujos por nivel van juntos en un `.json` por poder, porque el visor donde se sube admite hasta 512 archivos.
 
 ## Publicar (web, Steam, Play Store)
 
@@ -179,16 +179,16 @@ Todo el arte y el sonido son propios: no se agregó ningún archivo de terceros.
 - **Primera partida**: avisos cortos que aparecen una sola vez (moverte, gemas, cartas, habilidad, cofres, zonas rojas, corazones y altares). Se vuelven a ver desde Opciones.
 - **Publicar**: `sh tools/paquete-web.sh` arma el zip para itch.io; los pasos, los textos y las imágenes están en `docs/PUBLICAR.md` y `docs/itch/`.
 
-## Versión 0.7.0 (28/12/2026)
+## Versión 0.7.0 (29/12/2026)
 
 - **Características**: cada uno de los 51 poderes gana algo propio en el nivel 3 y otra cosa en el nivel 6. La carta avisa "NUEVO" y dice qué hace, y el compendio las muestra. Las evoluciones de esos poderes las conservan.
 - **Sinergias**: las 22 mejoran cuando todos sus poderes llegan a nivel 6 (5 en las de tres elementos). Cada una gana algo propio y otro aspecto. La carta lo avisa, y la pausa y el compendio dicen cuánto falta.
 - **Aspecto**: cada poder se ve distinto en los niveles 1, 3 y 6. Hay un impacto por elemento y el enemigo golpeado destella con el color del poder, no en blanco.
-- **Enemigos**: limo, murciélago y hongo tienen dibujos nuevos, con ataque, golpe y muerte.
+- **Enemigos y jefes**: los 37 enemigos y los 9 jefes tienen dibujos nuevos, cada uno con su manera de moverse, atacar, recibir un golpe y morir. Los jefes tienen además una pose mientras preparan un ataque, y lo que queda de ellos sigue unos segundos en el piso. La fuerza y los tiempos no cambiaron.
+- **Rendimiento**: con más de mil cuadros nuevos, dibujar una horda cuesta lo mismo que antes y las imágenes ocupan la mitad de memoria al empezar. Cada jefe se carga un minuto antes de llegar.
 - **Balance**: las características reemplazan parte del daño y de la cantidad que daba subir de nivel. Medido poder por poder; detalle en `docs/BALANCE.md`.
 
 ## Pendiente
 
-- Rediseñar el resto de los enemigos, mapa por mapa, y los jefes.
 - Probar en un celular real y en el envoltorio de escritorio.
 - Música con archivos.
