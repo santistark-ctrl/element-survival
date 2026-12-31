@@ -44,6 +44,18 @@ export function ringSprites(ctx, entry, x, y, r, { t = 0, rot = 0, k = 1, n = 0,
   }
 }
 
+// Anillo entero en una sola lámina (forma 'aro'), dibujado para un radio `r`. `gira`: radianes por segundo;
+// `base`: otra lámina que va debajo sin girar, para lo que siempre sube (las llamas).
+export function wholeRing(ctx, entry, x, y, r, t, glow = 0.35) {
+  const b = entry.base && powerSprite(entry.base);
+  ctx.save();
+  ctx.translate(x, y);
+  if (b) ASSETS.put(ctx, b, ASSETS.frame(b, t), { k: r / b.r, glow });
+  if (entry.gira) ctx.rotate(t * entry.gira);
+  ASSETS.put(ctx, entry, ASSETS.frame(entry, t), { k: r / entry.r, glow });
+  ctx.restore();
+}
+
 // Onda que se abre: usada por las novas y las habilidades de clase. `k` va de 0 a 1; `id` puede ser el sprite ya elegido.
 export function waveSprites(ctx, id, x, y, maxR, k, t, spin = 0) {
   const e = typeof id === 'string' ? powerSprite(id) : id;

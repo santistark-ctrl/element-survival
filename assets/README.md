@@ -50,6 +50,7 @@ Campos opcionales:
 ### `powers` (ids = los de `src/data/powers.js`)
 - Proyectiles, órbitas, zonas, trampas y golpes: una animación, apuntando a la derecha los que tienen dirección. El tamaño corresponde al `base` del poder; el juego lo escala con las mejoras.
 - Auras y ondas: una figura que se repite en círculo. `forma` es `pie` (siempre derecha) o `radial` (apunta hacia afuera) y `paso` es la separación en píxeles.
+- Anillo entero: con `forma` `aro` la lámina trae todo el círculo, dibujado para un radio `r`. `gira` son los radianes por segundo que rota y `base` es otra lámina que va debajo sin girar (las llamas, que siempre suben).
 - Haces y cadenas: un tramo repetible a lo largo (`tramo`).
 - Con sufijo: `<id>_golpe` (impacto), `<id>_cae` (objeto que cae) y `<id>_punta` (extremos del haz).
 - Aspectos por nivel: `<id>_2` desde el nivel 3 y `<id>_3` desde el 6 (también `<id>_2_golpe`). Si falta uno se usa el anterior. En las sinergias, `<id>_2` es el aspecto de la mejorada.

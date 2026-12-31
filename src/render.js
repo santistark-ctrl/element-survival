@@ -13,7 +13,7 @@ import { drawHazards, drawHazardRims, DANGER } from './events.js';
 import { tr } from './i18n.js';
 import { drawPlaces } from './places.js';
 import { drawAltarZones, drawAltars, drawMarks, altarLabel, altarSprite } from './altars.js';
-import { powerSprite, lookSprite, putAimed, ringSprites, tileLine } from './fxsprites.js';
+import { powerSprite, lookSprite, putAimed, ringSprites, wholeRing, tileLine } from './fxsprites.js';
 
 export { drawSilhouette };
 
@@ -561,6 +561,7 @@ function drawFields(ctx, game) {
     if (pw.def.kind === 'aura') {
       const pulse = 1 + Math.sin(game.time * 4) * 0.03;
       const r = s.radius * pulse;
+      if (spr && spr.forma === 'aro') { wholeRing(ctx, spr, p.x, p.y, s.radius, game.time); continue; }
       if (spr) {
         ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(pw.angle * 0.6); ctx.globalAlpha = 0.4;
         ctx.drawImage(auraTexture(pw.color), -r, -r, r * 2, r * 2);

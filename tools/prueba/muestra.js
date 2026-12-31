@@ -14,6 +14,16 @@ import { ASSETS } from './src/assets.js';
 import { icon } from './src/icons.js';
 
 const VIVOS = 34;
+// Dibujos posibles para el Anillo de fuego (tools/arte/anillos.py), hasta que se elija uno.
+const ANILLOS = {
+  hoy: ['Hoy', 'El que está ahora en el juego.'],
+  muralla: ['Muralla', 'Una pared de llamas que suben, todas fundidas en una.'],
+  corona: ['Corona solar', 'El borde de un sol: círculo limpio por dentro y llamas peinadas hacia afuera.'],
+  dragones: ['Dragones', 'Un dragón que se muerde la cola. En el nivel 3 son dos y en el 6, tres.'],
+  cadena: ['Cadena al rojo', 'Eslabones que giran sobre el fuego. En el nivel 3 salen púas y en el 6, bolas con pinchos.'],
+  sello: ['Sello ígneo', 'Un círculo de invocación quemado en el piso, con runas que se encienden. Gana trazos en los niveles 3 y 6.'],
+  remolino: ['Remolino', 'Hojas de fuego que giran: tres, cuatro en el nivel 3 y cinco en el 6.'],
+};
 // Cuánto aguantan según el nivel, para que se vean los golpes y también las muertes.
 const VIDA = { 1: 1.5, 3: 2.2, 6: 4, 8: 8, evo: 24 }, VIDA_SIN = { 1: 5, 2: 8 };
 const mapa = () => MAPS.find((m) => m.id === sel.mapa);
@@ -40,7 +50,7 @@ const css = `
 @media (max-width: 500px), (max-height: 480px) { #muestra { padding: 6px; gap: 5px 10px; } #muestra .chip { padding: 6px 8px; font-size: 12px; } #muestra .solo, #muestra .par { padding: 5px 6px; } #muestra .bicho { padding: 2px; } #muestra .bicho canvas { width: 30px; height: 30px; } #mu-nota { font-size: 12px; } }
 @media (max-height: 480px) { #muestra { max-width: calc(100vw - 16px); } #muestra .chip { padding: 4px 7px; } #muestra .par { padding: 3px 5px; } #muestra .bicho { padding: 1px; } #muestra .bicho canvas { width: 26px; height: 26px; } }`;
 
-const sel = { modo: 'enemigos', mapa: 'pradera', enemigo: 'todos', elemento: 'fuego', poder: 'bola_fuego', nivel: 3 };
+const sel = { modo: 'enemigos', mapa: 'pradera', enemigo: 'todos', elemento: 'fuego', poder: 'bola_fuego', nivel: 3, anillo: 'muralla' };
 let game, panel, copia, timer = 0, abierto = false, plegado = false, turno = 0;
 
 function notaEnemigo() {
@@ -69,7 +79,10 @@ function dibujar() {
   panel.style.setProperty('--c', ELEMENTS[POWERS[sel.poder].element].color);
   const plegar = `<button class="chip" data-k="plegar">${plegado ? 'Más' : 'Menos'}</button>`;
   const niveles = syn ? chip('nivel', 1, 'Activa') + chip('nivel', 2, 'Mejorada') : [1, 3, 6, 8].map((n) => chip('nivel', n, `Nivel ${n}`)).join('') + (evolucion(sel.poder) ? chip('nivel', 'evo', 'Evolución') : '<button class="chip" disabled title="Este poder no evoluciona solo">Evolución</button>');
-  const filas = sel.modo === 'enemigos' ? (plegado ? [] : [
+  const filas = sel.modo === 'anillos' ? [
+    Object.entries(ANILLOS).map(([id, [n]], i) => chip('anillo', id, i ? `${i}. ${n}` : n)).join(''),
+    [1, 3, 6].map((n) => chip('nivel', n, `Nivel ${n}`)).join(''),
+  ] : sel.modo === 'enemigos' ? (plegado ? [] : [
     MAPS.map((m) => chip('mapa', m.id, m.name.split(' ')[0])).join(''),
     chip('enemigo', 'todos', 'Todos') + bichos().map((id) => chip('enemigo', id, `<canvas width="64" height="64" data-id="${id}"></canvas>`, 'bicho', ENEMY_TYPES[id].name)).join(''),
     jefes().map((id) => chip('enemigo', id, BOSSES[id].name)).join(''),
@@ -78,8 +91,8 @@ function dibujar() {
     syn ? SYNERGIES.map((x) => chip('poder', x.grants, x.elements.map((id) => icon(ELEMENTS[id].icon)).join(''), 'par', x.name)).join('') : poderesDe(sel.elemento).map((p) => chip('poder', p.id, p.name)).join(''),
     niveles,
   ]);
-  panel.innerHTML = `<div class="fila">${chip('modo', 'enemigos', 'Enemigos')}${chip('modo', 'poderes', 'Poderes')}${plegar}<button class="chip" data-k="salir">Salir</button></div>` +
-    filas.map((f) => `<div class="fila">${f}</div>`).join('') + `<p id="mu-nota">${sel.modo === 'enemigos' ? notaEnemigo() : nota()}</p>`;
+  panel.innerHTML = `<div class="fila">${chip('modo', 'enemigos', 'Enemigos')}${chip('modo', 'poderes', 'Poderes')}${chip('modo', 'anillos', 'Anillos')}${sel.modo === 'anillos' ? '' : plegar}<button class="chip" data-k="salir">Salir</button></div>` +
+    filas.map((f) => `<div class="fila">${f}</div>`).join('') + `<p id="mu-nota">${sel.modo === 'anillos' ? `<b>${ANILLOS[sel.anillo][0]}</b> ${ANILLOS[sel.anillo][1]}` : sel.modo === 'enemigos' ? notaEnemigo() : nota()}</p>`;
   for (const c of panel.querySelectorAll('canvas')) retrato(c, c.dataset.id);
 }
 
@@ -97,6 +110,11 @@ function poner(limpiar) {
   for (const pw of game.player.powers) pw.stats.traits = {}; // lo que quedó en el aire del poder anterior ya no deja nada
   game.player.powers = [new PowerInstance(game, POWERS[id], evo ? 1 : sel.nivel)];
   game.projectiles = []; game.zones = [];
+  if (sel.modo === 'anillos' && sel.anillo !== 'hoy') {
+    const pw = game.player.powers[0], id = `anillo_${sel.anillo}_${pw.look}`;
+    const vestir = () => ASSETS.loaded ? ASSETS.need('anillos').then(() => { pw.sprites[''] = ASSETS.get('powers', id); }) : setTimeout(vestir, 200);
+    vestir();
+  }
   if (limpiar) { game.enemies = []; game.bosses = []; game.enemyShots = []; game.hazards = []; turno++; llenar(true); }
 }
 
@@ -125,6 +143,8 @@ function llenarJefe(primera, vida) {
     game.enemies.push(e); game.bosses.push(e);
   });
 }
+
+function irAnillos() { Object.assign(sel, { modo: 'anillos', elemento: 'fuego', poder: 'anillo_fuego', nivel: [1, 3, 6].includes(sel.nivel) ? sel.nivel : 6 }); }
 
 function abrir() {
   if (abierto) cerrar();
@@ -172,7 +192,8 @@ function iniciar() {
     if (k === 'plegar') { plegado = !plegado; dibujar(); return; } // en el celular el panel tapa media pantalla
     sel[k] = k === 'nivel' && id !== 'evo' ? Number(id) : id;
     if (k === 'mapa') { sel.enemigo = 'todos'; abrir(); return; }
-    if (k === 'modo') { dibujar(); return; }
+    if (id === 'anillos') { irAnillos(); dibujar(); poner(true); return; }
+    if (k === 'modo') { dibujar(); poner(false); return; }
     if (k === 'enemigo' && innerHeight <= 480) plegado = true; // con el celular acostado, el panel taparía a los grandes
     if (k === 'elemento') {
       const van = id === 'sinergias';
@@ -183,6 +204,8 @@ function iniciar() {
     dibujar(); poner(k === 'nivel' || k === 'enemigo');
   });
   document.getElementById('btn-play').insertAdjacentHTML('afterend', '<button id="btn-muestra" class="btn big">Campo de pruebas</button>');
-  document.getElementById('btn-muestra').onclick = () => { game.audio.play('select'); abrir(); };
+  document.getElementById('btn-muestra').onclick = () => { game.audio.play('select'); if (sel.modo === 'anillos') sel.modo = 'enemigos'; abrir(); };
+  document.getElementById('btn-muestra').insertAdjacentHTML('afterend', '<button id="btn-anillos" class="btn big">Elegir el anillo de fuego</button>');
+  document.getElementById('btn-anillos').onclick = () => { game.audio.play('select'); sel.nivel = 1; irAnillos(); abrir(); };
 }
 iniciar();
