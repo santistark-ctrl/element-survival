@@ -20,7 +20,7 @@ function ball(ctx, x, y, r, c) {
 }
 import { ASSETS } from './assets.js';
 import { poolTexture } from './fxtex.js';
-import { lookSprite, putAimed, waveSprites, oneShot, tileLine } from './fxsprites.js';
+import { lookSprite, putAimed, novaSprite, slashSprite, oneShot, tileLine } from './fxsprites.js';
 
 // Estilo visual de los proyectiles por elemento.
 const VISUAL = {
@@ -557,12 +557,7 @@ export class Nova {
   draw(ctx, g) {
     if (this.t < 0) return;
     const r = this.r, k = r / this.maxR;
-    if (waveSprites(ctx, this.spr ? ASSETS.get('powers', this.spr) || lookSprite(this.power) : lookSprite(this.power), this.x, this.y, this.maxR, k, g.time, 0.5)) {
-      ctx.globalAlpha = 0.16 * (1 - k); ctx.fillStyle = this.color;
-      ctx.beginPath(); ctx.arc(this.x, this.y, r, 0, Math.PI * 2); ctx.fill();
-      ctx.globalAlpha = 1;
-      return;
-    }
+    if (novaSprite(ctx, (this.spr && ASSETS.get('powers', this.spr)) || lookSprite(this.power), this.x, this.y, this.maxR, k, g.time, this.color)) return;
     ctx.strokeStyle = this.color; ctx.lineWidth = 14 * (1 - k) + 3; ctx.globalAlpha = 1 - k * 0.6;
     ctx.beginPath(); ctx.arc(this.x, this.y, r, 0, Math.PI * 2); ctx.stroke();
     ctx.strokeStyle = hl(this.color, 0.65); ctx.lineWidth = 3 * (1 - k) + 1;
@@ -746,9 +741,10 @@ export class Wanderer {
   }
 }
 
+export const SLASH = 0.26; // lo que dura un golpe en arco
 export class MeleeSlash {
   constructor(pw, angle, k = 1) {
-    this.power = pw; this.angle = angle; this.t = 0.26; this.dur = 0.26; this.k = k;
+    this.power = pw; this.angle = angle; this.t = this.dur = SLASH; this.k = k;
     this.dead = false; this.color = pw.color;
     const p = pw.game.player; this.x = p.x; this.y = p.y;
   }
@@ -757,13 +753,7 @@ export class MeleeSlash {
     const p = g.player, s = this.power.stats;
     const k = this.t / this.dur;
     const spr = lookSprite(this.power), R = s.radius * this.k;
-    if (spr) {
-      ctx.save(); ctx.translate(p.x, p.y);
-      ctx.globalAlpha = Math.min(1, k * 3);
-      putAimed(ctx, spr, Math.min(spr.frames - 1, Math.floor((1 - k) * spr.frames)), this.angle, { k: R / this.power.def.base.radius, glow: 0.35 });
-      ctx.restore(); ctx.globalAlpha = 1;
-      return;
-    }
+    if (spr) { slashSprite(ctx, spr, p.x, p.y, 1 - k, this.angle, R / this.power.def.base.radius); return; }
     const half = ((s.arc / 2) * Math.PI) / 180;
     const sweep = (1 - k) * 2 - 1; // -1..1: el borde blanco barre el arco
     ctx.save();

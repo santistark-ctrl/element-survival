@@ -278,7 +278,7 @@ export class Shard {
     }
     ctx.restore(); ctx.globalAlpha = 1;
   }
-  drawGlow(ctx) { if (this.glow) drawGlow(ctx, this.x, this.y, this.r * this.glow, this.color, 0.4); }
+  drawGlow(ctx) { if (this.glow) drawGlow(ctx, this.x, this.y, this.r * this.glow, this.color, powerSprite(this.spr)?.lum ?? 0.4); }
 }
 export function shard(g, pw, spr, x, y, a, o) { if (room(g)) g.projectiles.push(new Shard(pw, spr, x, y, a, o)); }
 // `n` proyectiles en abanico: arco completo por defecto, o `arc` radianes centrados en `a`.

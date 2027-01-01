@@ -187,35 +187,43 @@ select { background: #161b22; color: var(--text); border: 1px solid var(--panel-
 #skin-view { position: absolute; inset: 0; width: 100%; height: 100%; }
 #skin-levels { position: absolute; left: 10px; top: 10px; flex-direction: column; }
 .skin-side { min-height: 0; display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.skin-picks { display: flex; flex-direction: column; gap: 8px; }
 .skin-info { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; background: #10131c; border: 1px solid #2b3240; border-radius: 12px; padding: 10px 12px; }
 .skin-info .btn { padding: 10px 14px; font-size: calc(14px * var(--fs, 1)); white-space: nowrap; }
-.skin-list { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); align-content: start; gap: 8px; padding: 2px; }
+.skin-list { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(min-content, 156px); align-content: start; gap: 8px; padding: 2px; }
+.skin-list.many { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .skin-card { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px; background: #10131c; color: var(--text); border: 1.5px solid #2b3240; border-radius: 12px; font: 700 calc(13px * var(--fs, 1)) var(--font); cursor: pointer; }
 .skin-card:hover { border-color: #5a5470; }
 .skin-card.active { border-color: var(--accent); box-shadow: 0 0 12px rgba(255,183,77,0.25); }
-.skin-card canvas { width: 100%; height: 104px; }
+.skin-card canvas { width: 100%; height: 0; flex: 1 0 64px; }
 .skin-card span { color: var(--muted); font-size: calc(12px * var(--fs, 1)); }
 .skin-card.on span { color: var(--accent); }
 @media (max-width: 560px), (max-height: 520px) { /* en el celular el texto va debajo del nombre y del botón */
-  #skin-powers { flex-wrap: nowrap; overflow-x: auto; flex-shrink: 0; scrollbar-width: none; }
-  #skin-powers .chip { flex: none; padding: 7px 6px; font-size: calc(12px * var(--fs, 1)); }
+  .skin-picks { flex-shrink: 0; gap: 6px; }
+  .skin-picks > div { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .skin-picks .chip { flex: none; padding: 6px; font-size: calc(12px * var(--fs, 1)); }
   .skin-side { gap: 8px; }
   .skin-info { gap: 4px 10px; padding: 8px 10px; }
   .skin-info > div { display: contents; }
   .skin-info .up-desc { grid-area: 2 / 1 / auto / -1; }
   .skin-info .btn { padding: 7px 12px; }
   .skin-card { padding: 4px 6px; }
-  .skin-card canvas { height: 60px; }
+  .skin-card canvas { flex-basis: 36px; }
 }
 @media (max-width: 560px) {
   .skins { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 42fr) minmax(0, 58fr); gap: 8px; }
   .skins-sub { font-size: calc(14px * var(--fs, 1)); }
   .skins-sub > i { display: none; }
   .skins-sub > span { display: block; }
+  .skin-list:not(.many) .skin-card { display: grid; grid-template: 1fr 1fr / 1fr 1fr; gap: 2px 6px; align-items: end; text-align: left; } /* el dibujo a la izquierda y el texto a la derecha */
+  .skin-list:not(.many) canvas { grid-row: 1 / 3; align-self: center; height: 64px; }
+  .skin-list:not(.many) span { align-self: start; }
 }
 @media (max-height: 520px) and (min-width: 561px) {
   .skins-panel h2 { display: none; }
-  .skin-list { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(90px, 1fr); }
+  .skin-picks { flex-direction: row; overflow-x: auto; scrollbar-width: none; }
+  .skin-picks > div { flex: none; }
+  .skin-list, .skin-list.many { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(90px, 1fr); }
 }
 
 /* ─── Logros y estadísticas ─── */

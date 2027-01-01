@@ -80,6 +80,23 @@ export function waveSprites(ctx, id, x, y, maxR, k, t, spin = 0) {
   return true;
 }
 
+// La onda de un poder: su frente y, adentro, un velo de color que se apaga a medida que se abre.
+export function novaSprite(ctx, e, x, y, maxR, k, t, color) {
+  if (!waveSprites(ctx, e, x, y, maxR, k, t, 0.5)) return false;
+  ctx.globalAlpha = 0.16 * (1 - k); ctx.fillStyle = color;
+  ctx.beginPath(); ctx.arc(x, y, maxR * k, 0, TAU); ctx.fill();
+  ctx.globalAlpha = 1;
+  return true;
+}
+
+// Golpe en arco: la lámina entera dura lo que dura el golpe. `q` es cuánto avanzó, de 0 a 1.
+export function slashSprite(ctx, e, x, y, q, angle, k) {
+  ctx.save(); ctx.translate(x, y);
+  ctx.globalAlpha = Math.min(1, (1 - q) * 3);
+  putAimed(ctx, e, Math.min(e.frames - 1, Math.floor(q * e.frames)), angle, { k, glow: 0.35 });
+  ctx.restore(); ctx.globalAlpha = 1;
+}
+
 // Animación de una sola vez (impactos y explosiones) como efecto del juego. `id` puede ser el sprite ya elegido.
 // `r`: radio en el mundo, para los sprites que guardan el suyo. `low`: se dibuja en el piso, debajo de los enemigos.
 // `mid`: encima de los enemigos pero debajo del jugador, para que las explosiones no lo tapen.

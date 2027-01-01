@@ -419,6 +419,8 @@ Oro que deja una partida según hasta dónde llega (simulador, dificultad Normal
 
 Por eso los precios van de 2.000 a 8.000: el más barato sale con una partida que llega al minuto 15 y el más caro, con una que pasa el 25. El mismo tema vale lo mismo en todos los poderes:
 
+**Fuego**
+
 | Aspecto | Precio | Bola de fuego | Anillo de fuego | Meteoro |
 |---|---|---|---|---|
 | El de siempre | gratis | Llama viva | Muralla | Roca ardiente |
@@ -428,4 +430,13 @@ Por eso los precios van de 2.000 a 8.000: el más barato sale con una partida qu
 | Remolino | 6.000 | sí | sí | sí |
 | Dragones | 8.000 | sí | sí | sí |
 
-Los tres de la Bola suman 17.500, los cinco del Anillo 23.000 y los tres del Meteoro 17.500: 58.000 en total. Todas las mejoras permanentes cuestan 45.166.
+**Agua**
+
+| Aspecto | Precio | Látigo de agua | Ola | Burbujas |
+|---|---|---|---|---|
+| El de siempre | gratis | Chorro | Marea | Pompas |
+| Gran ola | 3.500 | sí | sí | sí |
+| Tiburones | 6.000 | sí | sí | sí |
+| Kraken | 8.000 | sí | sí | sí |
+
+Los tres aspectos de un poder suman 17.500. El Anillo, que tiene dos más, 23.000. Todo Fuego cuesta 58.000 y todo Agua, 52.500: 110.500 en total. Todas las mejoras permanentes cuestan 45.166.

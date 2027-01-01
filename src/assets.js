@@ -38,6 +38,12 @@ export const ASSETS = {
     else if (c[i + 2]) ctx.drawImage(white ? this.white(entry) : entry.img, c[i], c[i + 1], c[i + 2], c[i + 3], (c[i + 4] - fw / 2) * k, (c[i + 5] - fh / 2) * k, c[i + 2] * k, c[i + 3] * k);
   },
 
+  // Lo que ocupa un cuadro adentro de su lugar en la lámina: x, y, ancho y alto.
+  box(entry, frame) {
+    const c = entry.cells, i = frame * CELL;
+    return [c[i + 4], c[i + 5], c[i + 2], c[i + 3]];
+  },
+
   // ─── Sprites con filas de animación, ancla y capa de brillo ───
   // Durante la escena, `glowQueue` junta las láminas con partes que brillan y cada una guarda en `pend`
   // cuáles; el render las repite después de la iluminación para que se vean en la oscuridad.

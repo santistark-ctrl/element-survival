@@ -29,7 +29,7 @@ Campos opcionales:
 - `alto`: píxeles entre el punto de apoyo y la parte de arriba del cuerpo, si el frame tiene aire de más. Ahí va la barra de vida de los élites.
 - `r`: radio en píxeles, dentro del dibujo, de lo que daña. El juego lo escala al radio real.
 - `ancho`: en los tramos repetibles de una característica, el ancho en píxeles que corresponde al ancho real.
-- `lum`: cuánta luz tira un proyectil (por defecto 0,55). Los dibujos claros llevan menos, porque si no se ven blancos.
+- `lum`: cuánta luz tira un proyectil (por defecto 0,55) o un pedazo suelto como el filo del látigo (por defecto 0,4). Los dibujos claros, o los que tienen algo adentro que se tiene que distinguir, llevan menos, porque si no se ven blancos.
 - `solido: true`: la cadena o su golpe se dibuja tal cual, sin sumarle luz al fondo.
 - `derecho`: en una figura `radial`, la mitad izquierda va espejada para que no quede cabeza abajo; en un proyectil, no gira con el rumbo.
 - `cols` y `cuadros`: lámina compacta. En vez de ir en una grilla, cada cuadro va recortado y pegado donde entra, así ocupa mucha menos memoria. `cuadros` tiene seis números por cuadro (`x`, `y`, ancho y alto del recorte en el PNG, y en qué lugar del frame va), fila por fila de a `cols`; con `glow`, después siguen los de la capa de brillo. Ancho 0 es un cuadro vacío. Lo arma solo `generar.py` para `player`, `enemies`, `bosses`, `powers` y `shots`. Un archivo tuyo puede ir en grilla: no pongas estos dos campos.

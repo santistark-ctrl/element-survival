@@ -943,6 +943,24 @@ Una roca envuelta en llamas, cada vez más al rojo en los niveles # y #. | A roc
 Una bola con pinchos que cae con su cadena. Desde el nivel # queda clavada en el cráter, con la cadena alrededor. | A spiked ball that falls with its chain. From level # on it stays stuck in the crater, with the chain around it.
 Una rueda de hojas de fuego que cae girando y se abre en el piso. Desde el nivel # sigue dando vueltas en el cráter. | A wheel of fire blades that spins down and opens up on the ground. From level # on it keeps turning in the crater.
 Un dragón que se tira en picada y estalla en cabezas que muerden. En el nivel # cae con las alas abiertas. | A dragon that dives down and bursts into biting heads. At level # it falls with its wings spread.
+Chorro | Jet
+Un chorro que azota en arco. En el nivel # son dos trenzados y en el #, una serpiente de agua. | A jet that lashes in an arc. At level # there are two, braided, and at level # a water serpent.
+Gran ola | Great wave
+Una ola de grabado japonés, con franjas azules y garras de espuma. En el nivel # son dos y en el #, tres. | A wave from a Japanese print, with blue stripes and claws of foam. There are two at level # and three at level #.
+Tiburones | Sharks
+Un tiburón que salta con la boca abierta. En el nivel # atacan dos y en el #, tres. | A shark that leaps with its jaws open. Two attack at level # and three at level #.
+Kraken | Kraken
+Un tentáculo con ventosas que azota. En el nivel # son dos y en el #, tres con púas. | A lashing tentacle covered in suckers. There are two at level # and three at level #, with spikes.
+Marea | Tide
+Un frente de agua con borde de espuma. Gana una segunda cresta en el nivel # y garras en el #. | A wall of water edged with foam. It gains a second crest at level # and claws at level #.
+Escamas de agua con garras de espuma, como en los grabados japoneses. En el nivel #, donde termina se levantan ocho olas. | Scales of water with claws of foam, as in Japanese prints. At level #, eight waves rise where it ends.
+Un cardumen que sale del agua mordiendo para todos lados. En el nivel #, donde termina saltan ocho tiburones. | A shoal that bursts out of the water biting in every direction. At level #, eight sharks leap where it ends.
+Tentáculos que asoman de la ola. En el nivel # se le ven los ojos, y donde termina salen más tentáculos del piso. | Tentacles rising from the wave. At level # you can see its eyes, and more tentacles burst from the ground where it ends.
+Pompas | Soap bubbles
+Burbujas transparentes. En el nivel # llevan otras alrededor y en el #, un pez adentro. | See-through bubbles. At level # others circle them, and at level # there is a fish inside.
+Una ola encerrada en una burbuja, que revienta en garras de espuma. En el nivel # las lleva alrededor. | A wave trapped in a bubble that bursts into claws of foam. At level # it wears them all around.
+Una cría de tiburón en su burbuja, que revienta de un mordisco. En el nivel # ya creció y no entra. | A baby shark in its bubble, which pops with a bite. By level # it has grown and no longer fits.
+Un pulpo en su burbuja, que revienta en tinta. En el nivel # se enoja y saca los tentáculos. | An octopus in its bubble, which bursts into ink. At level # it gets angry and sticks its tentacles out.
 Un anillo de llamas te rodea y quema a todo lo que se acerca. | A ring of flames surrounds you and burns anything that gets close.
 Meteoro | Meteor
 Un meteoro cae sobre un enemigo con gran área de impacto. | A meteor falls on an enemy with a large impact area.

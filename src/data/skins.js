@@ -22,6 +22,24 @@ export const SKINS = {
     { id: 'remolino', name: 'Remolino', cost: 6000, desc: 'Una rueda de hojas de fuego que cae girando y se abre en el piso. Desde el nivel 3 sigue dando vueltas en el cráter.' },
     { id: 'dragones', name: 'Dragones', cost: 8000, desc: 'Un dragón que se tira en picada y estalla en cabezas que muerden. En el nivel 6 cae con las alas abiertas.' },
   ],
+  latigo_agua: [
+    { id: 'chorro', name: 'Chorro', cost: 0, desc: 'Un chorro que azota en arco. En el nivel 3 son dos trenzados y en el 6, una serpiente de agua.' },
+    { id: 'granola', name: 'Gran ola', cost: 3500, desc: 'Una ola de grabado japonés, con franjas azules y garras de espuma. En el nivel 3 son dos y en el 6, tres.' },
+    { id: 'tiburones', name: 'Tiburones', cost: 6000, desc: 'Un tiburón que salta con la boca abierta. En el nivel 3 atacan dos y en el 6, tres.' },
+    { id: 'kraken', name: 'Kraken', cost: 8000, desc: 'Un tentáculo con ventosas que azota. En el nivel 3 son dos y en el 6, tres con púas.' },
+  ],
+  ola: [
+    { id: 'marea', name: 'Marea', cost: 0, desc: 'Un frente de agua con borde de espuma. Gana una segunda cresta en el nivel 3 y garras en el 6.' },
+    { id: 'granola', name: 'Gran ola', cost: 3500, desc: 'Escamas de agua con garras de espuma, como en los grabados japoneses. En el nivel 6, donde termina se levantan ocho olas.' },
+    { id: 'tiburones', name: 'Tiburones', cost: 6000, desc: 'Un cardumen que sale del agua mordiendo para todos lados. En el nivel 6, donde termina saltan ocho tiburones.' },
+    { id: 'kraken', name: 'Kraken', cost: 8000, desc: 'Tentáculos que asoman de la ola. En el nivel 6 se le ven los ojos, y donde termina salen más tentáculos del piso.' },
+  ],
+  burbujas: [
+    { id: 'pompas', name: 'Pompas', cost: 0, desc: 'Burbujas transparentes. En el nivel 3 llevan otras alrededor y en el 6, un pez adentro.' },
+    { id: 'granola', name: 'Gran ola', cost: 3500, desc: 'Una ola encerrada en una burbuja, que revienta en garras de espuma. En el nivel 6 las lleva alrededor.' },
+    { id: 'tiburones', name: 'Tiburones', cost: 6000, desc: 'Una cría de tiburón en su burbuja, que revienta de un mordisco. En el nivel 6 ya creció y no entra.' },
+    { id: 'kraken', name: 'Kraken', cost: 8000, desc: 'Un pulpo en su burbuja, que revienta en tinta. En el nivel 6 se enoja y saca los tentáculos.' },
+  ],
 };
 
 // Así se guarda lo comprado y así se llaman sus láminas.
