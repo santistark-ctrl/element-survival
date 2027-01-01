@@ -64,13 +64,18 @@ export class PowerInstance {
     // las láminas de los aspectos y de las características se piden recién cuando tenés el poder
     ASSETS.need(def.id);
     for (const t of def.traits || []) if (t.de) ASSETS.need(t.de);
-    const skin = skinOn(game.save.data, def.id);
-    this.art = skin ? skinSheets(def.id, skin) : def.id; // nombre de sus láminas: cambia con el aspecto elegido
-    ASSETS.need(this.art);
+    this.wear(skinOn(game.save.data, def.id));
     this.recompute();
   }
+  // Se pone un aspecto: cómo se llaman sus láminas y de qué color es su luz.
+  wear(skin) {
+    this.art = skin ? skinSheets(this.def.id, skin) : this.def.id;
+    this.tone = skin && skin.color;
+    this.sprites = {};
+    ASSETS.need(this.art);
+  }
   get element() { return ELEMENTS[this.def.element]; }
-  get color() { return this.element.color; }
+  get color() { return this.tone || this.element.color; }
   get maxLevel() { return this.def.maxLevel || 8; }
   // Dibujo del golpe: las sinergias alternan los de sus elementos.
   get imp() { return 'imp_' + this.els[this.fxN++ % this.els.length]; }
@@ -433,7 +438,7 @@ export function fallSprite(ctx, e, x, y, k, scale, time) {
   ctx.restore();
 }
 export class Strike {
-  // `o` es para los que salen de una característica: { r, dmg, delay, plain, kb, spr (golpe), fall (lo que cae), mark (aviso en el piso),
+  // `o` es para los que salen de una característica: { r, dmg, delay, plain, kb, spr (golpe), fall (lo que cae; 'igual': lo mismo que la primera vez), mark (aviso en el piso),
   // bare (sin aviso: cosas chicas que caen seguido), hit(e), land(z, g) }
   constructor(pw, x, y, o = null) {
     const s = pw.stats;
@@ -462,7 +467,7 @@ export class Strike {
     });
     const el = pw.def.element, color = this.color, x = this.x, y = this.y, r = this.r, style = this.style;
     const spr = (this.spr && ASSETS.get('powers', this.spr)) || lookSprite(pw, '_golpe');
-    const rico = pw.look > 1 || pw.def.evolved; // estos dibujos ya traen su onda y su luz
+    const rico = pw.look > 1 || pw.def.evolved || spr?.onda; // estos dibujos ya traen su onda y su luz
     if (!spr || !(rico || this.child)) g.addRing(x, y, r * 0.3, r * 1.25, color, 0.35);
     g.particles.emitElement(x, y, el, this.child ? 7 : 14, { speed: 180, jitter: r * 0.3 });
     if (spr && oneShot(g, spr, x, y, { k: spr.r ? r / spr.r : r / pw.def.base.radius, glow: rico ? 0.15 : 0.35 })) {
@@ -512,8 +517,9 @@ export class Strike {
     else fallMark(ctx, this.r, k, this.color, g.time);
     ctx.globalAlpha = 1;
     ctx.restore();
-    const fall = this.child ? this.fall && ASSETS.get('powers', this.fall) : lookSprite(this.power, '_cae');
-    if (fall) fallSprite(ctx, fall, this.x, this.y, k, this.r / (fall.r || this.power.def.base.radius), g.time);
+    const again = this.fall === 'igual', fall = !this.child || again ? lookSprite(this.power, '_cae') : this.fall && ASSETS.get('powers', this.fall);
+    const q = again ? 1 - this.t / this.power.stats.delay : k;
+    if (fall) { if (q >= 0) fallSprite(ctx, fall, this.x, this.y, q, this.r / (fall.r || this.power.def.base.radius), g.time); }
     else if (this.style === 'meteor' && !this.child && !lookSprite(this.power, '_golpe')) {
       const mx = this.x + 320 * (1 - k), my = this.y - 520 * (1 - k);
       ctx.strokeStyle = this.color; ctx.lineWidth = this.r * 0.35; ctx.lineCap = 'round'; ctx.globalAlpha = 0.5;
@@ -666,6 +672,7 @@ export class Wanderer {
     this.child = !!o; this.k = o ? o.size : 1; this.dmg = o ? o.dmg : 1;
     this.t = o ? o.dur : pw.stats.duration; this.dur = this.t; this.tick = 0; this.turn = o ? 0.7 : 0; this.spin = 0;
     this.liftT = 0.3; this.pace = 1; // `pace`: cuánto de su velocidad usa (0 si está prendido a alguien)
+    this.face = this.a; // hacia dónde mira el dibujo: gira de a poco
     this.dead = false; this.color = pw.color;
     const el = pw.def.element;
     this.style = el === 'aire' ? 'tornado' : 'cloud';
@@ -680,7 +687,8 @@ export class Wanderer {
       if (tgt && Math.random() < 0.6) this.a = Math.atan2(tgt.y - this.y, tgt.x - this.x);
       else this.a += rand(-1.5, 1.5);
     }
-    const pw = this.power, own = !this.child;
+    const pw = this.power, own = !this.child, da = this.a - this.face;
+    this.face += Math.atan2(Math.sin(da), Math.cos(da)) * Math.min(1, dt * 7);
     if (own && pw.on.tick) pw.run('tick', dt, this);
     this.x += Math.cos(this.a) * s.speed * this.pace * dt;
     this.y += Math.sin(this.a) * s.speed * this.pace * dt;
@@ -717,7 +725,8 @@ export class Wanderer {
       ctx.globalAlpha = 0.1 * fade; ctx.fillStyle = this.color;
       ctx.beginPath(); ctx.arc(this.x, this.y, R, 0, Math.PI * 2); ctx.fill();
       ctx.save(); ctx.translate(this.x, this.y); ctx.globalAlpha = 0.92 * fade;
-      ASSETS.put(ctx, spr, ASSETS.frame(spr, this.dur - this.t), { k: R / this.power.def.base.radius, glow: 0.25 });
+      if (spr.rumbo) ctx.rotate(this.face);
+      ASSETS.put(ctx, spr, ASSETS.frame(spr, this.dur - this.t), { k: R / this.power.def.base.radius, glow: spr.halo || 0.25 });
       ctx.restore(); ctx.globalAlpha = 1;
       return;
     }
@@ -999,16 +1008,12 @@ const KINDS = {
         if (next) jump(path, next); else { live = live.filter((q) => q !== path); i--; }
       }
       const tr = s.traits.descarga;
-      if (s.traits.divide) g.addLightning(trunk, pw);
-      const ends = new Set();
-      for (const path of paths) {
-        if (path.length > 1) g.addLightning(path, pw, !tr); // la descarga ya dibuja el golpe de la punta
-        ends.add(path[path.length - 1]);
-      }
+      const fork = s.traits.divide ? g.addLightning(trunk, pw) : 0, ends = new Map(); // la punta de cada rama y cuándo llega el dibujo
+      for (const path of paths) ends.set(path[path.length - 1], path.length > 1 ? g.addLightning(path, pw, !tr, fork) : fork); // la descarga ya dibuja el golpe de la punta
       // la descarga sale del último golpeado de cada rama
-      if (tr) for (const [x, y] of ends) {
+      if (tr) for (const [[x, y], wait] of ends) {
         splash(g, pw, x, y, tr.radius, s.damage * tr.dmg, { kb: 50 });
-        if (!oneShot(g, pieceOf(pw, tr), x, y, { r: tr.radius, additive: true })) g.addRing(x, y, 8, tr.radius, pw.color, 0.25);
+        if (!oneShot(g, pieceOf(pw, tr), x, y, { r: tr.radius, additive: true, wait })) g.addRing(x, y, 8, tr.radius, pw.color, 0.25);
         g.particles.emitElement(x, y, pw.def.element, 6, { speed: 190 });
         g.audio.impact(pw.def.element);
       }

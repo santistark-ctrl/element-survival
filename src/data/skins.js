@@ -1,6 +1,7 @@
 // Aspectos: otros dibujos para el mismo poder. Se compran con el oro de las partidas y no cambian su fuerza.
 // El primero de cada lista es el de siempre y es gratis. Las láminas de los demás se llaman `<poder>-<aspecto>`,
 // con `_2` y `_3` desde los niveles 3 y 6 (ver assets/README.md). Lo que un aspecto no traiga queda como siempre.
+// `color`: el de su luz y sus avisos en el piso, si no es el del elemento.
 export const SKINS = {
   bola_fuego: [
     { id: 'llama', name: 'Llama viva', cost: 0, desc: 'Una bola de fuego con su cola de llamas. Crece en los niveles 3 y 6.' },
@@ -39,6 +40,24 @@ export const SKINS = {
     { id: 'granola', name: 'Gran ola', cost: 3500, desc: 'Una ola encerrada en una burbuja, que revienta en garras de espuma. En el nivel 6 las lleva alrededor.' },
     { id: 'tiburones', name: 'Tiburones', cost: 6000, desc: 'Una cría de tiburón en su burbuja, que revienta de un mordisco. En el nivel 6 ya creció y no entra.' },
     { id: 'kraken', name: 'Kraken', cost: 8000, desc: 'Un pulpo en su burbuja, que revienta en tinta. En el nivel 6 se enoja y saca los tentáculos.' },
+  ],
+  cadena_rayos: [
+    { id: 'chispa', name: 'Chispa', cost: 0, desc: 'Un rayo amarillo que salta de un enemigo al otro. En el nivel 3 le salen ramas y en el 6 se le enrosca otro azul.' },
+    { id: 'neon', name: 'Neón', cost: 3500, color: '#2fe0f5', desc: 'Pistas de circuito que se encienden de un enemigo al otro. En el nivel 3 son dos cruzadas y en el 6 llevan chips.' },
+    { id: 'martillos', name: 'Martillos', cost: 6000, color: '#63b8ff', desc: 'Un martillo de guerra que vuela de un enemigo al otro y deja el rayo atrás. En el nivel 6 es de oro y tiene alas.' },
+    { id: 'ave', name: 'Ave del trueno', cost: 8000, desc: 'Un águila de tormenta que pasa de un enemigo al otro y los marca con las garras. En el nivel 3 abre las alas sobre el último.' },
+  ],
+  rayo_celeste: [
+    { id: 'centella', name: 'Centella', cost: 0, desc: 'Un rayo de tormenta que deja una rueda de chispas en el piso. En el nivel 6 lo acompañan otros dos, azules.' },
+    { id: 'neon', name: 'Neón', cost: 3500, color: '#2fe0f5', desc: 'Un haz de luz entre marcos que bajan, y una retícula que se enciende en el piso. En el nivel 6 lleva una línea rosa a cada lado.' },
+    { id: 'martillos', name: 'Martillos', cost: 6000, color: '#63b8ff', desc: 'Un martillo enorme que baja con el rayo, golpea el piso y vuelve al cielo. En el nivel 6 es de oro y tiene alas.' },
+    { id: 'ave', name: 'Ave del trueno', cost: 8000, desc: 'Un águila que se tira en picada con el rayo, clava las garras y abre las alas. Crece en los niveles 3 y 6.' },
+  ],
+  relampago_globular: [
+    { id: 'plasma', name: 'Plasma', cost: 0, desc: 'Una bola de plasma con rayos que se le escapan. En el nivel 3 la rodea un anillo y en el 6, tres.' },
+    { id: 'neon', name: 'Neón', cost: 3500, color: '#2fe0f5', desc: 'Un globo de alambre con un cubo girando adentro. En el nivel 3 gana una órbita y en el 6, un hipercubo.' },
+    { id: 'martillos', name: 'Martillos', cost: 6000, color: '#63b8ff', desc: 'Dos martillos que giran alrededor de una tormenta. En el nivel 3 son tres y en el 6, cuatro de oro.' },
+    { id: 'ave', name: 'Ave del trueno', cost: 8000, desc: 'Un águila que planea dentro de un aro de rayos y mira hacia donde va. En el nivel 6 la siguen dos crías.' },
   ],
 };
 

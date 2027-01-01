@@ -6,7 +6,7 @@ import { damageEnemy, applyStatus } from './enemies.js';
 import { drawGlow, shade } from './sprites.js';
 import { ASSETS } from './assets.js';
 import { poolTexture } from './fxtex.js';
-import { powerSprite, putAimed, ringSprites, oneShot, tileLine } from './fxsprites.js';
+import { powerSprite, putAimed, ringSprites, oneShot, tileLine, lineSprite } from './fxsprites.js';
 
 const TAU = Math.PI * 2;
 
@@ -376,16 +376,15 @@ export function loop(g, spr, o, dur, { r = 0, k = 1, alpha = 0.9 } = {}) {
 
 // Línea quebrada que une puntos por un instante (chispazos, hilos). `pts`: [[x, y], …]
 export function link(g, pts, spr, color, { dur = 0.22, k = 1, additive = true } = {}) {
-  g.addEffect({ dur, additive, draw(ctx, q) {
+  const solid = additive && !!powerSprite(spr)?.solido; // los que tienen color propio no se suman
+  g.addEffect({ dur, additive: additive && !solid, mid: solid, draw(ctx, q) {
     const e = powerSprite(spr);
-    ctx.globalAlpha = 1 - q * q;
+    if (e) { lineSprite(ctx, e, pts, q * dur, dur, { k }); return; }
+    ctx.globalAlpha = 1 - q * q; ctx.strokeStyle = color; ctx.lineWidth = 3;
     for (let i = 1; i < pts.length; i++) {
-      const [ax, ay] = pts[i - 1], [bx, by] = pts[i], len = Math.hypot(bx - ax, by - ay);
+      const [ax, ay] = pts[i - 1], [bx, by] = pts[i], len = Math.hypot(bx - ax, by - ay), w = i % 2 ? 7 : -7;
       if (len < 1) continue;
-      ctx.save(); ctx.translate(ax, ay); ctx.rotate(Math.atan2(by - ay, bx - ax));
-      if (e) tileLine(ctx, e, len, (Math.floor(q * dur * e.fps) + i) % e.frames, k, true);
-      else { ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(len / 2, i % 2 ? 7 : -7); ctx.lineTo(len, 0); ctx.stroke(); }
-      ctx.restore();
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo((ax + bx) / 2 - ((by - ay) / len) * w, (ay + by) / 2 + ((bx - ax) / len) * w); ctx.lineTo(bx, by); ctx.stroke();
     }
     ctx.globalAlpha = 1;
   } });

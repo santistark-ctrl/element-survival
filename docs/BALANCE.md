@@ -439,4 +439,13 @@ Por eso los precios van de 2.000 a 8.000: el más barato sale con una partida qu
 | Tiburones | 6.000 | sí | sí | sí |
 | Kraken | 8.000 | sí | sí | sí |
 
-Los tres aspectos de un poder suman 17.500. El Anillo, que tiene dos más, 23.000. Todo Fuego cuesta 58.000 y todo Agua, 52.500: 110.500 en total. Todas las mejoras permanentes cuestan 45.166.
+**Rayo**
+
+| Aspecto | Precio | Cadena de rayos | Rayo celeste | Relámpago globular |
+|---|---|---|---|---|
+| El de siempre | gratis | Chispa | Centella | Plasma |
+| Neón | 3.500 | sí | sí | sí |
+| Martillos | 6.000 | sí | sí | sí |
+| Ave del trueno | 8.000 | sí | sí | sí |
+
+Los tres aspectos de un poder suman 17.500. El Anillo, que tiene dos más, 23.000. Todo Fuego cuesta 58.000; todo Agua, 52.500, y todo Rayo, lo mismo: 163.000 en total. Todas las mejoras permanentes cuestan 45.166.

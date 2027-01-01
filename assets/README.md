@@ -30,7 +30,11 @@ Campos opcionales:
 - `r`: radio en píxeles, dentro del dibujo, de lo que daña. El juego lo escala al radio real.
 - `ancho`: en los tramos repetibles de una característica, el ancho en píxeles que corresponde al ancho real.
 - `lum`: cuánta luz tira un proyectil (por defecto 0,55) o un pedazo suelto como el filo del látigo (por defecto 0,4). Los dibujos claros, o los que tienen algo adentro que se tiene que distinguir, llevan menos, porque si no se ven blancos.
-- `solido: true`: la cadena o su golpe se dibuja tal cual, sin sumarle luz al fondo.
+- `solido: true`: lo que normalmente le suma luz al fondo (una cadena, un salto, su golpe o su descarga) se dibuja tal cual. Va en las figuras con colores propios, que sumadas quedarían blancas.
+- `onda: true`: el golpe que cae del cielo ya trae su onda dibujada, así que el juego no le agrega el anillo y lo alumbra menos.
+- `recto: true`: lo que cae del cielo baja derecho, no en diagonal.
+- `halo`: cuánta luz de su color tira alrededor una esfera que vaga (de 0 a 1).
+- `rumbo: true`: esa esfera gira para mirar hacia donde va.
 - `derecho`: en una figura `radial`, la mitad izquierda va espejada para que no quede cabeza abajo; en un proyectil, no gira con el rumbo.
 - `cols` y `cuadros`: lámina compacta. En vez de ir en una grilla, cada cuadro va recortado y pegado donde entra, así ocupa mucha menos memoria. `cuadros` tiene seis números por cuadro (`x`, `y`, ancho y alto del recorte en el PNG, y en qué lugar del frame va), fila por fila de a `cols`; con `glow`, después siguen los de la capa de brillo. Ancho 0 es un cuadro vacío. Lo arma solo `generar.py` para `player`, `enemies`, `bosses`, `powers` y `shots`. Un archivo tuyo puede ir en grilla: no pongas estos dos campos.
 - `lazy`: esa lámina no se carga al empezar. En un poder es el id del que la usa (se carga cuando lo tenés); en un jefe, su propio id (se carga un minuto antes de que llegue). Lo pone solo `generar.py`.
@@ -52,7 +56,7 @@ Campos opcionales:
 - Auras y ondas: una figura que se repite en círculo. `forma` es `pie` (siempre derecha) o `radial` (apunta hacia afuera) y `paso` es la separación en píxeles.
 - Anillo entero: con `forma` `aro` la lámina trae todo el círculo, dibujado para un radio `r`. `gira` son los radianes por segundo que rota y `base` es otra lámina que va debajo sin girar (las llamas, que siempre suben). `encima` son figuras `pie` que recorren el anillo (`cuantos`). En una onda, los cuadros van desde el radio `desde` (parte de `r`) hasta `r`.
 - Haces y cadenas: un tramo repetible a lo largo (`tramo`).
-- Con sufijo: `<id>_golpe` (impacto), `<id>_cae` (objeto que cae) y `<id>_punta` (extremos del haz).
+- Con sufijo: `<id>_golpe` (impacto), `<id>_cae` (objeto que cae), `<id>_punta` (extremos del haz) y `<id>_vuela` (figura que va en la punta de una cadena mientras salta de un enemigo al otro; el tramo queda como estela).
 - Dibujos por nivel: `<id>_2` desde el nivel 3 y `<id>_3` desde el 6 (también `<id>_2_golpe`). Si falta uno se usa el anterior. En las sinergias, `<id>_2` es el de la mejorada.
 - Aspectos que se compran (`src/data/skins.js`): `<id>-<aspecto>`, con `_2` y `_3` igual que arriba y `lazy` con ese mismo nombre, para que se carguen solo cuando se usan. También valen los sufijos y las características: `meteoro-dragones_2_cae`, `bola_fuego-cadena_explota`. Lo que un aspecto no traiga queda con el dibujo de siempre.
 - Características: `<id>_<característica>`, como `bola_fuego_explota` o `tornado_parte`. Con `_golpe` va su impacto y con `_marca`, el aviso en el piso.

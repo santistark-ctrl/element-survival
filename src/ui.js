@@ -482,7 +482,7 @@ export class UI {
         return `<div class="slot small" style="--c:${el.color}" title="${el.name}">${icon(el.icon)}</div>`;
       }).join('') + `<div class="slot small empty" title="Elementos">${p.elements.size}/${CONFIG.player.maxElements}</div>`;
       this.$('power-slots').innerHTML = p.powers.map((pw) =>
-        `<div class="slot" style="--c:${pw.color}" title="${pw.def.name} Nv.${pw.level}">${icon(pw.element.icon)}<span class="lvl">${pw.level}</span></div>`).join('');
+        `<div class="slot" style="--c:${pw.element.color}" title="${pw.def.name} Nv.${pw.level}">${icon(pw.element.icon)}<span class="lvl">${pw.level}</span></div>`).join('');
       this.$('item-slots').innerHTML = p.items.map((it) => {
         const d = ITEMS[it.id], r = RARITIES[d.rarity];
         return `<div class="slot" style="--c:${r.color}" title="${d.name} Nv.${it.level}">${itemIcon(d)}<span class="lvl">${it.level}</span></div>`;

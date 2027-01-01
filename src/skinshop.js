@@ -6,7 +6,7 @@ import { CLASSES } from './data/classes.js';
 import { MAPS } from './data/maps.js';
 import { ENEMY_TYPES } from './data/enemies.js';
 import { ASSETS } from './assets.js';
-import { powerSprite, lookSprite, putAimed, wholeRing, ringSprites, novaSprite, slashSprite } from './fxsprites.js';
+import { powerSprite, lookSprite, putAimed, wholeRing, ringSprites, novaSprite, slashSprite, lineSprite, CHAIN, HOP } from './fxsprites.js';
 import { computeStats, traitsAt, fallMark, fallSprite, SLASH } from './powers.js';
 import { pieceOf } from './pieces.js';
 import { GameMap } from './map.js';
@@ -26,19 +26,30 @@ const CLEAR = { x: 245, y: 195 }; // lugar despejado de la Pradera
 // Un poder suelto, con lo justo para buscar sus dibujos (ver lookSprite y pieceOf).
 function sample(power, skin, level) {
   const def = POWERS[power], traits = traitsAt(def, level);
-  return { def, traits, art: skinSheets(power, skin), look: 1 + traits.length, sprites: {} };
+  return { def, traits, has: Object.fromEntries(traits.map((tr) => [tr.id, tr])), art: skinSheets(power, skin), color: skin.color || ELEMENTS[def.element].color, look: 1 + traits.length, sprites: {} };
 }
 
-// El dibujo que representa a un aspecto en su miniatura.
-const face = (pw) => lookSprite(pw, '_cae') || lookSprite(pw);
+// La pieza que representa a un poder en las miniaturas: lo que cae, lo que se ve siempre o el golpe.
+const face = (pw) => ['_cae', '', '_golpe'].find((suf) => lookSprite(pw, suf)) || '';
 
 // Pone una lámina en (x, y). `angle`: hacia dónde apunta; `rot`: cuánto gira. Con `once` corre una sola vez, desde t = 0, y después no se ve.
-function put(ctx, e, x, y, t, { k = 1, angle = null, rot = 0, glow = 0.35, alpha = 1, once = false } = {}) {
+// `light`: se suma a lo de abajo, menos las láminas con color propio (ver oneShot).
+function put(ctx, e, x, y, t, { k = 1, angle = null, rot = 0, glow = 0.35, alpha = 1, once = false, light = false } = {}) {
   if (!e || t < 0 || (once && t * e.fps >= e.frames)) return;
   const f = once ? Math.floor(t * e.fps) : ASSETS.frame(e, t);
   ctx.save();
+  if (light && !e.solido) ctx.globalCompositeOperation = 'lighter';
   ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = once ? Math.min(1, (1 - (t * e.fps) / e.frames) * 5) : alpha;
   if (angle === null) ASSETS.put(ctx, e, f, { k, glow }); else putAimed(ctx, e, f, angle, { k, glow });
+  ctx.restore();
+}
+
+// Rayo que une puntos, con la misma regla.
+function bolt(ctx, e, pts, t, dur, o) {
+  if (!e || t < 0) return;
+  ctx.save();
+  if (!e.solido) ctx.globalCompositeOperation = 'lighter';
+  lineSprite(ctx, e, pts, t, dur, o);
   ctx.restore();
 }
 
@@ -86,14 +97,25 @@ const SCENES = {
 
   // Cae siempre en el mismo lugar, al lado del héroe.
   strike: { view: () => [460, 400], draw(ctx, pw, s, t, w, h, hero) {
-    const [crater, bits] = pw.traits, x = w / 2 + 45, y = h / 2 + 20, r = s.radius, base = pw.def.base.radius;
-    const age = t % (s.delay + (crater ? crater.dur : 1.4)), left = age - s.delay, fall = lookSprite(pw, '_cae'), hit = lookSprite(pw, '_golpe');
-    if (left < 0) { ctx.save(); ctx.translate(x, y); fallMark(ctx, r, age / s.delay, ELEMENTS[pw.def.element].color, t); ctx.restore(); }
+    const { crater, fragmentos: bits, salta: leap, rebote: twice } = pw.has, fall = lookSprite(pw, '_cae'), hit = lookSprite(pw, '_golpe');
+    const sky = hit && hit.ay > 300, x = w / 2 + 45, y = h / 2 + (sky ? 95 : 20), r = s.radius, base = pw.def.base.radius; // las columnas que bajan del cielo pegan más abajo, para que entren
+    const age = t % (s.delay + (crater ? crater.dur : 1.4) + (twice ? twice.wait : 0)), left = age - s.delay, near = leap ? [[x - 100, y - 45], [x + 105, y + 15]] : [];
+    const drop = (r, left) => {
+      if (left >= 0) put(ctx, hit, x, y, left, { once: true, k: r / ((hit && hit.r) || base) });
+      else if (fall && left > -s.delay) fallSprite(ctx, fall, x, y, 1 + left / s.delay, r / (fall.r || base), t);
+    };
+    if (left < 0) { ctx.save(); ctx.translate(x, y); fallMark(ctx, r, age / s.delay, pw.color, t); ctx.restore(); }
     else if (crater) stain(ctx, pw, crater, x, y, r * crater.size, left);
-    hero(w / 2 - 150, h / 2 + 105);
-    if (left < 0) { if (fall) fallSprite(ctx, fall, x, y, age / s.delay, r / (fall.r || base), t); return; }
-    if (hit) put(ctx, hit, x, y, left, { once: true, k: r / (hit.r || base) });
-    if (bits) for (const a of [-0.6, 0.68, 2.3, 3.9]) { // los pedazos saltan en arco y estallan al caer
+    else if (twice && left < twice.wait) {
+      const e = powerSprite(pieceOf(pw, twice)), q = left / twice.wait;
+      if (e) put(ctx, e, x, y, left, { k: ((r * twice.size) / e.r) * (0.7 + 0.3 * q), alpha: Math.min(1, q * 4), glow: 0.3 });
+    }
+    for (const [a, b] of near) dummy(ctx, a, b, t);
+    hero(w / 2 - 150, h / 2 + (sky ? 135 : 105));
+    for (const p of near) { bolt(ctx, powerSprite(pieceOf(pw, leap)), [[x, y], p], left, 0.26, { k: 1 }); put(ctx, zap(pw, leap), ...p, left, { once: true, k: 0.8, light: true }); }
+    drop(r, left);
+    if (twice) drop(r * twice.size, left - twice.wait);
+    if (bits && left >= 0) for (const a of [-0.6, 0.68, 2.3, 3.9]) { // los pedazos saltan en arco y estallan al caer
       const k = left / 0.52, d = r * 1.35 * Math.min(1, k), bx = x + Math.cos(a) * d, by = y + Math.sin(a) * d, end = powerSprite(pieceOf(pw, bits, '_golpe'));
       if (k < 1) put(ctx, powerSprite(pieceOf(pw, bits)), bx, by - 95 * 4 * k * (1 - k), left, { rot: left * 9, glow: 0.5 });
       else if (end) put(ctx, end, bx, by, left - 0.52, { once: true, k: bits.radius / end.r });
@@ -117,14 +139,54 @@ const SCENES = {
 
   // La onda entera. Entre una y otra espera menos que en la partida.
   nova: { view: (pw, s) => [2 * s.radius + 110, 2 * s.radius + (pw.traits[1] ? 170 : 110)], draw(ctx, pw, s, t, w, h, hero) {
-    const [back, burst] = pw.traits, r = s.radius, x = w / 2 + Math.min(70, w / 2 - r - 55), y = h / 2 + (burst ? 30 : 0), color = ELEMENTS[pw.def.element].color, age = t % 2.4, left = age - s.duration;
+    const [back, burst] = pw.traits, r = s.radius, x = w / 2 + Math.min(70, w / 2 - r - 55), y = h / 2 + (burst ? 30 : 0), { color } = pw, age = t % 2.4, left = age - s.duration;
     if (left < 0) novaSprite(ctx, lookSprite(pw), x, y, r, age / s.duration, t, color);
     else if (back && left < 0.7) novaSprite(ctx, powerSprite(pieceOf(pw, back)), x, y, r, 1 - left / 0.7, t, color);
     hero(x, y);
     const e = burst && powerSprite(pieceOf(pw, burst)), at = [...Array(e ? burst.n : 0).keys()].map((i) => [((i + 0.5) * Math.PI * 2) / burst.n, (i * 0.11) % 0.25]);
     for (const [a, wait] of at.sort((p, q) => Math.sin(p[0]) - Math.sin(q[0]))) put(ctx, e, x + Math.cos(a) * r, y + Math.sin(a) * r, left - wait, { once: true, k: burst.radius / e.r });
   }, thumb: { size: () => [170, 92], draw(ctx, e, w, h, t) { ringSprites(ctx, e, w / 2, h / 2 + 122, 110, { t, rot: -Math.PI / 2, n: Math.round((Math.PI * 220) / e.paso) }); } } },
+
+  // De enemigo en enemigo. Desde el nivel 6 se abre en dos después del primero.
+  chain: { view: () => [480, 350], draw(ctx, pw, s, t, w, h, hero) {
+    const { descarga, divide } = pw.has, x = w / 2 - 150, y = h / 2 + 30, age = t % s.cooldown, e = lookSprite(pw), fly = lookSprite(pw, '_vuela'), hop = fly ? HOP : 0;
+    const [a, b, c, d, f] = [[100, -8], [180, -85], [290, -70], [185, 75], [300, 62]].map((p) => [x + p[0], y + p[1]]);
+    const lines = divide ? [[0, [x, y], a], [hop, a, b, c], [hop, a, d, f]] : [[0, [x, y], a, b, c, f].slice(0, 2 + Math.round(s.count))];
+    for (const p of divide ? [b, c, a, f, d] : lines[0].slice(2)) dummy(ctx, ...p, t);
+    for (const [from, ...pts] of lines) bolt(ctx, e, pts, age - from, CHAIN, { fly });
+    for (const [from, ...pts] of lines) for (let i = 1; i < pts.length; i++) {
+      const last = descarga && i === pts.length - 1 && pts[i] !== a, end = last ? powerSprite(pieceOf(pw, descarga)) : lookSprite(pw, '_golpe');
+      put(ctx, end, ...pts[i], age - from - i * hop, { once: true, k: last && end ? descarga.radius / end.r : 1, light: true });
+    }
+    hero(x, y);
+  }, thumb: { size: () => [170, 92], draw(ctx, e, w, h, t, pw) { // el rayo y, en la punta, quien lo lleva o el golpe
+    const fly = lookSprite(pw, '_vuela'), x = w / 2, y = h / 2, end = [x + (fly ? 42 : 56), y + 2];
+    bolt(ctx, e, [[x - 82, y + 16], [x - 26, y - 16], end], t, Infinity);
+    put(ctx, fly || lookSprite(pw, '_golpe'), ...end, fly ? t : t % 0.9, { angle: fly ? 0.26 : null, once: !fly, light: true });
+  } } },
+
+  // Da una vuelta cerca del héroe. Los chispazos van a los que tiene al alcance sin tocarlos.
+  // El recorrido va corrido a la derecha para que los botones de nivel no lo tapen en la pantalla chica.
+  wanderer: { view: (pw, s) => [340 + 2 * s.radius, 400], draw(ctx, pw, s, t, w, h, hero) {
+    const { chispazo, estalla } = pw.has, R = s.radius, cx = w / 2 + 50, cy = h / 2 + 10, e = lookSprite(pw), age = t % (s.duration + (estalla ? 0.9 : 0.3)), left = s.duration - age;
+    const at = (q) => { const p = q * 1.1 - Math.PI / 2; return [cx + 95 * Math.sin(p), cy + 70 * Math.sin(2 * p), Math.atan2(140 * Math.cos(2 * p), 95 * Math.cos(p))]; };
+    const near = chispazo ? [[-130, -140], [170, 95], [-40, 135]].map((p) => [cx + p[0], cy + p[1]]) : [];
+    if (e && left > 0) { const [x, y, a] = at(age); put(ctx, e, x, y, age, { k: R / pw.def.base.radius, rot: e.rumbo ? a : 0, glow: e.halo || 0.25, alpha: 0.92 * Math.min(1, age / 0.4, estalla ? 1 : left / 0.4) }); }
+    for (const p of near) dummy(ctx, ...p, t);
+    hero(cx - 95, cy);
+    if (left <= 0 && estalla) { const [x, y] = at(s.duration), b = powerSprite(pieceOf(pw, estalla)); if (b) put(ctx, b, x, y, -left, { once: true, k: estalla.radius / b.r }); }
+    const n = chispazo ? Math.floor(Math.min(age, s.duration - 0.01) / chispazo.every) : 0, q = n && age - n * chispazo.every;
+    if (!n || q > 0.5) return;
+    const from = at(n * chispazo.every).slice(0, 2), far = (p) => Math.hypot(p[0] - from[0], p[1] - from[1]);
+    for (const p of near) if (far(p) > R + ENEMY_TYPES.limo.size && far(p) < chispazo.radius) { bolt(ctx, powerSprite(pieceOf(pw, chispazo)), [from, p], q, 0.24, { k: 1 }); put(ctx, zap(pw, chispazo), ...p, q, { once: true, k: 0.9, light: true }); }
+  } },
 };
+
+// El golpe de un chispazo suelto: el del aspecto, si lo trae, o el de siempre.
+const zap = (pw, tr) => powerSprite(pieceOf(pw, tr, '_golpe')) || powerSprite('imp_rayo');
+
+// Miniatura de los golpes que son una columna: la parte de abajo, quieta un momento en su mejor cuadro.
+const COLUMN = { size: (e) => [e.fw, 132], draw(ctx, e, w, h, t) { put(ctx, e, w / 2, h - 32, Math.min(Math.floor(e.frames * 0.45) + 0.5, (t % 1.6) * e.fps) / e.fps, { glow: 0.3 }); } };
 
 // Tiros que salen para cualquier lado. El que encierra (nivel 6) lo muestra con tres enemigos que están en el camino.
 function scattered(ctx, pw, s, t, w, h, hero) {
@@ -205,13 +267,13 @@ export class SkinShop {
     const n = Math.floor(this.t * 16); // las láminas cambian a este ritmo o más despacio: no hace falta repetir las miniaturas más seguido
     if (n === this.thumbs) return;
     this.thumbs = n;
-    const list = SKINS[this.power].map((s) => face(sample(this.power, s, 1))), own = SCENES[POWERS[this.power].kind].thumb;
+    const pws = SKINS[this.power].map((s) => sample(this.power, s, 1)), suf = face(pws[0]), list = pws.map((pw) => lookSprite(pw, suf)), own = suf === '_golpe' ? COLUMN : SCENES[POWERS[this.power].kind].thumb;
     const sizes = list.filter(Boolean).map((e) => (own ? own.size(e) : [e.fw, e.fh])); // todas a la misma escala: entra la más grande
     THUMB.w = 8 + Math.max(52, ...sizes.map((z) => z[0])); THUMB.h = 8 + Math.max(32, ...sizes.map((z) => z[1]));
     [...this.$('skin-list').children].forEach((b, i) => paint(b.firstChild, THUMB, (ctx, w, h) => {
       const e = list[i];
       if (!e) return;
-      if (own) { own.draw(ctx, e, w, h, this.t); return; }
+      if (own) { own.draw(ctx, e, w, h, this.t, pws[i]); return; }
       const x = (w - e.fw) / 2 + e.ax, y = (h - e.fh) / 2 + e.ay;
       if (e.forma === 'aro') wholeRing(ctx, e, x, y, e.r, this.t); else put(ctx, e, x, y, this.t, { glow: 0.5 });
     }));

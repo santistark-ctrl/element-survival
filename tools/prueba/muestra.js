@@ -7,7 +7,7 @@ import { ELEMENTS } from './src/data/elements.js';
 import { ENEMY_TYPES, BOSSES, SPECIALS } from './src/data/enemies.js';
 import { MAPS } from './src/data/maps.js';
 import { evolutionOf } from './src/data/evolutions.js';
-import { SKINS, skinOn, skinSheets } from './src/data/skins.js';
+import { SKINS, skinOn } from './src/data/skins.js';
 import { SYNERGIES } from './src/data/synergies.js';
 import { Enemy, FINAL_BOSS } from './src/enemies.js';
 import { BOSS_ATTACKS } from './src/bossattacks.js';
@@ -18,7 +18,7 @@ const VIVOS = 34;
 // Cuánto aguantan según el nivel, para que se vean los golpes y también las muertes.
 const VIDA = { 1: 1.5, 3: 2.2, 6: 4, 8: 8, evo: 24 }, VIDA_SIN = { 1: 5, 2: 8 };
 // Aire alrededor del personaje según el tipo de poder: si los enemigos se le amontonan encima, no se ve volar nada.
-const AIRE = { projectile: 150, strike: 110 };
+const AIRE = { projectile: 150, strike: 110, chain: 90, wanderer: 90 };
 const mapa = () => MAPS.find((m) => m.id === sel.mapa);
 const bichos = () => [...new Set(mapa().roster.flat()), ...SPECIALS.map((s) => s.type)].filter((id, i, l) => l.indexOf(id) === i);
 const jefes = () => [...mapa().bosses, FINAL_BOSS];
@@ -104,9 +104,7 @@ function poner(limpiar) {
   game.player.powers = [new PowerInstance(game, POWERS[id], evo ? 1 : sel.nivel)];
   game.projectiles = []; game.zones = [];
   if (!evo && SKINS[id]) { // se prueba cualquiera, sin comprarlo
-    const pw = game.player.powers[0];
-    pw.art = skinSheets(id, SKINS[id].find((x) => x.id === sel.aspecto) || SKINS[id][0]); pw.sprites = {};
-    ASSETS.need(pw.art);
+    game.player.powers[0].wear(SKINS[id].find((x) => x.id === sel.aspecto) || SKINS[id][0]);
   }
   if (limpiar) { game.enemies = []; game.bosses = []; game.enemyShots = []; game.hazards = []; turno++; llenar(true); }
 }

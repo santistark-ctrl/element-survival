@@ -4,7 +4,7 @@ import { ORB_SIZES } from './pickups.js';
 import { getEnemySprite, getEnemyEmissive, drawGlow, setLightSink, FACING_ROTATE, SYMMETRIC, FLOATING, shade } from './sprites.js';
 import { Lighting, Bloom, colorGrade, drawSoftShadow, parseColor, mix, rgb, makeCanvas } from './gfx.js';
 import { drawSilhouette } from './character.js';
-import { Pool, isGround } from './powers.js';
+import { Pool, Wanderer, isGround } from './powers.js';
 import { Patch } from './pieces.js';
 import { ASSETS } from './assets.js';
 import { drawIcon, iconId } from './icons.js';
@@ -521,6 +521,7 @@ function drawGlows(ctx, game, vis) {
   }
   for (const z of game.zones) {
     if (z instanceof Patch) { if (z.glow && vis(z.x, z.y, z.r)) drawGlow(ctx, z.x, z.y, z.r * 1.35, z.color, z.glow * Math.min(1, z.t / 0.5)); continue; }
+    if (z instanceof Wanderer) { const l = lookSprite(z.power)?.halo; if (l && vis(z.x, z.y, z.radius)) drawGlow(ctx, z.x, z.y, z.radius * 1.5, z.color, l * 0.6 * Math.min(1, z.t / 0.4, (z.dur - z.t) / 0.4)); continue; }
     if (!(z instanceof Pool) || !vis(z.x, z.y, z.power.stats.radius)) continue;
     const glow = z.style === 'lava' ? (z.power.look > 1 ? 0.2 : 0.42) : z.style === 'bubbles' ? 0.22 : z.style === 'vortex' ? 0.18 : 0;
     if (glow) drawGlow(ctx, z.x, z.y, z.power.stats.radius * 1.25, z.color, glow * Math.min(1, z.t / 0.5));

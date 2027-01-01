@@ -29,6 +29,8 @@ function sideBeam(g, pw, tr, main, width, place) {
   g.zones.push(new Beam(pw, main.angle, { spr: pieceOf(pw, tr), dmg: tr.dmg, range: tr.range || main.range, width, dur: main.dur, plain: true,
     step: (h) => { if (main.dead) h.t = 0; h.off = main.dead || place(h) === false; } }));
 }
+// Golpe de un chispazo suelto: el del aspecto, si lo trae, o el de siempre.
+function zap(g, pw, tr, e, k) { if (!oneShot(g, pieceOf(pw, tr, '_golpe'), e.x, e.y, { k })) oneShot(g, 'imp_rayo', e.x, e.y, { k, angle: 0 }); }
 const light = (e) => !e.boss && !e.elite && e.size <= 22;
 // Deja que un proyectil que atraviesa vuelva a golpear a los mismos cada `cd` segundos.
 function again(s, dt, cd) { s.again = (s.again ?? cd) - dt; if (s.again <= 0) { s.again = cd; s.hit.clear(); } }
@@ -73,18 +75,18 @@ export const TRAITS = {
     land(g, pw, tr, z) {
       for (const e of near(g, z.x, z.y, tr.radius, tr.n, (o) => Math.hypot(o.x - z.x, o.y - z.y) > z.r + o.size)) {
         link(g, [[z.x, z.y], [e.x, e.y]], pieceOf(pw, tr), pw.color, { dur: 0.26 });
-        oneShot(g, 'imp_rayo', e.x, e.y, { k: 0.8, angle: 0 });
+        zap(g, pw, tr, e, 0.8);
         hitEnemy(g, e, pw, pw.stats.damage * tr.dmg);
       }
     },
   },
-  'rayo_celeste.rebote': { land(g, pw, tr, z) { g.zones.push(new Strike(pw, z.x, z.y, { r: z.r * tr.size, dmg: tr.dmg, delay: tr.wait, mark: pieceOf(pw, tr) })); } },
+  'rayo_celeste.rebote': { land(g, pw, tr, z) { g.zones.push(new Strike(pw, z.x, z.y, { r: z.r * tr.size, dmg: tr.dmg, delay: tr.wait, fall: 'igual', mark: pieceOf(pw, tr) })); } },
   'relampago_globular.chispazo': {
     tick(g, pw, tr, dt, w) {
       if (!every(w, tr, dt)) return;
       for (const e of near(g, w.x, w.y, tr.radius, tr.n, (o) => Math.hypot(o.x - w.x, o.y - w.y) > w.radius + o.size)) {
         link(g, [[w.x, w.y], [e.x, e.y]], pieceOf(pw, tr), pw.color, { dur: 0.24 });
-        oneShot(g, 'imp_rayo', e.x, e.y, { k: 0.9, angle: 0 });
+        zap(g, pw, tr, e, 0.9);
         hitEnemy(g, e, pw, pw.stats.damage * tr.dmg);
       }
     },

@@ -99,12 +99,14 @@ export function slashSprite(ctx, e, x, y, q, angle, k) {
 
 // Animación de una sola vez (impactos y explosiones) como efecto del juego. `id` puede ser el sprite ya elegido.
 // `r`: radio en el mundo, para los sprites que guardan el suyo. `low`: se dibuja en el piso, debajo de los enemigos.
-// `mid`: encima de los enemigos pero debajo del jugador, para que las explosiones no lo tapen.
-export function oneShot(game, id, x, y, { k = 1, r = 0, angle = null, follow = null, additive = false, low = false, mid = false, glow = 0.35 } = {}) {
+// `mid`: encima de los enemigos pero debajo del jugador, para que las explosiones no lo tapen. `wait`: segundos que espera.
+// `additive`: se suma a lo que hay abajo, como la luz; las láminas con color propio (`solido`) quedarían blancas y van encima sin sumarse.
+export function oneShot(game, id, x, y, { k = 1, r = 0, angle = null, follow = null, additive = false, low = false, mid = false, glow = 0.35, wait = 0 } = {}) {
   const e = typeof id === 'string' ? powerSprite(id) : id;
   if (!e) return false;
   if (r && e.r) k = r / e.r;
-  game.addEffect({ dur: e.frames / e.fps, additive, low, mid, draw(ctx, q) {
+  if (additive && e.solido) { additive = false; mid = true; }
+  game.addEffect({ dur: e.frames / e.fps, wait, additive, low, mid, draw(ctx, q) {
     ctx.save();
     ctx.globalAlpha = Math.min(1, (1 - q) * 5);
     ctx.translate(follow ? follow.x : x, follow ? follow.y : y);
@@ -124,5 +126,28 @@ export function tileLine(ctx, entry, len, frame, k, fit = false) {
   // cada tramo pisa medio píxel al siguiente para que no se vean costuras al rotar
   ctx.translate(entry.ax * k, 0);
   for (let i = 0; i < n; i++) { ASSETS.put(ctx, entry, frame, { k, dw: w + 0.6, glow: 0.2 }); ctx.translate(w, 0); }
+  ctx.restore();
+}
+
+export const CHAIN = 0.24, HOP = 0.075; // lo que tarda en apagarse una cadena, y en ir de un punto al otro la figura que vuela
+
+// Tramo que se repite a lo largo de una línea quebrada, a los `t` segundos; se apaga en `dur`. `k`: escala; sin ella, las
+// láminas con color propio se achican en los saltos cortos para no aplastarse. Con una figura que vuela (`fly`) la línea
+// crece detrás de ella y cada parte se apaga por su lado.
+export function lineSprite(ctx, e, pts, t, dur, { k = 0, fly = null } = {}) {
+  const hop = fly ? HOP : 0, f = Math.floor(t * e.fps);
+  const leg = (i) => { const [ax, ay] = pts[i - 1], [bx, by] = pts[i]; return [ax, ay, Math.hypot(bx - ax, by - ay), Math.atan2(by - ay, bx - ax)]; };
+  for (let i = 1; i < pts.length; i++) {
+    const [x, y, len, a] = leg(i), go = fly ? Math.min(1, t / hop - i + 1) : 1, q = Math.max(0, t - i * hop) / dur;
+    if (len * go < 1 || q >= 1) continue;
+    ctx.save(); ctx.globalAlpha = 1 - q * q; ctx.translate(x, y); ctx.rotate(a);
+    tileLine(ctx, e, len * go, (f + i) % e.frames, k || (e.solido ? Math.max(0.5, Math.min(1, len / e.fw)) : 1), true);
+    ctx.restore();
+  }
+  const i = fly ? Math.floor(t / hop) + 1 : pts.length;
+  if (i >= pts.length) return;
+  const [x, y, len, a] = leg(i), d = len * (t / hop - i + 1);
+  ctx.save(); ctx.translate(x + Math.cos(a) * d, y + Math.sin(a) * d);
+  putAimed(ctx, fly, ASSETS.frame(fly, t), a, { glow: 0.35 });
   ctx.restore();
 }

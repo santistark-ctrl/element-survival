@@ -27,7 +27,7 @@ import { resetTips, updateTips } from './tips.js';
 import { render } from './render.js';
 import { ASSETS, loadAssets } from './assets.js';
 import { installIcons } from './icons.js';
-import { lookSprite, oneShot, tileLine } from './fxsprites.js';
+import { lookSprite, oneShot, lineSprite, CHAIN, HOP } from './fxsprites.js';
 import { setupTouch } from './touch.js';
 import { dist2, rand } from './utils.js';
 
@@ -480,8 +480,10 @@ class Game {
     this.texts.push({ x, y, text, color, size: size * this.settings.textScale, t: 0, life: 0.75 });
   }
 
+  // `wait`: segundos que pasan antes de que se vea.
   addEffect(ef) {
     if (this.effects.length >= CONFIG.limits.maxEffects) this.effects.shift();
+    if (ef.wait) { const { wait, dur, draw } = ef; ef.dur += wait; ef.draw = (ctx, k) => { const t = k * ef.dur - wait; if (t >= 0) draw(ctx, t / dur); }; }
     ef.t = 0;
     this.effects.push(ef);
   }
@@ -496,24 +498,16 @@ class Game {
     } });
   }
 
-  addLightning(pts, pw, endHit = true) {
+  // Rayo que une `pts`. Si el aspecto trae una figura que vuela (`_vuela`), lo va dibujando ella de un punto al otro.
+  // `wait`: cuánto espera para salir. Devuelve cuándo llega a la punta.
+  addLightning(pts, pw, endHit = true, wait = 0) {
     const spr = lookSprite(pw), color = pw.color;
     if (spr) {
-      const hit = lookSprite(pw, '_golpe');
-      for (let i = 1; i < pts.length - (endHit ? 0 : 1); i++) oneShot(this, hit, pts[i][0], pts[i][1], { additive: !hit?.solido, mid: !!hit?.solido });
+      const hit = lookSprite(pw, '_golpe'), fly = lookSprite(pw, '_vuela'), hop = fly ? HOP : 0, trip = hop * (pts.length - 1), dur = trip + CHAIN;
+      for (let i = 1; i < pts.length - (endHit ? 0 : 1); i++) oneShot(this, hit, pts[i][0], pts[i][1], { additive: true, wait: wait + i * hop });
       const solid = !!spr.solido; // `solido`: figuras con color propio (almas), que sumadas quedarían blancas
-      this.addEffect({ dur: 0.24, additive: !solid, mid: solid, draw(ctx, k) {
-        ctx.globalAlpha = 1 - k * k;
-        for (let i = 1; i < pts.length; i++) {
-          const [ax, ay] = pts[i - 1], [bx, by] = pts[i];
-          ctx.save(); ctx.translate(ax, ay); ctx.rotate(Math.atan2(by - ay, bx - ax));
-          const len = Math.hypot(bx - ax, by - ay);
-          tileLine(ctx, spr, len, (Math.floor(k * 0.24 * spr.fps) + i) % spr.frames, solid ? Math.max(0.5, Math.min(1, len / spr.fw)) : 1, true);
-          ctx.restore();
-        }
-        ctx.globalAlpha = 1;
-      } });
-      return;
+      this.addEffect({ dur, wait, additive: !solid, mid: solid, draw(ctx, k) { lineSprite(ctx, spr, pts, k * dur, CHAIN, { fly }); } });
+      return wait + trip;
     }
     const jag = [];
     for (let i = 1; i < pts.length; i++) {
@@ -533,6 +527,7 @@ class Game {
       }
       ctx.globalAlpha = 1;
     } });
+    return 0;
   }
 
   addBurst(x, y, color, n) {

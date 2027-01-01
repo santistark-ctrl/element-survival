@@ -10,5 +10,6 @@ def anota(id, f, n, fps, una=False, **meta):
 
 
 def generar(id):
-    d = A_[id]; n = d['n']; cu, e = recortar([d['f'](i / (n - 1) * .98 if d['una'] else i / n) for i in range(n)], id)
+    d = A_[id]; n = d['n']; cu = [d['f'](i / (n - 1) * .98 if d['una'] else i / n) for i in range(n)]
+    cu, e = (cu, dict(fw=cu[0].w, fh=cu[0].h)) if d['meta'].get('tramo') else recortar(cu, id)  # un tramo que se repite conserva su ancho justo
     return [cu], dict(**e, frames=n, fps=d['fps'], **d['meta'], lazy=re.match(r'\w+-[a-z]+', id)[0])

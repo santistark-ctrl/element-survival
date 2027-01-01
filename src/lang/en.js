@@ -961,6 +961,24 @@ Burbujas transparentes. En el nivel # llevan otras alrededor y en el #, un pez a
 Una ola encerrada en una burbuja, que revienta en garras de espuma. En el nivel # las lleva alrededor. | A wave trapped in a bubble that bursts into claws of foam. At level # it wears them all around.
 Una cría de tiburón en su burbuja, que revienta de un mordisco. En el nivel # ya creció y no entra. | A baby shark in its bubble, which pops with a bite. By level # it has grown and no longer fits.
 Un pulpo en su burbuja, que revienta en tinta. En el nivel # se enoja y saca los tentáculos. | An octopus in its bubble, which bursts into ink. At level # it gets angry and sticks its tentacles out.
+Chispa | Spark
+Un rayo amarillo que salta de un enemigo al otro. En el nivel # le salen ramas y en el # se le enrosca otro azul. | A yellow bolt that jumps from one enemy to the next. It sprouts branches at level # and a blue one coils around it at level #.
+Neón | Neon
+Pistas de circuito que se encienden de un enemigo al otro. En el nivel # son dos cruzadas y en el # llevan chips. | Circuit tracks that light up from one enemy to the next. At level # there are two, crossed, and at level # they carry chips.
+Martillos | Hammers
+Un martillo de guerra que vuela de un enemigo al otro y deja el rayo atrás. En el nivel # es de oro y tiene alas. | A war hammer that flies from one enemy to the next, leaving the bolt behind. At level # it is golden and winged.
+Ave del trueno | Thunderbird
+Un águila de tormenta que pasa de un enemigo al otro y los marca con las garras. En el nivel # abre las alas sobre el último. | A storm eagle that sweeps from one enemy to the next and marks them with its claws. At level # it spreads its wings over the last one.
+Centella | Thunderbolt
+Un rayo de tormenta que deja una rueda de chispas en el piso. En el nivel # lo acompañan otros dos, azules. | A storm bolt that leaves a wheel of sparks on the ground. At level # two blue ones come down with it.
+Un haz de luz entre marcos que bajan, y una retícula que se enciende en el piso. En el nivel # lleva una línea rosa a cada lado. | A beam of light between frames that slide down, and a grid that lights up on the ground. At level # it has a pink line on each side.
+Un martillo enorme que baja con el rayo, golpea el piso y vuelve al cielo. En el nivel # es de oro y tiene alas. | A huge hammer that comes down with the bolt, hits the ground and returns to the sky. At level # it is golden and winged.
+Un águila que se tira en picada con el rayo, clava las garras y abre las alas. Crece en los niveles # y #. | An eagle that dives with the bolt, sinks its claws and spreads its wings. It grows at levels # and #.
+Plasma | Plasma
+Una bola de plasma con rayos que se le escapan. En el nivel # la rodea un anillo y en el #, tres. | A ball of plasma with bolts leaking out of it. One ring circles it at level # and three at level #.
+Un globo de alambre con un cubo girando adentro. En el nivel # gana una órbita y en el #, un hipercubo. | A wireframe globe with a cube spinning inside. It gains an orbit at level # and a hypercube at level #.
+Dos martillos que giran alrededor de una tormenta. En el nivel # son tres y en el #, cuatro de oro. | Two hammers that spin around a storm. There are three at level # and four golden ones at level #.
+Un águila que planea dentro de un aro de rayos y mira hacia donde va. En el nivel # la siguen dos crías. | An eagle that glides inside a ring of bolts and faces where it is going. Two eaglets follow it at level #.
 Un anillo de llamas te rodea y quema a todo lo que se acerca. | A ring of flames surrounds you and burns anything that gets close.
 Meteoro | Meteor
 Un meteoro cae sobre un enemigo con gran área de impacto. | A meteor falls on an enemy with a large impact area.
