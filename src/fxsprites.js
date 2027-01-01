@@ -6,15 +6,18 @@ const TAU = Math.PI * 2;
 
 export const powerSprite = (id) => ASSETS.get('powers', id);
 
-// Sprite de un poder según su aspecto: `<id>_2` desde la primera característica y `<id>_3` desde la segunda.
+// Sprite de un poder según su nivel: `<id>_2` desde la primera característica y `<id>_3` desde la segunda.
 // Si ese dibujo no existe usa el anterior. `suf` elige una pieza ('_golpe', '_punta'...).
+// Con un aspecto puesto (`pw.art`) busca primero sus láminas; lo que no traiga queda con el dibujo de siempre.
 export function lookSprite(pw, suf = '') {
   let e = pw.sprites[suf];
   if (e !== undefined) return e;
   e = null;
-  for (let n = pw.look; n > 1 && !e; n--) e = powerSprite(`${pw.def.id}_${n}${suf}`);
-  e = e || powerSprite(pw.def.id + suf);
-  if (ASSETS.loaded && !ASSETS.lazy[pw.def.id]) pw.sprites[suf] = e;
+  for (const id of pw.art === pw.def.id ? [pw.art] : [pw.art, pw.def.id]) {
+    for (let n = pw.look; n > 1 && !e; n--) e = powerSprite(`${id}_${n}${suf}`);
+    e = e || powerSprite(id + suf);
+  }
+  if (ASSETS.loaded && !ASSETS.lazy[pw.def.id] && !ASSETS.lazy[pw.art]) pw.sprites[suf] = e;
   return e;
 }
 
@@ -46,6 +49,7 @@ export function ringSprites(ctx, entry, x, y, r, { t = 0, rot = 0, k = 1, n = 0,
 
 // Anillo entero en una sola lámina (forma 'aro'), dibujado para un radio `r`. `gira`: radianes por segundo;
 // `base`: otra lámina que va debajo sin girar, para lo que siempre sube (las llamas).
+// `encima`: figuras que recorren el anillo despacio (`cuantos`).
 export function wholeRing(ctx, entry, x, y, r, t, glow = 0.35) {
   const b = entry.base && powerSprite(entry.base);
   ctx.save();
@@ -54,12 +58,21 @@ export function wholeRing(ctx, entry, x, y, r, t, glow = 0.35) {
   if (entry.gira) ctx.rotate(t * entry.gira);
   ASSETS.put(ctx, entry, ASSETS.frame(entry, t), { k: r / entry.r, glow });
   ctx.restore();
+  const o = entry.encima && powerSprite(entry.encima);
+  if (o) ringSprites(ctx, o, x, y, r, { t, rot: t * 0.3, k: r / entry.r, n: entry.cuantos, glow });
 }
 
 // Onda que se abre: usada por las novas y las habilidades de clase. `k` va de 0 a 1; `id` puede ser el sprite ya elegido.
 export function waveSprites(ctx, id, x, y, maxR, k, t, spin = 0) {
   const e = typeof id === 'string' ? powerSprite(id) : id;
   if (!e) return false;
+  if (e.forma === 'aro') { // la onda entera en una lámina: sus cuadros van del radio `desde` al final, ya con el fuego deshaciéndose
+    const q = Math.max(0, (k - e.desde) / (1 - e.desde)), f = Math.min(e.frames - 1, Math.floor(q * e.frames));
+    ctx.save(); ctx.translate(x, y);
+    ASSETS.put(ctx, e, f, { k: (maxR * k) / (e.r * (e.desde + ((1 - e.desde) * f) / e.frames)), glow: 0.35 });
+    ctx.restore();
+    return true;
+  }
   const alpha = ctx.globalAlpha;
   ctx.globalAlpha = alpha * Math.min(1, (1 - k) / 0.3);
   ringSprites(ctx, e, x, y, maxR * k, { t, rot: spin * k, k: 0.45 + 0.65 * k, n: Math.round((TAU * maxR * 0.8) / e.paso) });

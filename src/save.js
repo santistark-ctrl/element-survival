@@ -12,6 +12,7 @@ const DEFAULT_SETTINGS = {
 const defaults = () => ({
   gold: 0, bestTime: 0, runs: 0, totalKills: 0, bestLevel: 0, bossesKilled: 0, wins: 0, totalTime: 0,
   upgrades: {},
+  skins: {}, skinOn: {},     // aspectos comprados { 'poder-aspecto': 1 } y el que lleva cada poder { poder: aspecto }
   killsByEnemy: {}, bestTimeByClass: {}, synergiesSeen: {}, evolutionsSeen: {}, achievements: {}, bossKillsByType: {},
   settings: { ...DEFAULT_SETTINGS },
   keys: { ...DEFAULT_KEYS },

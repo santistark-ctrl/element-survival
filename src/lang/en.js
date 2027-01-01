@@ -7,6 +7,14 @@ Cómo jugar | How to play
 Compendio | Compendium
 Opciones | Options
 Mejoras permanentes | Permanent upgrades
+Aspectos | Skins
+Cambian el dibujo de tus poderes, no su fuerza | They change how your powers look, not how strong they are
+Comprar por | Buy for
+Comprado | Owned
+Gratis | Free
+Usar | Use
+En uso | In use
+Te faltan | Missing
 Logros y estadísticas | Achievements & stats
 Flechas o | Arrow keys or
 para moverte · | to move ·
@@ -129,7 +137,7 @@ Límites | Limits
 Para que ninguna combinación sea invencible: la recarga se reduce como mucho un #%, los niveles extra de ítems llegan a +#, la armadura siempre deja pasar el #% del golpe y el robo de vida cura hasta #% de tu vida por segundo. | So that no build is invincible: cooldown is reduced by #% at most, extra levels from items go up to +#, armor always lets #% of the hit through and lifesteal heals up to #% of your health per second.
 Aturdir seguido a un mismo enemigo rinde cada vez menos (y a los jefes casi nada). | Stunning the same enemy repeatedly works less and less (and barely at all on bosses).
 Progreso | Progress
-El oro que juntás se gasta en mejoras permanentes. Hay # mapas: la Pradera es la más tranquila y el Abismo el más difícil. Cada | The gold you collect is spent on permanent upgrades. There are # maps: the Meadow is the calmest and the Abyss the hardest. Each
+El oro que juntás se gasta en mejoras permanentes y en aspectos, que cambian el dibujo de tus poderes. Hay # mapas: la Pradera es la más tranquila y el Abismo el más difícil. Cada | The gold you collect is spent on permanent upgrades and on skins, which change how your powers look. There are # maps: the Meadow is the calmest and the Abyss the hardest. Each
 logro | achievement
 abre algo: una clase, un mapa o una mejora fija. Ganar en una dificultad abre la siguiente. | unlocks something: a class, a map or a permanent bonus. Winning on one difficulty unlocks the next.
 Volver | Back
@@ -913,6 +921,18 @@ Todo pasa al doble de velocidad y con el doble de experiencia. Un jefe cada # mi
 Bola de fuego | Fireball
 Lanza una bola de fuego al enemigo más cercano que lo deja ardiendo. | Hurls a fireball at the nearest enemy and sets it ablaze.
 Anillo de fuego | Ring of fire
+Muralla | Firewall
+Una pared de llamas altas que suben a tu alrededor. | A wall of tall flames rising around you.
+Corona solar | Solar corona
+El borde de un sol: círculo limpio por dentro y llamas peinadas hacia afuera. | The edge of a sun: a clean circle inside, with flames combed outward.
+Cadena al rojo | Red-hot chain
+Eslabones que giran sobre el fuego. En el nivel # le salen púas y en el #, bolas con pinchos. | Links spinning over the fire. They grow spikes at level # and spiked balls at level #.
+Sello ígneo | Fire seal
+Un círculo de invocación quemado en el piso, con runas que se encienden. Gana trazos en los niveles # y #. | A summoning circle burned into the ground, with runes that light up. It gains lines at levels # and #.
+Remolino | Whirl
+Hojas de fuego que giran: tres al empezar, cuatro en el nivel # y cinco en el #. | Spinning blades of fire: three at first, four at level # and five at level #.
+Dragones | Dragons
+Un dragón que se muerde la cola. En el nivel # son dos y en el #, tres. | A dragon biting its own tail. There are two at level # and three at level #.
 Un anillo de llamas te rodea y quema a todo lo que se acerca. | A ring of flames surrounds you and burns anything that gets close.
 Meteoro | Meteor
 Un meteoro cae sobre un enemigo con gran área de impacto. | A meteor falls on an enemy with a large impact area.

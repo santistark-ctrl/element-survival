@@ -11,6 +11,7 @@ import jefes_finales  # noqa: F401  (trae también las otras dos tandas)
 import enemigos_pradera, enemigos_tardios, enemigos_cripta, enemigos_extremos, enemigos_abismo  # noqa: F401  (agregan a enemigos.E_ los que ya tienen las cuatro animaciones)
 BASE = set(po.G_)
 import niveles, niveles_agua, niveles_tierra, niveles_aire, niveles_luz, niveles_osc, niveles_verde, niveles_sinergias  # noqa: E402  (agregan a po.G_ los aspectos y las piezas)
+import anillos  # noqa: E402
 from motor import guardar, compactar
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); SAL = os.path.join(RAIZ, 'assets')
@@ -35,7 +36,7 @@ COMPACTAS = ('player', 'enemies', 'bosses', 'powers', 'shots')  # las que más m
 
 def tareas():
     out = [('player', i) for i in personajes.CLASES] + [('enemies', i) for i in enemigos.E_] + [('bosses', i) for i in jefes.J_]
-    return out + [('powers', i) for i in po.G_] + [('shots', i) for i in DISPAROS] + list(objetos.O_) + [('tiles', i) for i in suelos.T_] + [('decor', i) for i in suelos.D_] + [('places', i) for i in lugares.L_] + [('icons', 'iconos')]
+    return out + [('powers', i) for i in (*po.G_, *anillos.L_)] + [('shots', i) for i in DISPAROS] + list(objetos.O_) + [('tiles', i) for i in suelos.T_] + [('decor', i) for i in suelos.D_] + [('places', i) for i in lugares.L_] + [('icons', 'iconos')]
 
 
 def uno(t):
@@ -50,6 +51,7 @@ def uno(t):
     elif cat in ('orbs', 'ui', 'chests', 'altars'): filas, m = objetos.generar(cat, id)
     elif cat == 'places': filas, m = lugares.generar(id)
     elif cat in ('tiles', 'decor'): filas, m = suelos.generar(cat, id)
+    elif id in anillos.L_: filas, m = anillos.generar(id)
     else:
         filas, m = po.generar(id)
         if id in PEREZOSAS: m['lazy'] = PEREZOSAS[id]

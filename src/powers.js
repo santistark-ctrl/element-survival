@@ -2,6 +2,8 @@ import { ELEMENTS, familyOf } from './data/elements.js';
 import { CONFIG } from './config.js';
 import { ITEMS } from './data/items.js';
 import { SYNERGIES } from './data/synergies.js';
+import { evolutionOf } from './data/evolutions.js';
+import { skinOn, skinSheets } from './data/skins.js';
 import { rand, dist2, shuffle } from './utils.js';
 import { drawGlow, shade } from './sprites.js';
 import { hitEnemy, splash, lineHit, hitFx, lay, pieceOf, isGround as groundPiece } from './pieces.js';
@@ -62,6 +64,9 @@ export class PowerInstance {
     // las láminas de los aspectos y de las características se piden recién cuando tenés el poder
     ASSETS.need(def.id);
     for (const t of def.traits || []) if (t.de) ASSETS.need(t.de);
+    const skin = skinOn(game.save.data, def.id);
+    this.art = skin ? skinSheets(def.id, skin) : def.id; // nombre de sus láminas: cambia con el aspecto elegido
+    ASSETS.need(this.art);
     this.recompute();
   }
   get element() { return ELEMENTS[this.def.element]; }
@@ -110,7 +115,8 @@ export class PowerInstance {
       const does = TRAITS[`${t.de || this.def.id}.${t.id}`];
       if (does) for (const ev in does) (this.on[ev] || (this.on[ev] = [])).push([does[ev], c]);
     }
-    this.look = this.def.ultimate ? 1 : 1 + active.length; // aspecto: cambia con cada característica (un definitivo ya tiene el suyo)
+    this.look = this.def.ultimate ? 1 : 1 + active.length; // el dibujo cambia con cada característica (un definitivo ya tiene el suyo)
+    if (this.level >= this.maxLevel - 2) ASSETS.need(evolutionOf(this.def.id)?.result); // está cerca de evolucionar
     this.sprites = {}; // ver lookSprite
     this.stats = s;
   }

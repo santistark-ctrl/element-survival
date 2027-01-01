@@ -402,3 +402,19 @@ node tools/simulador/poder.mjs bola_fuego,tornado niveles=3,6,8 semillas=3
 Con `cambio=traits.0.dmg:0.3` se prueba otro número sin tocar los datos, y con `items=polvora:1` se mide con ítems. Con `JUEGO=/ruta/a/otra/copia/` se mide otra versión.
 
 Cada partida y cada medición corre en su propio proceso: la misma semilla da siempre lo mismo, y dos versiones se pueden comparar partida por partida. Hasta la 0.7.0 varias compartían proceso y arrancaban con restos de la anterior, así que las tablas de más arriba sirven como promedio, no de a pares.
+
+## Precios de los aspectos
+
+Los aspectos solo cambian el dibujo: con la misma semilla, el simulador da exactamente la misma partida con y sin ellos.
+
+Oro que deja una partida según hasta dónde llega (simulador, dificultad Normal, sin mejoras permanentes):
+
+| Termina en el minuto | Oro |
+|---|---|
+| 10 | 1.000 |
+| 15 | 2.300 a 2.500 |
+| 20 | 4.100 a 5.700 |
+| 25 | 7.600 a 9.600 |
+| 30, ganada | 11.400 a 15.800 |
+
+Por eso los precios van de 2.000 a 8.000: el más barato sale con una partida que llega al minuto 15 y el más caro, con una que pasa el 25. Los cinco del Anillo de fuego suman 23.000. Todas las mejoras permanentes cuestan 45.166.

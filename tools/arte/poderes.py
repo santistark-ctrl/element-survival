@@ -191,8 +191,6 @@ def cinturon_asteroides(c, t, s=22):
 
 
 # ═══ Auras: figuras de pie repartidas en el anillo ═══
-@poder(40, 56, forma='pie', paso=22)
-def anillo_fuego(c, t): llama(c, 0, 12, 9, 30 + 4 * onda(t, .3), t)
 @poder(48, 56, fps=9, forma='pie', paso=34)
 def drenaje(c, t):
     f = 1 + .13 * max(0, onda(t)) + .07 * max(0, onda(t, .3)); q = lambda x, y: (x * f, y * f - 2)  # corazón que late y gotea
@@ -225,10 +223,6 @@ def pacto_helado(c, t):
     R = R5('4a0a2a a02850 f06a8c ffc0d0 ffffff'); c.p(R, E(0, 18, 14, 4.4), R=4, luz=-.1)
     for x, w, h, i in ((-8, 4, 11, -.4), (8, 4, 12, .4), (0, 7, 21, 0)): gema(c, x, 17 - h, w, h, R, i, True)
     chispa(c, -4 + 8 * t, -6 - 8 * t, 4 * sin(pi * t) + .5, R)
-@poder(76, 96, n=8, forma='pie', paso=40)
-def infierno(c, t):
-    for x, h in ((-13, 34), (13, 38)): llama(c, x, 32, 10, h + 5 * onda(t, x * .1), t + x * .02)
-    llama(c, 0, 34, 17, 66 + 6 * onda(t), t + .3); craneo(c, 0, 9, 10, HUESO, FUE, .5 + .5 * onda(t))
 @poder(80, 96, n=8, fps=8, forma='pie', paso=54)
 def agujero_del_olvido(c, t):
     c.p(INK, E(0, 34, 20, 7)); q = [(5 * onda(t, -j * .1) * j / 5, 34 - j * 8) for j in range(7)]; c.p(OSC_, T(q, 9, 6.4), R=7, tex=.12); m = V(*q[-1])

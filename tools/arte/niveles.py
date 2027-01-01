@@ -86,26 +86,11 @@ def bola_fuego_llamas(c, t, r=42):  # tierra quemada con brasas y lenguas de fue
     for i in range(6): u = (t + i / 6) % 1; q = pol(r * .75 * az(i, 21), i * 2.1); c.d(q[0] + 3 * onda(u), q[1] - 8 - 30 * u, FUE[4 if u < .5 else 3], 2 if u < .6 else 1, 2 if u < .6 else 1, True)
 
 
-# ═══ Anillo de fuego ═══
-@poder(56, 76, n=6, fps=12, forma='pie', paso=30)
-def anillo_fuego_2(c, t):  # hoguera de tres lenguas
-    for x, w, h, f in ((-9, 6, 25, .2), (9, 6, 27, .6), (0, 9.4, 46, 0)): llama(c, x, 16, w, h + 5 * onda(t, f), t + f)
-    llama(c, 1, 16, 5, 27 + 4 * onda(t, .4), t + .3, CAL); [c.d(-12 + 24 * az(i), 6 - 34 * ((t + i / 3) % 1), FUE[4], 2, 2, True) for i in range(3)]
-@poder(72, 104, n=8, fps=13, forma='pie', paso=38)
-def anillo_fuego_3(c, t):  # muro de magma con fuego casi blanco
-    for x, w, h, f in ((-12, 7, 38, .25), (12, 7, 41, .6), (-5, 9, 56, .8), (5, 10, 68, 0)): llama(c, x, 20, w, h + 6 * onda(t, f), t + f)
-    for x, w, h, f in ((-5, 5, 36, .5), (5, 6, 45, .15)): llama(c, x, 20, w, h + 4 * onda(t, f), t + f, CAL)
-    for i, x in enumerate((-15, 0, 14)): roca(c, x, 21 + (i == 1) * 2, 9, 6.4, CORT, i, n=7); c.l(CAL, [(x - 5, 20), (x, 22 + i % 2), (x + 4, 19)], 1.4, 3, brilla=True)
-    for i in range(5): u = (t + i / 5) % 1; c.d(-15 + 30 * az(i, 2) + 3 * onda(u), 6 - 54 * u, CAL[4 if u < .5 else 3], 2, 2, True)
+# ═══ Anillo de fuego (el anillo, su onda y los aspectos están en anillos.py) ═══
 @poder(56, 40, n=4, fps=14)
 def anillo_fuego_brasas(c, t):  # brasa que sale volando
     for l in (-1, 1): llama(c, 0, l * 3.4, 3.6, 17 + 3 * onda(t, l * .2), t + l * .3, inc=-pi / 2 + l * .16)
     llama(c, 0, 0, 5, 24 + 3 * onda(t), t, inc=-pi / 2); c.p(CORT, E(1, 0, 6.4), R=6, tex=.3, o=(t * 20, 0)); c.p(CAL, E(3, -1, 3), tono=4, linea=False, brilla=True)
-@poder(92, 76, n=6, fps=16, forma='radial', paso=46)
-def anillo_fuego_corona(c, t):  # frente de llamas que corre hacia afuera
-    for i, y in enumerate((-22, 0, 22, -11, 11)): llama(c, -14 + (i > 2) * 8, y, 9, 36 + 6 * onda(t, i * .21), t + i * .2, inc=pi / 2 + y * .006)
-    for i, y in enumerate((-16, 0, 16)): llama(c, -12, y, 6, 24 + 4 * onda(t, i * .3), t + i * .3, CAL, inc=pi / 2)
-    for i in range(4): u = (t + i / 4) % 1; c.d(18 + 14 * u, (az(i, 3) - .5) * 52, CAL[4 if u < .5 else 3], 2, 2, True)
 
 
 # ═══ Meteoro ═══

@@ -861,7 +861,7 @@ function drawShotRims(ctx, game, vis) {
 }
 
 // Mago con sprites: `name` es la animación y `time` su tiempo.
-function putHero(ctx, spr, x, y, dir, name, time, alpha = 1, white = 0) {
+export function putHero(ctx, spr, x, y, dir, name, time, alpha = 1, white = 0) {
   const an = ASSETS.anim(spr, name), fr = ASSETS.animFrame(an, time);
   ctx.save(); ctx.translate(Math.round(x * 2) / 2, y);
   if (dir < 0) ctx.scale(-1, 1);

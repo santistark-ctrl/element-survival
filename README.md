@@ -59,6 +59,7 @@ survival/
     ├── levelup.js      cartas de subida de nivel (poder / elemento / ítem) y recompensas de cofres
     ├── synergies.js    cuándo se activa y cuándo mejora cada sinergia
     ├── ui.js           menú, clases, opciones, compendio, HUD, pausa, fin de partida
+    ├── skinshop.js     pantalla de aspectos: vista animada, compra y elección
     ├── audio.js        efectos por elemento y música secuenciada (WebAudio)
     ├── input.js        teclado, gamepad y joystick táctil
     ├── touch.js        joystick virtual para pantallas táctiles
@@ -75,6 +76,7 @@ survival/
         ├── items.js      ~50 ítems: stats del personaje y modificadores de poderes
         ├── rarities.js   7 rarezas y colores de orbes
         ├── synergies.js  22 sinergias entre elementos
+        ├── skins.js      aspectos de los poderes y sus precios
         ├── enemies.js    enemigos, enemigos de apoyo y jefes
         ├── difficulties.js  5 dificultades
         ├── modes.js      partida de 30 o de 15 minutos
@@ -95,6 +97,7 @@ survival/
 - **Enemigos**: enjambres grandes (hasta 900 vivos); cada 2,5 minutos cambia el par activo con aviso. Disparan, embisten, tienen armadura o atraviesan. Horda cada 5 minutos, jefe cada 6.
 - **Audio**: efectos sintetizados por elemento (golpe, lanzamiento, impacto) y música con intensidad que sube con los minutos y durante los jefes. Todo con volúmenes en Opciones.
 - **Mejoras permanentes**: con el oro acumulado se compran 13 mejoras (vida, daño, velocidad, regeneración, armadura, área, recarga, suerte, XP, oro, imán, rerolls, revivir) con costo creciente. Están en `src/data/upgrades.js`.
+- **Aspectos**: otros dibujos para el mismo poder, con una versión para cada nivel (1, 3 y 6). Se ven animados antes de comprarlos, se pagan con el oro de las partidas y se cambian cuando quieras desde el menú. No tocan el daño ni el alcance. El de siempre es gratis. Una evolución tiene su propio dibujo. Por ahora los tiene el Anillo de fuego (seis). Están en `src/data/skins.js`.
 - **Críticos**: 5% base más la suerte; hacen el doble de daño y se muestran en amarillo con "!".
 - **Calidad de vida**: flechas en el borde hacia cofres y jefe fuera de pantalla, aviso de vida baja (borde rojo y latido), pausa automática al perder el foco, animación de muerte con "¡Nuevo récord!" en el resumen, atajos 1/2/3/4 para cartas, R reroll, Enter reintentar.
 - **Curación**: no hay regeneración base. Se cura con **corazones** (los sueltan a veces los enemigos, siempre los élites y los jefes, y aparece uno por el mapa cada 45 s; curan 15 más 8% de la vida máxima) o con los pocos ítems y mejoras que dan vida por segundo, que son muy bajos según rareza (Tomate 0,1 por nivel, Pluma de fénix 0,5). Números en `CONFIG.hearts`.
@@ -112,6 +115,7 @@ survival/
 - **Textos**: todo se escribe en español. Por cada texto nuevo, sumá su línea en `src/lang/en.js` (los números van como `#`). Lo que falte se ve en español y queda anotado en `missing`, de `src/i18n.js`.
 - **Poder**: entrada en `src/data/powers.js` con un `kind` existente. El estilo visual del proyectil sale del elemento (`VISUAL` en `powers.js`).
 - **Característica de un poder** (lo que gana en los niveles 3 y 6): lista `traits` en `src/data/powers.js`, con `at` (nivel), `id`, `name`, `desc` y sus números. Lo que hace va en `src/traits.js` con la clave `'<poder>.<id>'` y una función por momento (`fire`, `fly`, `hit`, `kill`, `jump`, `tick`, `land`, `end`, `hurt`). Las piezas que se repiten (explosión, charco, esquirlas, onda, tramo) están en `src/pieces.js`. La carta y el compendio la muestran solos. La tienen los 51 poderes, las 22 sinergias (una sola, con `at: 2`: la que ganan al mejorar) y las evoluciones, que la heredan con `de: '<poder>'`.
+- **Aspecto de un poder**: sumalo a la lista de ese poder en `src/data/skins.js` (el primero es el gratis) y dibujá sus láminas `<poder>-<aspecto>`, `<poder>-<aspecto>_2` y `<poder>-<aspecto>_3`. Si el poder es de un tipo que todavía no tiene aspectos, sumá en `DRAW`, de `src/skinshop.js`, cómo se muestra en la tienda.
 - **Elemento / subcontrol**: `src/data/elements.js` (+ preset de partículas en `particles.js` y sonidos en `audio.js` si querés algo distinto a la familia).
 - **Clase**: `src/data/classes.js` (`look.feature`: flames | sash | staff | pads | halo | hood).
 - **Ítem**: `src/data/items.js` con `apply` (stats) o `powerMod` (modifica poderes).
@@ -126,11 +130,11 @@ Las 6 clases, los enemigos, los jefes, los poderes, los disparos, las gemas, la 
 
 Los **íconos** de la interfaz se dibujan en `tools/arte/iconos.py` y van todos en `assets/icons/iconos.png`. Los datos siguen usando emojis en `icon`: `src/icons.js` los traduce al dibujo, y si un emoji no tiene dibujo se ve el emoji.
 
-Para retocar un sprite, editá su función en `tools/arte/` y regeneralo con `python3 tools/arte/generar.py <id>` (también acepta una categoría, como `decor`; sin nada genera todos; necesita `pillow`, `numpy` y `scipy`). La lista completa de lo que necesita, tamaños y formato está en `assets/README.md`. Los aspectos por nivel de los poderes, sus impactos y sus características se dibujan en `tools/arte/niveles*.py`, un archivo por grupo de elementos y otro para las sinergias. Los enemigos están en `enemigos*.py` y los jefes en `jefes*.py`: una función por enemigo, que recibe el movimiento (`mover`, `ataque`, `golpe`, `muerte`) y el momento.
+Para retocar un sprite, editá su función en `tools/arte/` y regeneralo con `python3 tools/arte/generar.py <id>` (también acepta una categoría, como `decor`; sin nada genera todos; necesita `pillow`, `numpy` y `scipy`). La lista completa de lo que necesita, tamaños y formato está en `assets/README.md`. Los dibujos por nivel de los poderes, sus impactos y sus características se dibujan en `tools/arte/niveles*.py`, un archivo por grupo de elementos y otro para las sinergias. Los enemigos están en `enemigos*.py` y los jefes en `jefes*.py`: una función por enemigo, que recibe el movimiento (`mover`, `ataque`, `golpe`, `muerte`) y el momento.
 
 ## Campo de pruebas
 
-`sh tools/prueba/armar.sh` arma `dist/prueba/`: el juego como está ahora más un botón "Campo de pruebas", para ver los enemigos y los jefes de cada mapa, los 51 poderes en cada nivel, su evolución y las 22 sinergias (activas y mejoradas) sin jugar una partida entera. Ese botón no está en el juego. Los dibujos por nivel van juntos en un `.json` por poder, porque el visor donde se sube admite hasta 512 archivos.
+`sh tools/prueba/armar.sh` arma `dist/prueba/`: el juego como está ahora más un botón "Campo de pruebas", para ver los enemigos y los jefes de cada mapa, los 51 poderes en cada nivel y con cada aspecto, su evolución y las 22 sinergias (activas y mejoradas) sin jugar una partida entera. Ese botón no está en el juego, y tampoco los dos que suma a la pantalla de Aspectos ("+10.000 de oro" y "Ver con enemigos"). Los dibujos por nivel van juntos en un `.json` por poder, porque el visor donde se sube admite hasta 512 archivos.
 
 ## Publicar (web, Steam, Play Store)
 
@@ -187,6 +191,11 @@ Todo el arte y el sonido son propios: no se agregó ningún archivo de terceros.
 - **Enemigos y jefes**: los 37 enemigos y los 9 jefes tienen dibujos nuevos, cada uno con su manera de moverse, atacar, recibir un golpe y morir. Los jefes tienen además una pose mientras preparan un ataque, y lo que queda de ellos sigue unos segundos en el piso. La fuerza y los tiempos no cambiaron.
 - **Rendimiento**: con más de mil cuadros nuevos, dibujar una horda cuesta lo mismo que antes y las imágenes ocupan la mitad de memoria al empezar. Cada jefe se carga un minuto antes de llegar.
 - **Balance**: las características reemplazan parte del daño y de la cantidad que daba subir de nivel. Medido poder por poder; detalle en `docs/BALANCE.md`.
+
+## Próxima versión
+
+- **Aspectos**: pantalla nueva en el menú para ver, comprar y elegir otros dibujos de tus poderes con el oro juntado. Empieza con el Anillo de fuego: Muralla (gratis), Corona solar, Cadena al rojo, Sello ígneo, Remolino y Dragones. Precios y oro por partida en `docs/BALANCE.md`.
+- **Anillo de fuego**: el dibujo de siempre pasa a ser la Muralla. La onda del nivel 6 y el Infierno se dibujaron de nuevo en el mismo estilo.
 
 ## Pendiente
 

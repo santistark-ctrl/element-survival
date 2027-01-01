@@ -1,22 +1,16 @@
-"""Seis dibujos posibles para el Anillo de fuego, para elegir uno (ver "Anillos de fuego" en el campo de pruebas).
+"""Anillo de fuego: el dibujo de siempre (Muralla), los cinco aspectos que se compran en la tienda (src/data/skins.js),
+la onda del nivel 6 y el Infierno. Los nombres de las láminas están al final, en L_.
 
-    python3 tools/arte/anillos.py            # todos
-    python3 tools/arte/anillos.py dragones   # solo algunos
-
-No van en el juego ni en el repositorio: quedan en tools/prueba/anillos/, y tools/prueba/armar.sh los suma al link de prueba.
 A diferencia del resto de los poderes, cada lámina trae el anillo entero (forma 'aro'). El fuego se calcula como calor:
 muchas lenguas sueltas se funden en una sola masa y recién ahí se pasa a pocos tonos con contorno.
 """
-import json, os, sys
-from multiprocessing import Pool
 from scipy.ndimage import label, map_coordinates
 from niveles import *
-from motor import compactar, dil, RUIDO, np
+from motor import dil, RUIDO, np
 
-SAL = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'prueba', 'anillos'))
-RAD = {1: 110, 2: 126, 3: 150}   # radio del poder en los niveles 1, 3 y 6
+RAD = {1: 110, 2: 126, 3: 150, 4: 260}   # radio del poder en los niveles 1, 3 y 6, y el del Infierno
 FUEGO = R5('5a1010 c8300c ff6e18 ffb838 fff0a8'); VIVO = R5('721508 dc3c0c ff8220 ffc846 fff4c4'); BRASA = R5('3a0a14 8a1c12 d8420e ff8a20 ffd060')
-RAMPA = {1: FUEGO, 2: FUEGO, 3: VIVO}
+AVERNO = R5('4a0612 c41616 ff5a14 ffb02c fff0b0'); RAMPA = {1: FUEGO, 2: FUEGO, 3: VIVO, 4: AVERNO}
 def al(i, k=0): return (np.sin(i * 127.1 + k * 311.7 + 1.3) * 43758.5453) % 1
 
 
@@ -56,9 +50,9 @@ def sobre(a, b):
 
 
 class Hoja:
-    """Un cuadro: cuerpo (im) y luz propia (em), con el centro del anillo en (ox, oy)."""
+    """Un cuadro: cuerpo (im) y luz propia (em), con el centro del anillo en (ox, oy). `nv` es el nivel, o directamente el radio."""
     def __init__(s, nv, borde, dy=0):
-        s.w = int(2 * (RAD[nv] + borde)); s.h = s.w + 2 * dy; s.ox, s.oy = s.w / 2, s.h / 2 + dy; s.im = np.zeros((s.h, s.w, 4), np.uint8); s.em = s.im.copy()
+        s.w = int(2 * (RAD.get(nv, nv) + borde)); s.h = s.w + 2 * dy; s.ox, s.oy = s.w / 2, s.h / 2 + dy; s.im = np.zeros((s.h, s.w, 4), np.uint8); s.em = s.im.copy()
     def lienzo(s, L=None):
         """Sin argumentos da un Lienzo del mismo tamaño; con uno, lo pega encima."""
         if L is None: L = Lienzo(s.w, s.h); L.ox, L.oy = s.ox, s.oy; return L
@@ -86,7 +80,7 @@ def quemado(h, r, g=3.4, sem=5):
     c = Campo(h); d, a = c.polar(); n = ruido(a * 81.48733, d * 1.2, sem); c.F = np.clip(.9 - ((d - r - n * .8) / g) ** 2 + n * .3, 0, 1) ** 3; h.calor(c, BRASA, (.3, .62, 1.2, 2), limpia=4)
 
 
-# ─── Los seis ───
+# ─── Los seis anillos ───
 G = {}
 def anillo(fps=12.5, n=12, **meta):
     def dec(f): G[f.__name__] = dict(f=f, n=n, fps=fps, meta=meta); return f
@@ -96,15 +90,15 @@ def anillo(fps=12.5, n=12, **meta):
 @anillo()
 def muralla(t, nv):
     """Pared de llamas que suben, todas fundidas en una."""
-    R = RAD[nv]; H = {1: 42, 2: 55, 3: 70}[nv]; ga = {1: 1., 2: 1.2, 3: 1.45}[nv]; h = Hoja(nv, 80, 24); c = Campo(h); P_ = RAMPA[nv]; n = int(R * 1.45 / ga ** 1.3); lean = .2
+    R = RAD[nv]; H = {1: 42, 2: 55, 3: 70, 4: 98}[nv]; ga = {1: 1., 2: 1.2, 3: 1.45, 4: 1.85}[nv]; h = Hoja(nv, 80 if nv < 4 else 125, 24); c = Campo(h); P_ = RAMPA[nv]; n = int(R * 1.45 / ga ** 1.3) if nv < 4 else 300; lean = .2
     def capa(c, H, R, n, sem, gr=1.):
         for i in range(n):
             a = TAU * (i + .8 * (al(i, sem + 1) - .5)) / n; g = max(0, sin(a * 5 + sem) * sin(a * 3 + 4 + sem + TAU * t)); hf = .4 + .42 * al(i, sem + 2) + .45 * g; u = (t + al(i, sem + 3)) % 1; v = min(1, u * 5) * (1 - u) ** .45
             w = (5 + 3.6 * al(i, sem + 5)) * v * gr * ga; rr = R + (al(i, sem + 4) - .5) * 5; z = H * hf * .42 * u + max(0, w - 4.5)
             c.lengua(cos(a) * (rr + lean * z), sin(a) * (rr + lean * z) - z, cos(a) * lean + .18 * sin(TAU * (t + al(i, sem + 6))), sin(a) * lean - 1, H * hf * (.45 + .55 * sin(pi * min(1, u * 1.15))) * v ** .5, w, 1., 5 * sin(TAU * (t + al(i, sem + 7))))
     if nv > 1: d = Campo(h); capa(d, H * 1.22, R + 3, int(n * .55), 40, 1.15); h.calor(d, BRASA if nv == 2 else FUEGO, (.16, .5, .95, 1.6))
-    capa(c, H, R, n, 0); capa(c, H * .5, R, int(n * .6), 90, .9); c.banda(R, 5, .8, lambda A: .62 + .3 * np.sin(A * 9 + 1) * np.sin(A * 4 + TAU * t) + .22 * np.sin(A * 23 - TAU * 2 * t))
-    h.calor(c, P_, {1: (.16, .43, .8, 1.14), 2: (.16, .44, .84, 1.2), 3: (.16, .45, .88, 1.26)}[nv]); h.pavesas(t, R, 10 + 6 * nv, H * 1.1, P_); return h
+    capa(c, H, R, n, 0); capa(c, H * .5, R, int(n * .6), 90, .9); c.banda(R, 5 if nv < 4 else 11, .8 if nv < 4 else 1.02, lambda A: .62 + .3 * np.sin(A * 9 + 1) * np.sin(A * 4 + TAU * t) + .22 * np.sin(A * 23 - TAU * 2 * t))
+    h.calor(c, P_, {1: (.16, .43, .8, 1.14), 2: (.16, .44, .84, 1.2), 3: (.16, .45, .88, 1.26), 4: (.16, .46, .92, 1.3)}[nv]); h.pavesas(t, R, 10 + 6 * nv, H * 1.1, P_); return h
 
 
 @anillo()
@@ -228,21 +222,71 @@ def remolino(t, nv):
     h.calor(c, RAMPA[nv], (.2, .54, .93, 1.2), limpia=6); h.pavesas(t, R - 4, 10 + 5 * nv, 0, RAMPA[nv], 5, 22); return h
 
 
+# ─── Lo que acompaña al anillo ───
+@anillo(fps=16, r=240, desde=.44)
+def onda(t, nv):
+    """La onda del nivel 6: el frente de fuego corre hacia afuera y se deshace."""
+    R = 240; k = .44 + .56 * t; r = R * k; h = Hoja(R, 60); c = Campo(h); n = 210; q = 1 - t; H = 15 + 46 * sin(pi * min(1, .22 + t * .95)) ** .8
+    d = Campo(h)  # estela que queda atrás
+    for i in range(150): a = TAU * (i + .8 * al(i, 41)) / 150; f = al(i, 42); L = (24 + 30 * f) * min(1, .3 + t * 2) * (1 - .55 * t); rr = r - 3; d.lengua(cos(a) * rr, sin(a) * rr, -cos(a + .3), -sin(a + .3), L, (4.6 + 3 * al(i, 43)) * (.35 + .65 * q), .8)
+    h.calor(d, BRASA, (.3 + .25 * t, .55 + .2 * t, 1.05, 1.6), limpia=8)
+    for i in range(n):
+        a = TAU * (i + .8 * al(i, 1)) / n; f = al(i, 2); rr = r - 4 + 7 * (al(i, 3) - .5); g = max(0, sin(a * 7 + 1) * sin(a * 4 + 2)); b = a + .32 * sin(a * 5 + 3 * t)
+        c.lengua(cos(a) * rr, sin(a) * rr, cos(b), sin(b), H * (.34 + .5 * f + .5 * g), (5.2 + 3.4 * al(i, 5)) * (.4 + .6 * q ** .7), 1 - .25 * t, 7 * (al(i, 6) - .5))
+    c.banda(r - 3, 3 + 5.5 * q, 1.3 - .55 * t, lambda A: np.clip(1.15 - t * 1.1 + .6 * ruido(A * 81.48733, A * 0 + 3, 2), .05, 1.3))
+    h.calor(c, VIVO, (.16 + .12 * t, .42 + .1 * t, .8 + .2 * t, 1.08 + .4 * t), limpia=6); L = h.lienzo()
+    for i in range(46): a = TAU * al(i, 51); rr = r + (8 + 46 * al(i, 52)) * (.3 + t); z = 2 if al(i, 53) > .5 + .4 * t else 1; L.d(cos(a) * rr, sin(a) * rr, VIVO[4 if t < .4 else 3 if t < .75 else 2], z, z, True)
+    h.lienzo(L); return h
+
+
+def infierno(t, nv): return muralla(t, 4)
+G['infierno'] = dict(f=infierno, n=8, fps=10, meta=dict(encima='infierno_craneos', cuantos=8))
+
+
+CALC = R5('32100e 86452a d6985a f4d298 fff8dc'); ASTA = R5('1c0a10 4a1c1c 8a3a24 cc7038 ffc070')
+@anillo(r=0, forma='pie', paso=200)
+def infierno_craneos(t, nv):
+    """Calavera con cuernos envuelta en llamas: ocho recorren despacio la pared del Infierno."""
+    h = Hoja(34, 34, 34); c = Campo(h); on = lambda f: sin(TAU * (t + f)); ab = .5 + .5 * on(0); y0 = -16 + 1.2 * on(.3)
+    for i in range(52):  # melena de fuego
+        u = (t + al(i, 3)) % 1; x = (al(i, 1) - .5) * 50; f = 1 - abs(x) / 34; v = min(1, u * 5) * (1 - u) ** .45; z = (26 + 30 * al(i, 2)) * f
+        c.lengua(x * (1 - .3 * u), y0 + 12 - 34 * u * f, .25 * sin(TAU * (t + al(i, 6))), -1, z * v ** .5, (6.4 + 3.8 * al(i, 5)) * v, 1., 6 * sin(TAU * (t + al(i, 7))))
+    h.calor(c, AVERNO, (.16, .46, .95, 1.4)); L = h.lienzo(); q = lambda x, y: (x, y0 + y); D_ = 4.5 * ab
+    for l in (-1, 1): L.p(ASTA, T(curva(q(l * 10, -8), q(l * 27, -11), q(l * 23, -34)), 4.6, .6), R=3.4, luz=.06)
+    L.p(CALC, B(q(-10, 9 + D_), q(-8, 17 + D_), q(0, 20 + D_), q(8, 17 + D_), q(10, 9 + D_)), R=4, luz=-.1); L.p(R5('2a0408 7a0c10 ff5a14 ffb02c fff0b0'), B(q(-8, 7), q(8, 7), q(7, 13 + D_), q(-7, 13 + D_)), linea=False, tono=2 if ab > .5 else 1, brilla=True)
+    for x in (-6, -2, 2, 6): L.p(CALC, P(q(x - 1.5, 14 + D_), q(x + 1.5, 14 + D_), q(x + .9, 10.6 + D_), q(x - .9, 10.6 + D_)), linea=False, tono=3)
+    L.p(CALC, B(q(-15.5, -4), q(-13, -14), q(0, -19), q(13, -14), q(15.5, -4), q(13, 4), q(9, 6), q(8.5, 10), q(-8.5, 10), q(-9, 6), q(-13, 4)), R=10, luz=.04, tex=.08)
+    for x in (-6.4, -2.2, 2.2, 6.4): L.p(CALC, P(q(x - 1.7, 8), q(x + 1.7, 8), q(x + 1.1, 12.6), q(x - 1.1, 12.6)), linea=False, tono=4)
+    for l in (-1, 1):
+        L.p(INK, B(q(l * 2.2, 1), q(l * 3, -3.4), q(l * 8, -7.4), q(l * 12.4, -7), q(l * 12, -1), q(l * 7.4, 3.4)), tono=0, linea=False)
+        L.p(FUEGO, E(*q(l * 7.2, -1.8), 2.9, 2.5), tono=3, linea=False, brilla=True); L.p(FUEGO, E(*q(l * 7.2, -1.8), 1.3), tono=4, linea=False, brilla=True)
+        L.l(CALC, [q(l * 2, -5.4), q(l * 7.5, -9.6), q(l * 13, -9.4)], 1.7, 4)
+    L.p(INK, P(q(-1.9, 6), q(0, 2.2), q(1.9, 6)), tono=0, linea=False); h.lienzo(L.contorno()); c = Campo(h)
+    for i in range(16): u = (t + al(i, 13)) % 1; x = (al(i, 11) - .5) * 34; v = min(1, u * 5) * (1 - u) ** .5; c.lengua(x, y0 + 29 - 6 * u, .2 * sin(TAU * (t + al(i, 16))), -1, (7 + 16 * al(i, 12) * (abs(x) / 17) ** 2) * v, (4.2 + 2 * al(i, 15)) * v, 1.)
+    h.calor(c, AVERNO, (.16, .46, .9, 1.3)); return h
+
+
 # ─── Láminas ───
-def uno(t):
-    id, nv = t; d = G[id]; cu = [d['f'](i / d['n'], nv) for i in range(d['n'])]; m = np.zeros((cu[0].h, cu[0].w), bool)
+A = 'anillo_fuego'; NV = {1: '', 2: '_2', 3: '_3'}
+L_ = {A + s: ('muralla', nv) for nv, s in NV.items()} | {A + '_corona': ('onda', 3), 'infierno': ('infierno', 4), 'infierno_craneos': ('infierno_craneos', 4)}  # id: (función, nivel)
+for asp, f in dict(solar='corona', dragones='dragones', cadena='cadena', sello='sello', remolino='remolino').items():
+    for nv, s in NV.items():
+        L_[f'{A}-{asp}{s}'] = (f, nv)
+        if 'base' in G[f]['meta']: L_[f'{A}-{asp}{s}_llamas'] = (G[f]['meta']['base'], nv)
+def grupo(id):
+    """Con qué se carga: el primero va desde el arranque; el resto, recién cuando se usa."""
+    return None if id in BASE_ else id.split('_llamas')[0].removesuffix('_2').removesuffix('_3') if '-' in id else 'infierno' if 'infierno' in id else A
+BASE_ = (A,)
+
+
+def generar(id):
+    f, nv = L_[id]; d = G[f]; cu = [d['f'](i / d['n'], nv) for i in range(d['n'])]; m = np.zeros((cu[0].h, cu[0].w), bool)
     for c in cu: m |= c.im[..., 3] > 0
-    ys, xs = np.nonzero(m); assert ys.min() > 0 and xs.min() > 0 and ys.max() < cu[0].h - 1 and xs.max() < cu[0].w - 1, f'{id} {nv} toca el borde'
+    ys, xs = np.nonzero(m); assert ys.min() > 0 and xs.min() > 0 and ys.max() < cu[0].h - 1 and xs.max() < cu[0].w - 1, f'{id} toca el borde'
     y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
     for c in cu: c.im, c.em = c.im[y0:y1, x0:x1], c.em[y0:y1, x0:x1]
-    f = f'anillo_{id}_{nv}'; brilla, cols, cuadros = compactar([cu], os.path.join(SAL, f + '.png')); e = {k: v[nv] if isinstance(v, dict) else v for k, v in d['meta'].items()}
-    if 'base' in e: e['base'] = f"anillo_{e['base']}_{nv}"
-    return f, dict(file=f'powers/{f}.png', fw=int(x1 - x0), fh=int(y1 - y0), ax=int(round(cu[0].ox - x0)), ay=int(round(cu[0].oy - y0)), frames=d['n'], fps=d['fps'], forma='aro', r=RAD[nv], **e, lazy='anillos', cols=cols, cuadros=cuadros, glow=bool(brilla))
-
-
-if __name__ == '__main__':
-    os.makedirs(SAL, exist_ok=True); ruta = os.path.join(SAL, 'manifest.json'); man = json.load(open(ruta)) if os.path.exists(ruta) else {}; ids = sys.argv[1:] or list(G)
-    with Pool(max(1, os.cpu_count() or 1)) as p:
-        for f, m in p.imap_unordered(uno, [(i, nv) for i in ids for nv in (3, 2, 1)]): man[f] = m
-    with open(ruta, 'w') as f: f.write('{\n' + ',\n'.join(f'  {json.dumps(k)}: {json.dumps(man[k], separators=(",", ":"))}' for k in sorted(man)) + '\n}\n')
-    print(len(man), 'láminas')
+    e = dict(forma='aro', r=RAD[nv]) | {k: v[nv] if isinstance(v, dict) else v for k, v in d['meta'].items()}
+    if 'base' in e: e['base'] = id + '_llamas'
+    if not e['r']: del e['r']
+    if grupo(id): e['lazy'] = grupo(id)
+    return [cu], dict(fw=int(x1 - x0), fh=int(y1 - y0), ax=int(round(cu[0].ox - x0)), ay=int(round(cu[0].oy - y0)), frames=d['n'], fps=d['fps'], **e)

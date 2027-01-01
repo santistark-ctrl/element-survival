@@ -17,20 +17,11 @@ for e in json.loads(leer('assets/manifest.json'))['powers'].values():
     if e.get('lazy'):
         with open('assets/' + e['file'], 'rb') as f:
             juntos.setdefault(e['lazy'], {})[e['file']] = 'data:image/png;base64,' + base64.b64encode(f.read()).decode()
-# dibujos para elegir (tools/arte/anillos.py): no son del juego, se suman solo acá
-nuevos = json.loads(leer('tools/prueba/anillos/manifest.json')) if os.path.exists('tools/prueba/anillos/manifest.json') else {}
-for id, e in nuevos.items():
-    with open(f'tools/prueba/anillos/{id}.png', 'rb') as f:
-        juntos.setdefault(e['lazy'], {})[e['file']] = 'data:image/png;base64,' + base64.b64encode(f.read()).decode()
 sueltos = {'assets/' + a for g in juntos.values() for a in g}
 for d in ('src', 'assets'):
     shutil.copytree(d, f'{D}/{d}', dirs_exist_ok=True, ignore=lambda c, l: [a for a in l if a.endswith('.md') or f'{c}/{a}' in sueltos])
 for a in ('styles.css', 'tools/prueba/muestra.js'): shutil.copy(a, D)
 for g, d in juntos.items(): guardar(f'{D}/assets/powers/{g}.json', json.dumps(d, indent=0))
-if nuevos:
-    s = leer('assets/manifest.json'); a = '\n  "powers": {\n'
-    assert s.count(a) == 1
-    guardar(f'{D}/assets/manifest.json', s.replace(a, a + ''.join(f'    {json.dumps(i)}: {json.dumps(e, separators=(",", ":"))},\n' for i, e in nuevos.items())))
 
 s = leer('src/assets.js')
 a = "loadImage('assets/' + def.file)"

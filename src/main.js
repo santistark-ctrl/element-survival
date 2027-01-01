@@ -15,6 +15,7 @@ import { ITEMS } from './data/items.js';
 import { MODES } from './data/modes.js';
 import { DIFFICULTIES } from './data/difficulties.js';
 import { ACHIEVEMENTS } from './data/achievements.js';
+import { SKINS, skinKey, skinOn, skinSheets, ownsSkin } from './data/skins.js';
 import { updateSpawner, updateEnemies } from './enemies.js';
 import { updatePickups, updateOrbSpawner } from './pickups.js';
 import { generateOptions, applyOption, generateChestOptions, chestBonus, optionKey } from './levelup.js';
@@ -24,7 +25,7 @@ import { resetPlaces, updatePlaces } from './places.js';
 import { resetAltars, updateAltars } from './altars.js';
 import { resetTips, updateTips } from './tips.js';
 import { render } from './render.js';
-import { loadAssets } from './assets.js';
+import { ASSETS, loadAssets } from './assets.js';
 import { installIcons } from './icons.js';
 import { lookSprite, oneShot, tileLine } from './fxsprites.js';
 import { setupTouch } from './touch.js';
@@ -71,7 +72,7 @@ class Game {
     window.addEventListener('blur', () => { if (this.state === 'playing') this.pause(); });
     this.ui.showMenu();
     setupTouch(this);
-    loadAssets().then(installIcons);
+    loadAssets().then(() => { installIcons(); for (const id in SKINS) this.loadSkin(id); });
     requestAnimationFrame((t) => this.loop(t));
   }
 
@@ -255,6 +256,29 @@ class Game {
     this.audio.play('buy');
     this.checkAchievements(true);
     return true;
+  }
+
+  // Aspectos de los poderes: comprar uno lo deja puesto.
+  buySkin(power, id) {
+    const d = this.save.data, skin = SKINS[power].find((s) => s.id === id);
+    if (ownsSkin(d, power, skin) || d.gold < skin.cost) { this.audio.play('denied'); return false; }
+    d.gold -= skin.cost;
+    d.skins[skinKey(power, id)] = 1;
+    this.useSkin(power, id, 'buy');
+    return true;
+  }
+  useSkin(power, id, sound = 'select') {
+    const d = this.save.data;
+    if (!ownsSkin(d, power, SKINS[power].find((s) => s.id === id))) { this.audio.play('denied'); return; }
+    d.skinOn[power] = id;
+    this.save.write();
+    this.audio.play(sound);
+    this.loadSkin(power);
+  }
+  // Pide de antemano las láminas del aspecto puesto, para que esté listo cuando salga el poder.
+  loadSkin(power) {
+    const art = skinSheets(power, skinOn(this.save.data, power));
+    if (art !== power) ASSETS.need(art);
   }
 
   toMenu() {

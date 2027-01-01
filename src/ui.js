@@ -27,8 +27,9 @@ import { ChestOpening } from './chestopen.js';
 import { missionValue } from './altars.js';
 import { markTip, tipPending } from './tips.js';
 import { DEFAULT_KEYS, KEY_ACTIONS, RESERVED_KEYS, keyName } from './keys.js';
+import { SkinShop } from './skinshop.js';
 
-const OVERLAYS = ['menu', 'howto', 'classselect', 'options', 'levelup', 'chest', 'well', 'pause', 'gameover', 'compendium', 'upgrades', 'achievements'];
+const OVERLAYS = ['menu', 'howto', 'classselect', 'options', 'levelup', 'chest', 'well', 'pause', 'gameover', 'compendium', 'upgrades', 'skins', 'achievements'];
 
 export class UI {
   constructor(game) {
@@ -74,6 +75,9 @@ export class UI {
     click('btn-compendium', () => this.showCompendium('menu'));
     click('btn-upgrades', () => this.showUpgrades());
     click('btn-upgrades-back', () => this.showMenu());
+    this.skins = new SkinShop(game);
+    click('btn-skins', () => { this.showOnly('skins'); this.skins.open(); });
+    click('btn-skins-back', () => this.showMenu());
     click('btn-achievements', () => this.showAchievements());
     click('btn-achievements-back', () => this.showMenu());
     this.achTab = 'logros';
@@ -203,6 +207,7 @@ export class UI {
 
   tickPreviews(dt) {
     if (this.opening) { if (this.game.state === 'chest') this.opening.update(dt); else this.opening = null; }
+    if (!this.$('skins').classList.contains('hidden')) this.skins.tick(dt);
     if (this.$('classselect').classList.contains('hidden')) return;
     this.previewT += dt * 6;
     for (const el of this.$('class-cards').children) {
