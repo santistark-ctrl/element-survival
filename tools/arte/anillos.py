@@ -37,6 +37,9 @@ class Campo:
         z, X, Y = z; D = np.full(X.shape, 1e9)
         for a, b in zip(pts, pts[1:]): d = b - a; k = np.clip(((X - a[0]) * d[0] + (Y - a[1]) * d[1]) / max(d @ d, 1e-6), 0, 1); D = np.minimum(D, np.hypot(X - a[0] - k * d[0], Y - a[1] - k * d[1]))
         s.F[z] = np.maximum(s.F[z], (np.clip(1 - (D / w) ** 2, 0, 1) * fza * (1 if vivo is None else vivo(X, Y))) ** 3)
+    def bola(s, x, y, r, fza=1.):
+        z = s._zona(x - r, y - r, x + r, y + r)
+        if z and r > .5: z, X, Y = z; s.F[z] += (np.clip(1 - ((X - x) ** 2 + (Y - y) ** 2) / (r * r), 0, 1) * fza) ** 3
     def polar(s): yy, xx = np.mgrid[0:s.h, 0:s.w]; X = xx + .5 - s.ox; Y = yy + .5 - s.oy; return np.hypot(X, Y), np.arctan2(Y, X)
     def banda(s, r, g, fza=1., f=None):
         """Aro continuo de grosor g. f(ángulo): grosor relativo."""
@@ -57,11 +60,11 @@ class Hoja:
         """Sin argumentos da un Lienzo del mismo tamaño; con uno, lo pega encima."""
         if L is None: L = Lienzo(s.w, s.h); L.ox, L.oy = s.ox, s.oy; return L
         s.em[L.im[..., 3] > 0] = 0; s.im = sobre(s.im, L.im); m = L.em[..., 3] > 0; s.em[m] = L.em[m]
-    def calor(s, c, R=FUEGO, cortes=(.16, .42, .74, 1.04), alfa=255, limpia=2):
+    def calor(s, c, R=FUEGO, cortes=(.16, .42, .74, 1.04), alfa=255, limpia=2, brilla=True):
         """Pasa el calor a cuatro tonos con contorno. Toda la llama brilla, contorno incluido: así cuerpo y brillo comparten lámina."""
         F = c.F ** (1 / 3); lev = sum((F > k) * 1 for k in cortes); lab, n = label(lev > 0, np.ones((3, 3))); lev[(lab > 0) & np.isin(lab, np.nonzero(np.bincount(lab.ravel()) <= limpia)[0])] = 0
         m = lev > 0; e = dil(m) & ~m; im = np.zeros_like(s.im); im[m | e, :3] = np.array(R, np.uint8)[lev[m | e]]; im[m | e, 3] = alfa
-        s.im = sobre(s.im, im); s.em[m | e] = im[m | e]; s.em[m | e, 3] = 255
+        s.im = sobre(s.im, im); s.em[m | e] = im[m | e] if brilla else 0; s.em[m | e, 3] = 255 * brilla
     def pavesas(s, t, r, n, alto, R=FUEGO, sem=0, afuera=0):
         """Chispas sueltas que suben o salen hacia afuera."""
         L = s.lienzo()
@@ -69,6 +72,11 @@ class Hoja:
             a = TAU * al(i, 31 + sem); u = (t + al(i, 32 + sem)) % 1; rr = r + 8 * (al(i, 33 + sem) - .5) + afuera * u; k = 2 if u < .55 else 1
             L.d(cos(a) * rr + 5 * sin(TAU * (u + al(i, 34))) * (alto > 0), sin(a) * rr - alto * (.6 + .8 * al(i, 35)) * u, R[4 if u < .35 else 3 if u < .7 else 2], k, k, True)
         s.lienzo(L)
+    def chispas(s, t, n, x0, L, ancho, R=FUEGO, sem=0):
+        """Chispas que quedan atrás de algo que vuela hacia la derecha."""
+        q = s.lienzo()
+        for i in range(n): u = (t + al(i, 41 + sem)) % 1; k = 2 if u < .55 else 1; q.d(x0 - L * u * (.5 + .7 * al(i, 42 + sem)), (al(i, 43 + sem) - .5) * 2 * ancho * (1 - .3 * u), R[4 if u < .35 else 3 if u < .7 else 2], k, k, True)
+        s.lienzo(q)
 
 
 def ruido(u, v, sem=0): return map_coordinates(RUIDO, [np.asarray(v) + sem * 37.3, np.asarray(u) + sem * 91.7], order=1, mode='grid-wrap')
@@ -118,10 +126,10 @@ def corona(t, nv):
 
 
 PIEL = R5('5a0e10 b4260e ee5e18 ffa834 ffe48c'); CUERNO = R5('4a2010 a05c28 e0a448 ffdc94 fffae0')
-def cabeza(L, x, y, a, e, t, nv):
-    """Cabeza de dragón de perfil que mira hacia `a`; los cuernos quedan del lado de afuera del anillo."""
-    M = V(x, y); q = lambda u, v: M + rot((u * e, v * e), a); J = .10 + .30 * (.5 + .5 * sin(TAU * t)); on = lambda f: sin(TAU * (t + f)); hueso = lambda *p: L.p(HUESO, P(*p), linea=False, tono=4)
-    qj = lambda u, v: M + rot(V(-3 * e, 3 * e) + rot(((u + 3) * e, (v - 3) * e), J), a)  # la mandíbula gira sobre su bisagra
+def cabeza(L, x, y, a, e, t, nv, esp=1):
+    """Cabeza de dragón de perfil que mira hacia `a`; los cuernos quedan a su izquierda o, con esp=-1, a su derecha."""
+    M = V(x, y); W = lambda p: M + rot((p[0], p[1] * esp), a); q = lambda u, v: W((u * e, v * e)); J = .10 + .30 * (.5 + .5 * sin(TAU * t)); on = lambda f: sin(TAU * (t + f)); hueso = lambda *p: L.p(HUESO, P(*p), linea=False, tono=4)
+    qj = lambda u, v: W(V(-3 * e, 3 * e) + rot(((u + 3) * e, (v - 3) * e), J))  # la mandíbula gira sobre su bisagra
     if nv > 1: L.p(CUERNO, T([q(-8, -3), q(-17, -6), q(-26, -4)], 2.4 * e, .5), R=2 * e, luz=-.1)
     L.p(PIEL, B(qj(-6, 2), qj(4, 4), qj(15, 4.4), qj(22, 3), qj(24.5, 5), qj(19, 8.6), qj(8, 10), qj(-3, 9)), R=4 * e, luz=-.2, brilla=True)
     L.p(R5('3a0608 5a0a0c a81c10 ff7a20 fff0a0'), P(q(-2, 2), q(23, -1), qj(23, 4), qj(4, 6)), linea=False, tono=1); L.p(FUEGO, B(q(0, 3), q(9, 2.6), qj(11, 5), qj(4, 5.6)), linea=False, tono=3, brilla=True)
@@ -130,7 +138,7 @@ def cabeza(L, x, y, a, e, t, nv):
     L.p(PIEL, B(q(-13, 4), q(-14, -4), q(-7, -9.6), q(1, -11), q(7, -8), q(14, -6.4), q(20, -7), q(25.5, -7.4), q(28.5, -3.6), q(27, -.2), q(19, .4), q(9, 1.6), q(1, 4), q(-6, 6.4)), R=7 * e, luz=.02, brilla=True)
     L.p(PIEL, B(q(0, -10.4), q(6, -10.6), q(11, -6.8), q(7, -5.4), q(1, -7)), R=2.4 * e, luz=.22, linea=False, brilla=True)  # ceja
     for v0, w in ((-9.4, 1.), (-6, .7))[:1 + (nv > 2)]: L.p(CUERNO, T(curva(q(-3, v0), q(-14 * w - 2, v0 - 9), q(-30 * w, v0 - 7 - 1.4 * on(.2)), 7), 3.3 * e * w, .5), R=2.4 * e, luz=.05)
-    L.p(INK, E(*q(6, -4.6), 3.3 * e, 2.3 * e, a + .25), tono=0, linea=False); L.p(CAL, E(*q(6.8, -4.6), 2 * e, 1.4 * e, a + .25), tono=4, linea=False, brilla=True); L.p(INK, E(*q(7.8, -4.3), .7 * e, 1.3 * e, a), tono=0, linea=False); L.p(INK, P(q(.6, -8.4), q(10.6, -5.2), q(9.6, -3.9), q(1, -6.5)), tono=0, linea=False); L.p(INK, E(*q(25, -4.4), 1.2 * e, .9 * e, a), tono=0, linea=False)
+    L.p(INK, E(*q(6, -4.6), 3.3 * e, 2.3 * e, a + .25 * esp), tono=0, linea=False); L.p(CAL, E(*q(6.8, -4.6), 2 * e, 1.4 * e, a + .25 * esp), tono=4, linea=False, brilla=True); L.p(INK, E(*q(7.8, -4.3), .7 * e, 1.3 * e, a), tono=0, linea=False); L.p(INK, P(q(.6, -8.4), q(10.6, -5.2), q(9.6, -3.9), q(1, -6.5)), tono=0, linea=False); L.p(INK, E(*q(25, -4.4), 1.2 * e, .9 * e, a), tono=0, linea=False)
     L.p(R5('8a2408 ff8a20 ffc040 ffe890 ffffff'), T(curva(q(25, -1), q(20, -13 + 2 * on(.1)), q(2, -17 + 4 * on(.35)), 9), 1.1, .5), linea=False, tono=3, brilla=True)  # bigote
 @anillo(gira={1: 2.182, 2: 1.636, 3: 1.454})
 def dragones(t, nv):
@@ -279,14 +287,18 @@ def grupo(id):
 BASE_ = (A,)
 
 
-def generar(id):
-    f, nv = L_[id]; d = G[f]; cu = [d['f'](i / d['n'], nv) for i in range(d['n'])]; m = np.zeros((cu[0].h, cu[0].w), bool)
+def recortar(cu, id):
+    """Recorta todos los cuadros a la misma caja justa; (ax, ay) es donde queda el centro."""
+    m = np.zeros((cu[0].h, cu[0].w), bool)
     for c in cu: m |= c.im[..., 3] > 0
     ys, xs = np.nonzero(m); assert ys.min() > 0 and xs.min() > 0 and ys.max() < cu[0].h - 1 and xs.max() < cu[0].w - 1, f'{id} toca el borde'
     y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
     for c in cu: c.im, c.em = c.im[y0:y1, x0:x1], c.em[y0:y1, x0:x1]
+    return cu, dict(fw=int(x1 - x0), fh=int(y1 - y0), ax=int(round(cu[0].ox - x0)), ay=int(round(cu[0].oy - y0)))
+def generar(id):
+    f, nv = L_[id]; d = G[f]; cu, caja = recortar([d['f'](i / d['n'], nv) for i in range(d['n'])], id)
     e = dict(forma='aro', r=RAD[nv]) | {k: v[nv] if isinstance(v, dict) else v for k, v in d['meta'].items()}
     if 'base' in e: e['base'] = id + '_llamas'
     if not e['r']: del e['r']
     if grupo(id): e['lazy'] = grupo(id)
-    return [cu], dict(fw=int(x1 - x0), fh=int(y1 - y0), ax=int(round(cu[0].ox - x0)), ay=int(round(cu[0].oy - y0)), frames=d['n'], fps=d['fps'], **e)
+    return [cu], dict(**caja, frames=d['n'], fps=d['fps'], **e)

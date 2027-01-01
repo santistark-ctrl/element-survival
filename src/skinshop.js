@@ -5,8 +5,9 @@ import { ELEMENTS } from './data/elements.js';
 import { CLASSES } from './data/classes.js';
 import { MAPS } from './data/maps.js';
 import { ASSETS } from './assets.js';
-import { powerSprite, wholeRing } from './fxsprites.js';
-import { computeStats, traitsAt } from './powers.js';
+import { powerSprite, lookSprite, putAimed, wholeRing } from './fxsprites.js';
+import { computeStats, traitsAt, fallMark, fallSprite } from './powers.js';
+import { pieceOf } from './pieces.js';
 import { GameMap } from './map.js';
 import { putHero } from './render.js';
 import { drawSilhouette } from './character.js';
@@ -14,19 +15,78 @@ import { makeCanvas } from './gfx.js';
 import { icon } from './icons.js';
 import { locale } from './i18n.js';
 
-const LEVELS = [1, 3, 6];          // donde cambia el dibujo
-const VIEW = { w: 400, h: 440 };   // pedazo de mundo que siempre entra en la vista: el anillo más grande, completo
-const THUMB = { w: 300, h: 300 };
-const MID = 0.568;                 // las llamas suben, así que el centro va un poco más abajo del medio
+const LEVELS = [1, 3, 6]; // donde cambia el dibujo
+const THUMB = { w: 0, h: 0 }; // pedazo de mundo de las miniaturas: se ajusta al aspecto más grande del poder
+const MID = 0.568; // las llamas suben, así que el centro de la vista va un poco más abajo del medio
 
-const CLEAR = { x: 245, y: 195 };  // lugar despejado de la Pradera
+const CLEAR = { x: 245, y: 195 }; // lugar despejado de la Pradera
 
-// Cómo se muestra cada tipo de poder alrededor de (x, y).
-const DRAW = {
-  aura: (ctx, e, x, y, s, t) => wholeRing(ctx, e, x, y, s.radius, t),
+// Un poder suelto, con lo justo para buscar sus dibujos (ver lookSprite y pieceOf).
+function sample(power, skin, level) {
+  const def = POWERS[power], traits = traitsAt(def, level);
+  return { def, traits, art: skinSheets(power, skin), look: 1 + traits.length, sprites: {} };
+}
+
+// El dibujo que representa a un aspecto en su miniatura.
+const face = (pw) => lookSprite(pw, '_cae') || lookSprite(pw);
+
+// Pone una lámina en (x, y). `angle`: hacia dónde apunta; `rot`: cuánto gira. Con `once` corre una sola vez, desde t = 0, y después no se ve.
+function put(ctx, e, x, y, t, { k = 1, angle = null, rot = 0, glow = 0.35, alpha = 1, once = false } = {}) {
+  if (!e || t < 0 || (once && t * e.fps >= e.frames)) return;
+  const f = once ? Math.floor(t * e.fps) : ASSETS.frame(e, t);
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = once ? Math.min(1, (1 - (t * e.fps) / e.frames) * 5) : alpha;
+  if (angle === null) ASSETS.put(ctx, e, f, { k, glow }); else putAimed(ctx, e, f, angle, { k, glow });
+  ctx.restore();
+}
+
+// Lo que una característica deja un rato en el piso: aparece creciendo y al final se apaga.
+function stain(ctx, pw, tr, x, y, r, t) {
+  const e = powerSprite(pieceOf(pw, tr));
+  if (e && t < tr.dur) put(ctx, e, x, y, t, { k: (r / e.r) * (0.5 + 0.5 * Math.min(1, t / 0.2)), glow: 0.1, alpha: 0.95 * Math.min(1, (tr.dur - t) / 0.4) });
+}
+
+// Cómo se muestra cada tipo de poder según el reloj `t`. `view` es el pedazo de mundo que siempre entra;
+// `hero(x, y)` dibuja al héroe. Los tiempos y los tamaños son los del juego.
+const SCENES = {
+  aura: { view: { w: 400, h: 440 }, draw(ctx, pw, s, t, w, h, hero) {
+    const e = lookSprite(pw);
+    if (e) wholeRing(ctx, e, w / 2, h * MID, s.radius, t);
+    hero(w / 2, h * MID);
+  } },
+
+  // Un tiro atrás de otro hacia la derecha, a tres lugares. Donde pega se ve lo que suma cada nivel.
+  projectile: { view: { w: 400, h: 330 }, draw(ctx, pw, s, t, w, h, hero) {
+    const [boom, fire] = pw.traits, x = w / 2 - 135, y = h / 2 + 35, far = 250, last = Math.floor(t / s.cooldown), shots = [];
+    for (let i = Math.max(0, last - 5); i <= last; i++) {
+      const a = [-0.55, -0.1, 0.28][i % 3], age = t - i * s.cooldown, d = Math.min(far, age * s.speed);
+      shots.push({ a, t: age - far / s.speed, x: x + Math.cos(a) * d, y: y + Math.sin(a) * d });
+    }
+    if (fire) for (const q of shots) if (q.t > 0) stain(ctx, pw, fire, q.x, q.y, fire.radius, q.t);
+    hero(x, y);
+    const hit = powerSprite(boom ? pieceOf(pw, boom) : `imp_${pw.def.element}`);
+    for (const q of shots) {
+      if (q.t < 0) put(ctx, lookSprite(pw), q.x, q.y, t, { k: s.size / pw.def.base.size, angle: q.a, glow: 0.6 });
+      else if (hit) put(ctx, hit, q.x, q.y, q.t, { once: true, k: boom ? boom.radius / hit.r : 0.5 + s.size / 18, angle: boom ? null : q.a });
+    }
+  } },
+
+  // Cae siempre en el mismo lugar, al lado del héroe.
+  strike: { view: { w: 460, h: 400 }, draw(ctx, pw, s, t, w, h, hero) {
+    const [crater, bits] = pw.traits, x = w / 2 + 45, y = h / 2 + 20, r = s.radius, base = pw.def.base.radius;
+    const age = t % (s.delay + (crater ? crater.dur : 1.4)), left = age - s.delay, fall = lookSprite(pw, '_cae'), hit = lookSprite(pw, '_golpe');
+    if (left < 0) { ctx.save(); ctx.translate(x, y); fallMark(ctx, r, age / s.delay, ELEMENTS[pw.def.element].color, t); ctx.restore(); }
+    else if (crater) stain(ctx, pw, crater, x, y, r * crater.size, left);
+    hero(w / 2 - 150, h / 2 + 105);
+    if (left < 0) { if (fall) fallSprite(ctx, fall, x, y, age / s.delay, r / (fall.r || base), t); return; }
+    if (hit) put(ctx, hit, x, y, left, { once: true, k: r / (hit.r || base) });
+    if (bits) for (const a of [-0.6, 0.68, 2.3, 3.9]) { // los pedazos saltan en arco y estallan al caer
+      const k = left / 0.52, d = r * 1.35 * Math.min(1, k), bx = x + Math.cos(a) * d, by = y + Math.sin(a) * d, end = powerSprite(pieceOf(pw, bits, '_golpe'));
+      if (k < 1) put(ctx, powerSprite(pieceOf(pw, bits)), bx, by - 95 * 4 * k * (1 - k), left, { rot: left * 9, glow: 0.5 });
+      else if (end) put(ctx, end, bx, by, left - 0.52, { once: true, k: bits.radius / end.r });
+    }
+  } },
 };
-
-const sheet = (power, skin, level) => skinSheets(power, skin) + ['', '_2', '_3'][traitsAt(POWERS[power], level).length];
 
 export class SkinShop {
   constructor(game) {
@@ -65,6 +125,7 @@ export class SkinShop {
     this.$('skin-info').querySelector('button').onclick = () => { if (own) game.useSkin(power, skin.id); else game.buySkin(power, skin.id); this.render(); };
 
     const list = this.$('skin-list');
+    list.style.setProperty('--cols', SKINS[power].length > 4 ? 3 : 2);
     list.innerHTML = SKINS[power].map((s) => {
       const has = ownsSkin(d, power, s);
       return `<button class="skin-card ${s === skin ? 'active' : ''} ${s === on ? 'on' : ''}" data-id="${s.id}"><canvas></canvas><b>${s.name}</b><span>${s === on ? 'En uso' : has ? (s.cost ? 'Comprado' : 'Gratis') : `${icon('🪙')} ${num(s.cost)}`}</span></button>`;
@@ -77,29 +138,29 @@ export class SkinShop {
   tick(dt) {
     this.t += dt;
     this.drawView();
-    const n = Math.floor(this.t * 12.5); // las láminas cambian a este ritmo: no hace falta repetir las miniaturas más seguido
+    const n = Math.floor(this.t * 16); // las láminas cambian a este ritmo o más despacio: no hace falta repetir las miniaturas más seguido
     if (n === this.thumbs) return;
     this.thumbs = n;
-    for (const b of this.$('skin-list').children) {
-      const e = powerSprite(sheet(this.power, SKINS[this.power].find((s) => s.id === b.dataset.id), 1));
-      paint(b.firstChild, THUMB, (ctx, w, h) => { if (e) this.drawPower(ctx, e, 1, w, h); });
-    }
-  }
-
-  drawPower(ctx, e, level, w, h) {
-    const def = POWERS[this.power];
-    DRAW[def.kind](ctx, e, w / 2, h * MID, computeStats(def, level), this.t);
+    const list = SKINS[this.power].map((s) => face(sample(this.power, s, 1)));
+    THUMB.w = Math.max(60, ...list.map((e) => (e ? e.fw + 8 : 0))); THUMB.h = Math.max(40, ...list.map((e) => (e ? e.fh + 8 : 0)));
+    [...this.$('skin-list').children].forEach((b, i) => paint(b.firstChild, THUMB, (ctx, w, h) => {
+      const e = list[i];
+      if (!e) return;
+      const x = (w - e.fw) / 2 + e.ax, y = (h - e.fh) / 2 + e.ay;
+      if (e.forma === 'aro') wholeRing(ctx, e, x, y, e.r, this.t); else put(ctx, e, x, y, this.t, { glow: 0.5 });
+    }));
   }
 
   drawView() {
-    const e = powerSprite(sheet(this.power, this.skin, this.level)), cls = CLASSES[this.game.save.data.lastClass] || CLASSES.fuego;
-    paint(this.$('skin-view'), VIEW, (ctx, w, h) => {
+    const { power, level } = this, def = POWERS[power], show = SCENES[def.kind], cls = CLASSES[this.game.save.data.lastClass] || CLASSES.fuego;
+    paint(this.$('skin-view'), show.view, (ctx, w, h) => {
       ctx.drawImage(this.ground(w, h), 0, 0, w, h);
-      if (e) this.drawPower(ctx, e, this.level, w, h);
-      const x = w / 2, y = h * MID, spr = ASSETS.get('player', cls.id);
-      ctx.fillStyle = 'rgba(0,0,0,0.35)';
-      ctx.beginPath(); ctx.ellipse(x, y + 21, 13, 4.5, 0, 0, Math.PI * 2); ctx.fill();
-      if (spr) putHero(ctx, spr, x, y, 1, 'reposo', this.t); else drawSilhouette(ctx, cls.look, x, y, 1, this.t, false);
+      show.draw(ctx, sample(power, this.skin, level), computeStats(def, level), this.t, w, h, (x, y) => {
+        const spr = ASSETS.get('player', cls.id);
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.beginPath(); ctx.ellipse(x, y + 21, 13, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+        if (spr) putHero(ctx, spr, x, y, 1, 'reposo', this.t); else drawSilhouette(ctx, cls.look, x, y, 1, this.t, false);
+      });
     });
   }
 

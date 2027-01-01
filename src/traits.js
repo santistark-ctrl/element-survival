@@ -63,7 +63,7 @@ export const TRAITS = {
       const a0 = rand(0, TAU), spr = pieceOf(pw, tr);
       for (let i = 0; i < tr.n; i++) {
         const [x, y] = around(z.x, z.y, z.r * rand(1.15, 1.6), a0 + (i * TAU) / tr.n + rand(-0.3, 0.3));
-        lob(g, pw, spr, z.x, z.y, x, y, { t: rand(0.42, 0.62), h: 95, spin: 9, land: (gg, lx, ly) => boom(gg, pw, lx, ly, tr.radius, pw.stats.damage * tr.dmg, { spr: spr + '_golpe', kb: 50 }) });
+        lob(g, pw, spr, z.x, z.y, x, y, { t: rand(0.42, 0.62), h: 95, spin: 9, land: (gg, lx, ly) => boom(gg, pw, lx, ly, tr.radius, pw.stats.damage * tr.dmg, { spr: pieceOf(pw, tr, '_golpe'), kb: 50 }) });
       }
     },
   },

@@ -17,6 +17,8 @@ import { icon } from './src/icons.js';
 const VIVOS = 34;
 // Cuánto aguantan según el nivel, para que se vean los golpes y también las muertes.
 const VIDA = { 1: 1.5, 3: 2.2, 6: 4, 8: 8, evo: 24 }, VIDA_SIN = { 1: 5, 2: 8 };
+// Aire alrededor del personaje según el tipo de poder: si los enemigos se le amontonan encima, no se ve volar nada.
+const AIRE = { projectile: 150, strike: 110 };
 const mapa = () => MAPS.find((m) => m.id === sel.mapa);
 const bichos = () => [...new Set(mapa().roster.flat()), ...SPECIALS.map((s) => s.type)].filter((id, i, l) => l.indexOf(id) === i);
 const jefes = () => [...mapa().bosses, FINAL_BOSS];
@@ -121,6 +123,17 @@ function llenar(primera) {
   }
 }
 
+// Los enemigos se frenan antes de llegar, y el que entra embistiendo vuelve a salir.
+function frenar() {
+  const p = game.player, aire = (sel.modo === 'poderes' && AIRE[p.powers[0].def.kind]) || 0;
+  for (const e of game.enemies) {
+    const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
+    e.paso ??= e.speed;
+    e.speed = d < aire ? 0 : e.paso;
+    if (d < aire * 0.7) { e.kx = (dx / d) * 170; e.ky = (dy / d) * 170; }
+  }
+}
+
 // Un jefe por vez. Cuando cae, el siguiente espera a que termine de verse la muerte.
 function llenarJefe(primera, vida) {
   if (!primera && (game.aliveBosses.length || game.time < game.proximoJefe)) return;
@@ -153,7 +166,7 @@ function abrir() {
   game.gameOver = () => game.toMenu();
   document.body.classList.add('muestra'); panel.classList.remove('hidden');
   dibujar(); poner(true);
-  timer = setInterval(() => { if (game.state === 'playing') llenar(false); }, 250);
+  timer = setInterval(() => { if (game.state === 'playing') { llenar(false); frenar(); } }, 250);
 }
 
 function cerrar() {

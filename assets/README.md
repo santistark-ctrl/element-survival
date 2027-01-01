@@ -54,7 +54,7 @@ Campos opcionales:
 - Haces y cadenas: un tramo repetible a lo largo (`tramo`).
 - Con sufijo: `<id>_golpe` (impacto), `<id>_cae` (objeto que cae) y `<id>_punta` (extremos del haz).
 - Dibujos por nivel: `<id>_2` desde el nivel 3 y `<id>_3` desde el 6 (también `<id>_2_golpe`). Si falta uno se usa el anterior. En las sinergias, `<id>_2` es el de la mejorada.
-- Aspectos que se compran (`src/data/skins.js`): `<id>-<aspecto>`, con `_2` y `_3` igual que arriba y `lazy` con ese mismo nombre, para que se carguen solo cuando se usan. Lo que un aspecto no traiga (un impacto, una pieza) queda con el dibujo de siempre.
+- Aspectos que se compran (`src/data/skins.js`): `<id>-<aspecto>`, con `_2` y `_3` igual que arriba y `lazy` con ese mismo nombre, para que se carguen solo cuando se usan. También valen los sufijos y las características: `meteoro-dragones_2_cae`, `bola_fuego-cadena_explota`. Lo que un aspecto no traiga queda con el dibujo de siempre.
 - Características: `<id>_<característica>`, como `bola_fuego_explota` o `tornado_parte`. Con `_golpe` va su impacto y con `_marca`, el aviso en el piso.
 - Para todos: `imp_<elemento>` (impacto de un proyectil), `caida` (polvo cuando cae un enemigo que voló) y `estado_quemado` (llamas sobre un enemigo que se quema).
 - Habilidades de clase: `hab_estallido`, `hab_marea`, `hab_rafaga`, `hab_muralla`, `hab_destello`, `hab_sombra`.

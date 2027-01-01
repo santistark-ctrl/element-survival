@@ -405,7 +405,7 @@ Cada partida y cada medición corre en su propio proceso: la misma semilla da si
 
 ## Precios de los aspectos
 
-Los aspectos solo cambian el dibujo: con la misma semilla, el simulador da exactamente la misma partida con y sin ellos.
+Los aspectos solo cambian el dibujo: con la misma semilla, la partida da exactamente lo mismo con cualquiera de ellos puesto.
 
 Oro que deja una partida según hasta dónde llega (simulador, dificultad Normal, sin mejoras permanentes):
 
@@ -417,4 +417,15 @@ Oro que deja una partida según hasta dónde llega (simulador, dificultad Normal
 | 25 | 7.600 a 9.600 |
 | 30, ganada | 11.400 a 15.800 |
 
-Por eso los precios van de 2.000 a 8.000: el más barato sale con una partida que llega al minuto 15 y el más caro, con una que pasa el 25. Los cinco del Anillo de fuego suman 23.000. Todas las mejoras permanentes cuestan 45.166.
+Por eso los precios van de 2.000 a 8.000: el más barato sale con una partida que llega al minuto 15 y el más caro, con una que pasa el 25. El mismo tema vale lo mismo en todos los poderes:
+
+| Aspecto | Precio | Bola de fuego | Anillo de fuego | Meteoro |
+|---|---|---|---|---|
+| El de siempre | gratis | Llama viva | Muralla | Roca ardiente |
+| Corona solar | 2.000 | | sí | |
+| Cadena al rojo | 3.500 | sí | sí | sí |
+| Sello ígneo | 3.500 | | sí | |
+| Remolino | 6.000 | sí | sí | sí |
+| Dragones | 8.000 | sí | sí | sí |
+
+Los tres de la Bola suman 17.500, los cinco del Anillo 23.000 y los tres del Meteoro 17.500: 58.000 en total. Todas las mejoras permanentes cuestan 45.166.

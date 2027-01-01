@@ -69,8 +69,12 @@ export function near(g, x, y, r, n = 1, ok = null) {
   return out.sort((a, b) => a[0] - b[0]).slice(0, n).map((q) => q[1]);
 }
 
-// Sprite de una característica: `<poder>_<característica>`. Las evoluciones usan el del poder del que salen (`de`).
-export const pieceOf = (pw, tr, suf = '') => `${tr.de || pw.def.id}_${tr.id}${suf}`;
+// Sprite de una característica: `<poder>_<característica>`. Las evoluciones usan el del poder del que salen (`de`),
+// y un aspecto puede traer el suyo.
+export function pieceOf(pw, tr, suf = '') {
+  const own = !tr.de && pw.art !== pw.def.id && `${pw.art}_${tr.id}${suf}`;
+  return own && powerSprite(own) ? own : `${tr.de || pw.def.id}_${tr.id}${suf}`;
+}
 
 // Explosión chica: daña alrededor, con su dibujo, chispas y sonido.
 export function boom(g, pw, x, y, r, dmg, { spr = null, kb = 0, skip = null, status = false, low = false, mid = true, glow = 0.15, cb = null, n = 6 } = {}) {

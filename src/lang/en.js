@@ -933,6 +933,16 @@ Remolino | Whirl
 Hojas de fuego que giran: tres al empezar, cuatro en el nivel # y cinco en el #. | Spinning blades of fire: three at first, four at level # and five at level #.
 Dragones | Dragons
 Un dragón que se muerde la cola. En el nivel # son dos y en el #, tres. | A dragon biting its own tail. There are two at level # and three at level #.
+Llama viva | Living flame
+Una bola de fuego con su cola de llamas. Crece en los niveles # y #. | A ball of fire with a tail of flames. It grows at levels # and #.
+Una bola de hierro con pinchos que arrastra su cadena. En el nivel # son dos, y los eslabones vuelan al estallar. | A spiked iron ball dragging its chain. There are two chains at level #, and the links fly off when it bursts.
+Hojas de fuego que giran mientras vuelan: tres al empezar, cuatro en el nivel # y cinco en el #. | Blades of fire that spin as they fly: three at first, four at level # and five at level #.
+Una cabeza de dragón con la boca abierta. En el nivel # le crece el cuerpo y en el #, las alas. | A dragon's head with its jaws wide open. It grows a body at level # and wings at level #.
+Roca ardiente | Burning rock
+Una roca envuelta en llamas, cada vez más al rojo en los niveles # y #. | A rock wrapped in flames that glows hotter at levels # and #.
+Una bola con pinchos que cae con su cadena. Desde el nivel # queda clavada en el cráter, con la cadena alrededor. | A spiked ball that falls with its chain. From level # on it stays stuck in the crater, with the chain around it.
+Una rueda de hojas de fuego que cae girando y se abre en el piso. Desde el nivel # sigue dando vueltas en el cráter. | A wheel of fire blades that spins down and opens up on the ground. From level # on it keeps turning in the crater.
+Un dragón que se tira en picada y estalla en cabezas que muerden. En el nivel # cae con las alas abiertas. | A dragon that dives down and bursts into biting heads. At level # it falls with its wings spread.
 Un anillo de llamas te rodea y quema a todo lo que se acerca. | A ring of flames surrounds you and burns anything that gets close.
 Meteoro | Meteor
 Un meteoro cae sobre un enemigo con gran área de impacto. | A meteor falls on an enemy with a large impact area.

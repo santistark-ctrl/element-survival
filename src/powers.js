@@ -416,6 +416,22 @@ export class Projectile {
 }
 
 // ─── Zonas transitorias ────────────────────────────────────
+// Lo que está por caer, `k` de 0 a 1: el círculo que avisa en el piso y el dibujo que baja hasta (x, y), en diagonal o `recto`.
+export function fallMark(ctx, r, k, color, time) {
+  ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.globalAlpha = 0.75;
+  ctx.setLineDash([8, 6]); ctx.lineDashOffset = -time * 60;
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 0.35 * k; ctx.fillStyle = color;
+  ctx.beginPath(); ctx.arc(0, 0, r * k, 0, Math.PI * 2); ctx.fill();
+}
+export function fallSprite(ctx, e, x, y, k, scale, time) {
+  const q = 1 - k * k;
+  ctx.save();
+  ctx.translate(x + (e.recto ? 0 : 260 * q), y - 560 * q - e.fh * 0.25 * scale);
+  ASSETS.put(ctx, e, ASSETS.frame(e, time), { k: scale });
+  ctx.restore();
+}
 export class Strike {
   // `o` es para los que salen de una característica: { r, dmg, delay, plain, kb, spr (golpe), fall (lo que cae), mark (aviso en el piso),
   // bare (sin aviso: cosas chicas que caen seguido), hit(e), land(z, g) }
@@ -493,24 +509,12 @@ export class Strike {
     const mark = this.mark && ASSETS.get('powers', this.mark);
     if (mark) { ctx.globalAlpha = Math.min(1, k * 4); ASSETS.put(ctx, mark, ASSETS.frame(mark, g.time), { k: (this.r / mark.r) * (0.7 + 0.3 * k), glow: 0.3 }); }
     else if (this.bare) { ctx.globalAlpha = 0.1 + 0.25 * k; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(0, 0, this.r * 0.5 * k, this.r * 0.25 * k, 0, 0, Math.PI * 2); ctx.fill(); }
-    else {
-      ctx.strokeStyle = this.color; ctx.lineWidth = 2; ctx.globalAlpha = 0.75;
-      ctx.setLineDash([8, 6]); ctx.lineDashOffset = -g.time * 60;
-      ctx.beginPath(); ctx.arc(0, 0, this.r, 0, Math.PI * 2); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.globalAlpha = 0.35 * k; ctx.fillStyle = this.color;
-      ctx.beginPath(); ctx.arc(0, 0, this.r * k, 0, Math.PI * 2); ctx.fill();
-    }
+    else fallMark(ctx, this.r, k, this.color, g.time);
     ctx.globalAlpha = 1;
     ctx.restore();
     const fall = this.child ? this.fall && ASSETS.get('powers', this.fall) : lookSprite(this.power, '_cae');
-    if (fall) {
-      const q = k * k, sc = fall.r ? this.r / fall.r : this.r / this.power.def.base.radius;
-      ctx.save();
-      ctx.translate(this.x + (fall.recto ? 0 : 260 * (1 - q)), this.y - 560 * (1 - q) - fall.fh * 0.25 * sc);
-      ASSETS.put(ctx, fall, ASSETS.frame(fall, g.time), { k: sc });
-      ctx.restore();
-    } else if (this.style === 'meteor' && !this.child && !lookSprite(this.power, '_golpe')) {
+    if (fall) fallSprite(ctx, fall, this.x, this.y, k, this.r / (fall.r || this.power.def.base.radius), g.time);
+    else if (this.style === 'meteor' && !this.child && !lookSprite(this.power, '_golpe')) {
       const mx = this.x + 320 * (1 - k), my = this.y - 520 * (1 - k);
       ctx.strokeStyle = this.color; ctx.lineWidth = this.r * 0.35; ctx.lineCap = 'round'; ctx.globalAlpha = 0.5;
       ctx.beginPath(); ctx.moveTo(mx + 70, my - 110); ctx.lineTo(mx, my); ctx.stroke();
