@@ -219,11 +219,17 @@ select { background: #161b22; color: var(--text); border: 1px solid var(--panel-
   .skin-list:not(.many) canvas { grid-row: 1 / 3; align-self: center; height: 64px; }
   .skin-list:not(.many) span { align-self: start; }
 }
-@media (max-height: 520px) and (min-width: 561px) {
+@media (max-height: 520px) and (min-width: 561px) { /* acostado, los elementos van arriba a la derecha: así los tres poderes entran en su fila */
+  .skins-panel { display: grid; grid-template: 'sub els' auto 'stage powers' auto 'stage info' auto 'stage list' minmax(0, 1fr) 'back back' auto / minmax(0, 48fr) minmax(0, 52fr); column-gap: 14px; align-items: center; }
   .skins-panel h2 { display: none; }
-  .skin-picks { flex-direction: row; overflow-x: auto; scrollbar-width: none; }
-  .skin-picks > div { flex: none; }
-  .skin-list, .skin-list.many { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(90px, 1fr); }
+  .skins, .skin-side, .skin-picks { display: contents; }
+  .skins-sub { grid-area: sub; text-align: left; font-size: calc(12px * var(--fs, 1)); line-height: 1.2; }
+  .skins-sub > i { display: none; }
+  .skins-sub > span { display: block; }
+  .skin-stage { grid-area: stage; align-self: stretch; }
+  #skin-elements { grid-area: els; } #skin-powers { grid-area: powers; } #btn-skins-back { grid-area: back; }
+  .skin-info { grid-area: info; text-align: left; }
+  .skin-list, .skin-list.many { grid-area: list; align-self: stretch; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(90px, 1fr); }
 }
 
 /* ─── Logros y estadísticas ─── */

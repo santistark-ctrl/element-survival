@@ -979,6 +979,23 @@ Una bola de plasma con rayos que se le escapan. En el nivel # la rodea un anillo
 Un globo de alambre con un cubo girando adentro. En el nivel # gana una órbita y en el #, un hipercubo. | A wireframe globe with a cube spinning inside. It gains an orbit at level # and a hypercube at level #.
 Dos martillos que giran alrededor de una tormenta. En el nivel # son tres y en el #, cuatro de oro. | Two hammers that spin around a storm. There are three at level # and four golden ones at level #.
 Un águila que planea dentro de un aro de rayos y mira hacia donde va. En el nivel # la siguen dos crías. | An eagle that glides inside a ring of bolts and faces where it is going. Two eaglets follow it at level #.
+Una punta de hielo tallada. En el nivel # la siguen copos de nieve y en el #, dos cintas de escarcha. | A carved tip of ice. Snowflakes trail it at level # and two ribbons of frost at level #.
+Aurora | Aurora
+Un copo que gira y deja atrás las luces del norte. Gana ramas y cristales en los niveles # y #. | A spinning snowflake that leaves the northern lights behind it. It gains branches and crystals at levels # and #.
+Mamuts | Mammoths
+Un mamut que embiste. En el nivel # lleva hielo en el lomo y tira crías; en el #, los colmillos son de hielo. | A charging mammoth. At level # it has ice on its back and lets calves loose; at level # its tusks are made of ice.
+Nueve colas | Nine tails
+Un zorro blanco que se lanza sobre el enemigo. En el nivel # tiene tres colas y suelta llamas azules; en el #, las nueve colas. | A white fox that leaps at the enemy. At level # it has three tails and lets out blue flames; at level # it has all nine.
+Témpanos | Ice floes
+Una corona de cristales que se abre a tu alrededor. Son más grandes en los niveles # y #. | A crown of crystals that opens up around you. They are bigger at levels # and #.
+Un copo gigante que se dibuja en el piso, rodeado por las luces del norte. Gana ramas en los niveles # y #. | A giant snowflake that draws itself on the ground, ringed by the northern lights. It gains branches at levels # and #.
+Una estampida que sale para todos lados. En el nivel # quedan colmillos clavados en la nieve y en el #, un mamut rompe a los congelados de un pisotón. | A stampede in every direction. At level # it leaves tusks stuck in the snow, and at level # a mammoth shatters the frozen with a stomp.
+Colas gigantes que barren todo y se van en llamas azules: cinco al empezar, siete en el nivel # y nueve en el #. | Giant tails that sweep everything and burn away in blue flames: five at first, seven at level # and nine at level #.
+Estacas | Stakes
+Un racimo de hielo que cae de punta y estalla en cristales. En el nivel # cae entre copos de nieve. | A cluster of ice that falls point first and bursts into crystals. At level # it falls among snowflakes.
+Una lanza de cristal que se clava y levanta una cortina de luces del norte. En el nivel # deja un copo grabado en el piso. | A crystal spear that sticks in the ground and raises a curtain of northern lights. At level # it leaves a snowflake carved in the ground.
+Un mamut que cae de panza, se congela y se rompe. En el nivel # deja su huella en el hielo. | A mammoth that lands on its belly, freezes and shatters. At level # it leaves its footprint in the ice.
+Un zorro que se tira en picada y abre las colas en la nieve: una al empezar, tres en el nivel # y nueve en el #. | A fox that dives down and spreads its tails in the snow: one at first, three at level # and nine at level #.
 Un anillo de llamas te rodea y quema a todo lo que se acerca. | A ring of flames surrounds you and burns anything that gets close.
 Meteoro | Meteor
 Un meteoro cae sobre un enemigo con gran área de impacto. | A meteor falls on an enemy with a large impact area.

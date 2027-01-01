@@ -21,10 +21,17 @@ export function lookSprite(pw, suf = '') {
   return e;
 }
 
-// Sprite que apunta en `angle`. Si mira a la izquierda se espeja, para no quedar cabeza abajo.
-export function putAimed(ctx, entry, frame, angle, opts) {
+// Deja el lienzo apuntando en `angle`. Hacia la izquierda se espeja, para que el dibujo no quede cabeza abajo.
+// `mira`: figura de perfil que corre. No gira con el rumbo: mira hacia el lado al que va y se inclina apenas.
+function aim(ctx, entry, angle, left = Math.cos(angle) < 0) {
+  if (entry.mira) { if (left) ctx.scale(-1, 1); ctx.rotate(Math.sin(angle) * entry.mira); return; }
   ctx.rotate(angle);
-  if (Math.cos(angle) < 0) ctx.scale(1, -1);
+  if (left) ctx.scale(1, -1);
+}
+
+// Sprite que apunta en `angle`. `left`: de qué lado mira, para las figuras de perfil que van casi derecho para arriba o para abajo.
+export function putAimed(ctx, entry, frame, angle, opts = {}) {
+  aim(ctx, entry, angle, entry.mira ? opts.left : undefined);
   ASSETS.put(ctx, entry, frame, opts);
 }
 
@@ -41,7 +48,7 @@ export function ringSprites(ctx, entry, x, y, r, { t = 0, rot = 0, k = 1, n = 0,
     const f = Math.floor(t * e.fps + i * 2.6) % e.frames;
     ctx.save();
     ctx.translate(x + Math.cos(a) * r, y + Math.sin(a) * r);
-    if (entry.forma === 'pie') { if (i % 2) ctx.scale(-1, 1); } else { ctx.rotate(a); if (entry.derecho && Math.cos(a) < 0) ctx.scale(1, -1); }
+    if (entry.mira) aim(ctx, entry, a); else if (entry.forma === 'pie') { if (i % 2) ctx.scale(-1, 1); } else { ctx.rotate(a); if (entry.derecho && Math.cos(a) < 0) ctx.scale(1, -1); }
     ASSETS.put(ctx, e, f, { k, glow });
     ctx.restore();
   }

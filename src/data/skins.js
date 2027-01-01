@@ -59,6 +59,24 @@ export const SKINS = {
     { id: 'martillos', name: 'Martillos', cost: 6000, color: '#63b8ff', desc: 'Dos martillos que giran alrededor de una tormenta. En el nivel 3 son tres y en el 6, cuatro de oro.' },
     { id: 'ave', name: 'Ave del trueno', cost: 8000, desc: 'Un águila que planea dentro de un aro de rayos y mira hacia donde va. En el nivel 6 la siguen dos crías.' },
   ],
+  fragmento_hielo: [
+    { id: 'cristal', name: 'Cristal', cost: 0, desc: 'Una punta de hielo tallada. En el nivel 3 la siguen copos de nieve y en el 6, dos cintas de escarcha.' },
+    { id: 'aurora', name: 'Aurora', cost: 3500, color: '#5cf2c0', desc: 'Un copo que gira y deja atrás las luces del norte. Gana ramas y cristales en los niveles 3 y 6.' },
+    { id: 'mamuts', name: 'Mamuts', cost: 6000, color: '#a9c4e8', desc: 'Un mamut que embiste. En el nivel 3 lleva hielo en el lomo y tira crías; en el 6, los colmillos son de hielo.' },
+    { id: 'zorro', name: 'Nueve colas', cost: 8000, color: '#8fb4ff', desc: 'Un zorro blanco que se lanza sobre el enemigo. En el nivel 3 tiene tres colas y suelta llamas azules; en el 6, las nueve colas.' },
+  ],
+  nova_helada: [
+    { id: 'tempanos', name: 'Témpanos', cost: 0, desc: 'Una corona de cristales que se abre a tu alrededor. Son más grandes en los niveles 3 y 6.' },
+    { id: 'aurora', name: 'Aurora', cost: 3500, color: '#5cf2c0', desc: 'Un copo gigante que se dibuja en el piso, rodeado por las luces del norte. Gana ramas en los niveles 3 y 6.' },
+    { id: 'mamuts', name: 'Mamuts', cost: 6000, color: '#a9c4e8', desc: 'Una estampida que sale para todos lados. En el nivel 3 quedan colmillos clavados en la nieve y en el 6, un mamut rompe a los congelados de un pisotón.' },
+    { id: 'zorro', name: 'Nueve colas', cost: 8000, color: '#8fb4ff', desc: 'Colas gigantes que barren todo y se van en llamas azules: cinco al empezar, siete en el nivel 3 y nueve en el 6.' },
+  ],
+  carambanos: [
+    { id: 'estacas', name: 'Estacas', cost: 0, desc: 'Un racimo de hielo que cae de punta y estalla en cristales. En el nivel 6 cae entre copos de nieve.' },
+    { id: 'aurora', name: 'Aurora', cost: 3500, color: '#5cf2c0', desc: 'Una lanza de cristal que se clava y levanta una cortina de luces del norte. En el nivel 6 deja un copo grabado en el piso.' },
+    { id: 'mamuts', name: 'Mamuts', cost: 6000, color: '#a9c4e8', desc: 'Un mamut que cae de panza, se congela y se rompe. En el nivel 6 deja su huella en el hielo.' },
+    { id: 'zorro', name: 'Nueve colas', cost: 8000, color: '#8fb4ff', desc: 'Un zorro que se tira en picada y abre las colas en la nieve: una al empezar, tres en el nivel 3 y nueve en el 6.' },
+  ],
 };
 
 // Así se guarda lo comprado y así se llaman sus láminas.

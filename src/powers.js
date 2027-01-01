@@ -184,7 +184,7 @@ export class Projectile {
     this.power = pw;
     this.x = x; this.y = y;
     this.speed = s.speed;
-    this.vx = dx * s.speed; this.vy = dy * s.speed;
+    this.vx = dx * s.speed; this.vy = dy * s.speed; this.side = opts.side ?? dx;
     this.size = opts.size ?? s.size;
     this.damage = opts.damage ?? s.damage;
     this.pierce = opts.pierce ?? (s.pierce || 0);
@@ -307,7 +307,7 @@ export class Projectile {
     ctx.save();
     ctx.translate(this.x, this.y);
     if (spr) {
-      putAimed(ctx, spr, ASSETS.frame(spr, this.spin / 12), spr.derecho ? 0 : ang, { k: s / this.power.def.base.size }); // `derecho`: no gira con el rumbo
+      putAimed(ctx, spr, ASSETS.frame(spr, this.spin / 12), spr.derecho ? 0 : ang, { k: s / this.power.def.base.size, left: (Math.abs(this.vx) < this.speed * 0.4 ? this.side : this.vx) < 0 }); // `derecho`: no gira con el rumbo
       ctx.restore();
       const o = this.moons, m = o && ASSETS.get('powers', o.spr); // lo que gira alrededor del proyectil
       if (m) o.at.forEach(([x, y], i) => { ctx.save(); ctx.translate(x, y); ASSETS.put(ctx, m, ASSETS.frame(m, this.spin / 12, i * 0.7), { k: o.k, glow: 0.4 }); ctx.restore(); });
@@ -964,7 +964,8 @@ const KINDS = {
   projectile: {
     fire(pw) {
       const p = pw.game.player;
-      for (const [dx, dy] of aimDirs(pw)) pw.game.projectiles.push(new Projectile(pw, p.x + dx * 12, p.y + dy * 12, dx, dy));
+      const dirs = aimDirs(pw), side = dirs.reduce((sum, d) => sum + d[0], 0); // los de una misma tanda miran para el mismo lado
+      for (const [dx, dy] of dirs) pw.game.projectiles.push(new Projectile(pw, p.x + dx * 12, p.y + dy * 12, dx, dy, { side }));
       pw.run('fire');
     },
   },

@@ -11,7 +11,7 @@ import jefes_finales  # noqa: F401  (trae también las otras dos tandas)
 import enemigos_pradera, enemigos_tardios, enemigos_cripta, enemigos_extremos, enemigos_abismo  # noqa: F401  (agregan a enemigos.E_ los que ya tienen las cuatro animaciones)
 BASE = set(po.G_)
 import niveles, niveles_agua, niveles_tierra, niveles_aire, niveles_luz, niveles_osc, niveles_verde, niveles_sinergias  # noqa: E402  (agregan a po.G_ los aspectos y las piezas)
-import anillos, aspectos, aspectos_fuego, aspectos_agua, aspectos_rayo  # noqa: E402
+import anillos, aspectos, aspectos_fuego, aspectos_agua, aspectos_rayo, aspectos_hielo  # noqa: E402
 from motor import guardar, compactar
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); SAL = os.path.join(RAIZ, 'assets')

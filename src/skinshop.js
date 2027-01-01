@@ -59,6 +59,12 @@ function stain(ctx, pw, tr, x, y, r, t) {
   if (e && t < tr.dur) put(ctx, e, x, y, t, { k: (r / e.r) * (0.5 + 0.5 * Math.min(1, t / 0.2)), glow: 0.1, alpha: 0.95 * Math.min(1, (tr.dur - t) / 0.4) });
 }
 
+// Pedazos sueltos que salen de (x, y), uno en cada ángulo de `dirs`, a `speed` y durante `life` segundos.
+function spray(ctx, pw, tr, x, y, t, speed, life, dirs) {
+  const e = powerSprite(pieceOf(pw, tr));
+  if (e && t >= 0 && t < life) for (const a of dirs) put(ctx, e, x + Math.cos(a) * speed * t, y + Math.sin(a) * speed * t, t, { angle: a, glow: 0.4, alpha: Math.min(1, (life - t) / 0.12) });
+}
+
 // Un enemigo de muestra, parado en (x, y) o flotando a `z` del piso.
 function dummy(ctx, x, y, t, z = 0, rot = 0) {
   const e = ASSETS.get('enemies', 'limo'), size = ENEMY_TYPES.limo.size;
@@ -81,31 +87,36 @@ const SCENES = {
   // Un tiro atrás de otro hacia la derecha, a tres lugares. Donde pega se ve lo que suma cada nivel.
   projectile: { view: () => [400, 330], draw(ctx, pw, s, t, w, h, hero) {
     if (pw.def.aim === 'random') { scattered(ctx, pw, s, t, w, h, hero); return; }
-    const [boom, fire] = pw.traits, x = w / 2 - 135, y = h / 2 + 35, far = 250, last = Math.floor(t / s.cooldown), shots = [];
-    for (let i = Math.max(0, last - 5); i <= last; i++) {
-      const a = [-0.55, -0.1, 0.28][i % 3], age = t - i * s.cooldown, d = Math.min(far, age * s.speed);
-      shots.push({ a, t: age - far / s.speed, x: x + Math.cos(a) * d, y: y + Math.sin(a) * d });
+    const { explota: boom, llamas: fire, esquirlas: bits, escarcha: frost } = pw.has, n = Math.round(s.count), x = w / 2 - 135, y = h / 2 + 35, far = bits ? 200 : 250, last = Math.floor(t / s.cooldown), shots = [];
+    const spot = (i) => { const a = [-0.55, -0.1, 0.28][i % 3]; return [a, x + Math.cos(a) * far, y + Math.sin(a) * far]; };
+    for (let i = Math.max(0, last - 5) * n; i < (last + 1) * n; i++) {
+      const [a] = spot(i), age = t - Math.floor(i / n) * s.cooldown, d = Math.min(far, age * s.speed);
+      shots.push({ a, t: age - far / s.speed, x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, third: Math.floor(i / n) % 3 === i % 3 });
     }
     if (fire) for (const q of shots) if (q.t > 0) stain(ctx, pw, fire, q.x, q.y, fire.radius, q.t);
+    if (frost) for (let i = 0; i < 3; i++) dummy(ctx, ...spot(i).slice(1), t);
     hero(x, y);
     const hit = powerSprite(boom ? pieceOf(pw, boom) : `imp_${pw.def.element}`);
     for (const q of shots) {
       if (q.t < 0) put(ctx, lookSprite(pw), q.x, q.y, t, { k: s.size / pw.def.base.size, angle: q.a, glow: 0.6 });
       else if (hit) put(ctx, hit, q.x, q.y, q.t, { once: true, k: boom ? boom.radius / hit.r : 0.5 + s.size / 18, angle: boom ? null : q.a });
+      if (bits) spray(ctx, pw, bits, q.x, q.y, q.t, 430, 0.35, [-0.6, 0, 0.6].map((d) => q.a + d));
+      if (frost && q.third) { const e = powerSprite(pieceOf(pw, frost)); put(ctx, e, q.x, q.y, q.t, { once: true, k: e ? frost.radius / e.r : 1 }); }
     }
   } },
 
   // Cae siempre en el mismo lugar, al lado del héroe.
   strike: { view: () => [460, 400], draw(ctx, pw, s, t, w, h, hero) {
-    const { crater, fragmentos: bits, salta: leap, rebote: twice } = pw.has, fall = lookSprite(pw, '_cae'), hit = lookSprite(pw, '_golpe');
+    const { crater, fragmentos: bits, salta: leap, rebote: twice, astillas: chips, hielo: ice } = pw.has, fall = lookSprite(pw, '_cae'), hit = lookSprite(pw, '_golpe');
     const sky = hit && hit.ay > 300, x = w / 2 + 45, y = h / 2 + (sky ? 95 : 20), r = s.radius, base = pw.def.base.radius; // las columnas que bajan del cielo pegan más abajo, para que entren
-    const age = t % (s.delay + (crater ? crater.dur : 1.4) + (twice ? twice.wait : 0)), left = age - s.delay, near = leap ? [[x - 100, y - 45], [x + 105, y + 15]] : [];
+    const age = t % (s.delay + (crater || ice || { dur: 1.4 }).dur + (twice ? twice.wait : 0)), left = age - s.delay, near = leap ? [[x - 100, y - 45], [x + 105, y + 15]] : [];
     const drop = (r, left) => {
       if (left >= 0) put(ctx, hit, x, y, left, { once: true, k: r / ((hit && hit.r) || base) });
       else if (fall && left > -s.delay) fallSprite(ctx, fall, x, y, 1 + left / s.delay, r / (fall.r || base), t);
     };
     if (left < 0) { ctx.save(); ctx.translate(x, y); fallMark(ctx, r, age / s.delay, pw.color, t); ctx.restore(); }
     else if (crater) stain(ctx, pw, crater, x, y, r * crater.size, left);
+    else if (ice) stain(ctx, pw, ice, x, y, ice.radius, left);
     else if (twice && left < twice.wait) {
       const e = powerSprite(pieceOf(pw, twice)), q = left / twice.wait;
       if (e) put(ctx, e, x, y, left, { k: ((r * twice.size) / e.r) * (0.7 + 0.3 * q), alpha: Math.min(1, q * 4), glow: 0.3 });
@@ -114,6 +125,7 @@ const SCENES = {
     hero(w / 2 - 150, h / 2 + (sky ? 135 : 105));
     for (const p of near) { bolt(ctx, powerSprite(pieceOf(pw, leap)), [[x, y], p], left, 0.26, { k: 1 }); put(ctx, zap(pw, leap), ...p, left, { once: true, k: 0.8, light: true }); }
     drop(r, left);
+    if (chips) spray(ctx, pw, chips, x, y, left, 380, 0.32, [...Array(chips.n).keys()].map((i) => 0.4 + (i * Math.PI * 2) / chips.n));
     if (twice) drop(r * twice.size, left - twice.wait);
     if (bits && left >= 0) for (const a of [-0.6, 0.68, 2.3, 3.9]) { // los pedazos saltan en arco y estallan al caer
       const k = left / 0.52, d = r * 1.35 * Math.min(1, k), bx = x + Math.cos(a) * d, by = y + Math.sin(a) * d, end = powerSprite(pieceOf(pw, bits, '_golpe'));
@@ -138,14 +150,29 @@ const SCENES = {
   } } },
 
   // La onda entera. Entre una y otra espera menos que en la partida.
-  nova: { view: (pw, s) => [2 * s.radius + 110, 2 * s.radius + (pw.traits[1] ? 170 : 110)], draw(ctx, pw, s, t, w, h, hero) {
-    const [back, burst] = pw.traits, r = s.radius, x = w / 2 + Math.min(70, w / 2 - r - 55), y = h / 2 + (burst ? 30 : 0), { color } = pw, age = t % 2.4, left = age - s.duration;
+  nova: { view: (pw, s) => [2 * s.radius + 110, 2 * s.radius + (pw.has.rompiente ? 170 : 110)], draw(ctx, pw, s, t, w, h, hero) {
+    const { resaca: back, rompiente: burst, picos: crown, quiebra: crack } = pw.has, r = s.radius, x = w / 2 + Math.min(70, w / 2 - r - 55), y = h / 2 + (burst ? 30 : 0), { color } = pw, age = t % (crown ? 3.6 : 2.4), left = age - s.duration;
     if (left < 0) novaSprite(ctx, lookSprite(pw), x, y, r, age / s.duration, t, color);
     else if (back && left < 0.7) novaSprite(ctx, powerSprite(pieceOf(pw, back)), x, y, r, 1 - left / 0.7, t, color);
+    else if (crown && left < crown.dur) { // el círculo que queda en el piso: sale creciendo y al final se apaga
+      const e = powerSprite(pieceOf(pw, crown));
+      if (e) { ctx.globalAlpha = Math.min(1, (crown.dur - left) / 0.35); ringSprites(ctx, e, x, y, r * 0.7, { t: left, rot: 0.3, k: 0.5 + 0.5 * Math.min(1, left / 0.2), glow: 0.25 }); ctx.globalAlpha = 1; }
+    }
+    if (crack) for (const [i, [a, b]] of [[-0.4, -0.22], [0.4, -0.16], [-0.28, 0.36], [0.33, 0.38]].entries()) { // los agarra la onda, quedan duros y se rompen
+      const p = [x + a * r, y + b * r], caught = Math.hypot(a, b) * s.duration, end = s.duration + 0.25 + i * 0.5, e = powerSprite(pieceOf(pw, crack));
+      if (age < end) dummy(ctx, ...p, Math.min(t, t - age + caught)); else put(ctx, e, ...p, age - end, { once: true, k: e ? crack.radius / e.r : 1 });
+    }
     hero(x, y);
     const e = burst && powerSprite(pieceOf(pw, burst)), at = [...Array(e ? burst.n : 0).keys()].map((i) => [((i + 0.5) * Math.PI * 2) / burst.n, (i * 0.11) % 0.25]);
     for (const [a, wait] of at.sort((p, q) => Math.sin(p[0]) - Math.sin(q[0]))) put(ctx, e, x + Math.cos(a) * r, y + Math.sin(a) * r, left - wait, { once: true, k: burst.radius / e.r });
-  }, thumb: { size: () => [170, 92], draw(ctx, e, w, h, t) { ringSprites(ctx, e, w / 2, h / 2 + 122, 110, { t, rot: -Math.PI / 2, n: Math.round((Math.PI * 220) / e.paso) }); } } },
+  }, thumb: { size: () => [170, 92], draw(ctx, e, w, h, t) {
+    const x = w / 2, y = h / 2;
+    if (e.mira) for (const [i, [a, b]] of [[-18, -22], [34, 2], [-36, 22]].entries()) put(ctx, e, x + a, y + b, t + i * 0.17); // en manada
+    else if (e.forma === 'aro') { // la onda entera, achicada: se abre y se queda un momento en su mejor cuadro
+      const best = Math.floor(e.frames * 0.45), k = 41 / (e.r * (e.desde + ((1 - e.desde) * best) / e.frames));
+      put(ctx, e, x, y, Math.min(best + 0.5, (t % 1.6) * e.fps) / e.fps, { k });
+    } else ringSprites(ctx, e, x, y + 122, 110, { t, rot: -Math.PI / 2, n: Math.round((Math.PI * 220) / e.paso) });
+  } } },
 
   // De enemigo en enemigo. Desde el nivel 6 se abre en dos después del primero.
   chain: { view: () => [480, 350], draw(ctx, pw, s, t, w, h, hero) {

@@ -448,4 +448,13 @@ Por eso los precios van de 2.000 a 8.000: el más barato sale con una partida qu
 | Martillos | 6.000 | sí | sí | sí |
 | Ave del trueno | 8.000 | sí | sí | sí |
 
-Los tres aspectos de un poder suman 17.500. El Anillo, que tiene dos más, 23.000. Todo Fuego cuesta 58.000; todo Agua, 52.500, y todo Rayo, lo mismo: 163.000 en total. Todas las mejoras permanentes cuestan 45.166.
+**Hielo**
+
+| Aspecto | Precio | Fragmento de hielo | Nova helada | Carámbanos |
+|---|---|---|---|---|
+| El de siempre | gratis | Cristal | Témpanos | Estacas |
+| Aurora | 3.500 | sí | sí | sí |
+| Mamuts | 6.000 | sí | sí | sí |
+| Nueve colas | 8.000 | sí | sí | sí |
+
+Los tres aspectos de un poder suman 17.500. El Anillo, que tiene dos más, 23.000. Todo Fuego cuesta 58.000, y Agua, Rayo y Hielo, 52.500 cada uno: 215.500 en total. Todas las mejoras permanentes cuestan 45.166.
