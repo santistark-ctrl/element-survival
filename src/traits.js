@@ -18,7 +18,7 @@ const shards = (g, pw, spr) => g.projectiles.reduce((n, o) => n + (o instanceof 
 const patches = (g, pw, id) => g.zones.reduce((n, z) => n + (z instanceof Patch && z.power === pw && z.id === id && !z.dead ? 1 : 0), 0);
 const pick = (l) => l[Math.floor(Math.random() * l.length)];
 // Gira la velocidad de un proyectil hacia el ángulo `a`, como mucho `max` radianes.
-function steer(b, a, max) {
+export function steer(b, a, max) {
   const v = Math.atan2(b.vy, b.vx), d = Math.atan2(Math.sin(a - v), Math.cos(a - v)), n = v + Math.sign(d) * Math.min(Math.abs(d), max);
   b.vx = Math.cos(n) * b.speed; b.vy = Math.sin(n) * b.speed;
 }
@@ -638,7 +638,7 @@ export const TRAITS = {
       if (!e.dead) infect(e);
     },
   },
-  'maldicion.guadana': { land(g, pw, tr, z) { g.zones.push(new Strike(pw, z.x, z.y, { r: z.r * tr.size, dmg: tr.dmg, delay: tr.wait, spr: pieceOf(pw, tr), mark: 'maldicion_guadana_marca', plain: true, kb: 40 })); } },
+  'maldicion.guadana': { land(g, pw, tr, z) { g.zones.push(new Strike(pw, z.x, z.y, { r: z.r * tr.size, dmg: tr.dmg, delay: tr.wait, spr: pieceOf(pw, tr), mark: pieceOf(pw, tr, '_marca'), plain: true, kb: 40 })); } },
 
   // ═══ Vacío ═══
   'agujero_negro.colapso': { end(g, pw, tr, z) { boom(g, pw, z.x, z.y, tr.radius, pw.stats.damage * tr.dmg, { spr: pieceOf(pw, tr), kb: 160, n: 16 }); g.shakeScreen(3); } },

@@ -6,9 +6,10 @@ import { CLASSES } from './data/classes.js';
 import { MAPS } from './data/maps.js';
 import { ENEMY_TYPES } from './data/enemies.js';
 import { ASSETS } from './assets.js';
-import { powerSprite, lookSprite, putAimed, wholeRing, ringSprites, novaSprite, slashSprite, lineSprite, CHAIN, HOP } from './fxsprites.js';
+import { powerSprite, lookSprite, putAimed, wholeRing, ringSprites, auraSprite, novaSprite, slashSprite, lineSprite, CHAIN, HOP } from './fxsprites.js';
 import { computeStats, traitsAt, fallMark, fallSprite, SLASH } from './powers.js';
 import { pieceOf } from './pieces.js';
+import { steer } from './traits.js';
 import { GameMap } from './map.js';
 import { putHero } from './render.js';
 import { drawSilhouette } from './character.js';
@@ -44,11 +45,11 @@ function put(ctx, e, x, y, t, { k = 1, angle = null, rot = 0, glow = 0.35, alpha
   ctx.restore();
 }
 
-// Rayo que une puntos, con la misma regla.
-function bolt(ctx, e, pts, t, dur, o) {
+// Línea que une puntos, con la misma regla; `light: false` es para las que tampoco se suman en la partida.
+function bolt(ctx, e, pts, t, dur, { light = true, ...o } = {}) {
   if (!e || t < 0) return;
   ctx.save();
-  if (!e.solido) ctx.globalCompositeOperation = 'lighter';
+  if (light && !e.solido) ctx.globalCompositeOperation = 'lighter';
   lineSprite(ctx, e, pts, t, dur, o);
   ctx.restore();
 }
@@ -78,15 +79,30 @@ function dummy(ctx, x, y, t, z = 0, rot = 0) {
 // `hero(x, y)` dibuja al héroe. Los tiempos y los tamaños son los del juego. `thumb` es para los que no se reconocen
 // en una sola lámina: cuánto ocupa la miniatura y cómo se dibuja.
 const SCENES = {
-  aura: { view: () => [400, 440], draw(ctx, pw, s, t, w, h, hero) {
-    const e = lookSprite(pw);
-    if (e) wholeRing(ctx, e, w / 2, h * MID, s.radius, t);
-    hero(w / 2, h * MID);
-  } },
+  // Lo que te rodea. Lo que sale del piso agarra a dos enemigos por vez; el que está por morir desaparece de un bocado.
+  aura: { view: (pw, s) => [400, 440].map((v) => Math.max(v, 2 * s.radius + 100)), draw(ctx, pw, s, t, w, h, hero) {
+    const { tentaculos: arms, devora: eat } = pw.has, x = w / 2, y = h * MID, e = lookSprite(pw);
+    if (e) auraSprite(ctx, e, x, y, s.radius, t * 0.6, t, pw.color);
+    if (!arms) { hero(x, y); return; }
+    const foes = [[-0.56, -0.32], [0.52, -0.36], [0.46, 0.44], [-0.5, 0.42]].map(([a, b]) => [x + a * s.radius, y + b * s.radius]);
+    const beat = Math.floor(t / arms.every), left = t - beat * arms.every - 0.28, now = foes.filter((_, i) => i % 2 === beat % 2);
+    const gone = (i) => (eat ? (t + 11.45 - 3 * i) % 12 : 9); // hace cuánto se lo tragó: a uno cada tres segundos, recién golpeado
+    const mark = powerSprite(pieceOf(pw, arms)), hit = powerSprite(pieceOf(pw, arms, '_golpe')), gulp = eat && powerSprite(pieceOf(pw, eat));
+    if (left < 0) for (const p of now) warn(ctx, mark, ...p, arms.radius, 1 + left / 0.28, t);
+    for (const [i, p] of foes.entries()) if (gone(i) < 0.1 || gone(i) > 1.3) dummy(ctx, ...p, t);
+    hero(x, y);
+    for (const p of now) put(ctx, hit, ...p, left, { once: true, k: hit ? arms.radius / hit.r : 1 });
+    for (const [i, p] of foes.entries()) put(ctx, gulp, ...p, gone(i), { once: true, k: gulp ? (ENEMY_TYPES.limo.size * 1.6) / gulp.r : 1 });
+  }, thumb: { size: () => [170, 92], draw(ctx, e, w, h, t) { // la parte de arriba de la ronda, girando
+    const k = Math.max(1, 46 / e.fh); // las figuras chicas, un poco más grandes
+    if (e.forma === 'aro') wholeRing(ctx, e, w / 2, h / 2 + e.r * 0.94 - 8, e.r, t);
+    else ringSprites(ctx, e, w / 2, h / 2 + 100, 110, { t, rot: t * 0.3, k, n: Math.round((Math.PI * 220) / (e.paso * k)) });
+  } } },
 
   // Un tiro atrás de otro hacia la derecha, a tres lugares. Donde pega se ve lo que suma cada nivel.
   projectile: { view: () => [400, 330], draw(ctx, pw, s, t, w, h, hero) {
     if (pw.def.aim === 'random') { scattered(ctx, pw, s, t, w, h, hero); return; }
+    if (pw.def.aim === 'behind') { backwards(ctx, pw, s, t, w, h, hero); return; }
     const { explota: boom, llamas: fire, esquirlas: bits, escarcha: frost } = pw.has, n = Math.round(s.count), x = w / 2 - 135, y = h / 2 + 35, far = bits ? 200 : 250, last = Math.floor(t / s.cooldown), shots = [];
     const spot = (i) => { const a = [-0.55, -0.1, 0.28][i % 3]; return [a, x + Math.cos(a) * far, y + Math.sin(a) * far]; };
     for (let i = Math.max(0, last - 5) * n; i < (last + 1) * n; i++) {
@@ -107,9 +123,10 @@ const SCENES = {
 
   // Cae siempre en el mismo lugar, al lado del héroe.
   strike: { view: () => [460, 400], draw(ctx, pw, s, t, w, h, hero) {
-    const { crater, fragmentos: bits, salta: leap, rebote: twice, astillas: chips, hielo: ice } = pw.has, fall = lookSprite(pw, '_cae'), hit = lookSprite(pw, '_golpe');
+    const { crater, fragmentos: bits, salta: leap, rebote: twice, astillas: chips, hielo: ice, contagia: curse, guadana: scythe } = pw.has, fall = lookSprite(pw, '_cae'), hit = lookSprite(pw, '_golpe');
     const sky = hit && hit.ay > 300, x = w / 2 + 45, y = h / 2 + (sky ? 95 : 20), r = s.radius, base = pw.def.base.radius; // las columnas que bajan del cielo pegan más abajo, para que entren
-    const age = t % (s.delay + (crater || ice || { dur: 1.4 }).dur + (twice ? twice.wait : 0)), left = age - s.delay, near = leap ? [[x - 100, y - 45], [x + 105, y + 15]] : [];
+    const ends = curse && (scythe ? scythe.wait + 0.3 : 0.8); // cuándo muere el maldito: ahí la maldición pasa a los otros
+    const age = t % (s.delay + (crater || ice || { dur: curse ? ends + 0.95 : 1.4 }).dur + (twice ? twice.wait : 0)), left = age - s.delay, near = leap ? [[x - 100, y - 45], [x + 105, y + 15]] : curse ? [[x - 98, y - 48], [x + 106, y + 8], [x + 12, y + 104]] : [];
     const drop = (r, left) => {
       if (left >= 0) put(ctx, hit, x, y, left, { once: true, k: r / ((hit && hit.r) || base) });
       else if (fall && left > -s.delay) fallSprite(ctx, fall, x, y, 1 + left / s.delay, r / (fall.r || base), t);
@@ -118,15 +135,17 @@ const SCENES = {
     else if (crater) stain(ctx, pw, crater, x, y, r * crater.size, left);
     else if (ice) stain(ctx, pw, ice, x, y, ice.radius, left);
     else if (twice && left < twice.wait) {
-      const e = powerSprite(pieceOf(pw, twice)), q = left / twice.wait;
-      if (e) put(ctx, e, x, y, left, { k: ((r * twice.size) / e.r) * (0.7 + 0.3 * q), alpha: Math.min(1, q * 4), glow: 0.3 });
-    }
+      warn(ctx, powerSprite(pieceOf(pw, twice)), x, y, r * twice.size, left / twice.wait, left);
+    } else if (scythe && left < scythe.wait) warn(ctx, powerSprite(pieceOf(pw, scythe, '_marca')), x, y, r * scythe.size, left / scythe.wait, left);
     for (const [a, b] of near) dummy(ctx, a, b, t);
+    if (s.status?.curse && !(left >= ends)) dummy(ctx, x, y, t);
     hero(w / 2 - 150, h / 2 + (sky ? 135 : 105));
-    for (const p of near) { bolt(ctx, powerSprite(pieceOf(pw, leap)), [[x, y], p], left, 0.26, { k: 1 }); put(ctx, zap(pw, leap), ...p, left, { once: true, k: 0.8, light: true }); }
+    if (leap) for (const p of near) { bolt(ctx, powerSprite(pieceOf(pw, leap)), [[x, y], p], left, 0.26, { k: 1 }); put(ctx, zap(pw, leap), ...p, left, { once: true, k: 0.8, light: true }); }
     drop(r, left);
     if (chips) spray(ctx, pw, chips, x, y, left, 380, 0.32, [...Array(chips.n).keys()].map((i) => 0.4 + (i * Math.PI * 2) / chips.n));
     if (twice) drop(r * twice.size, left - twice.wait);
+    if (scythe) { const e = powerSprite(pieceOf(pw, scythe)); put(ctx, e, x, y, left - scythe.wait, { once: true, k: e ? (r * scythe.size) / e.r : 1 }); }
+    if (curse) for (const p of near) bolt(ctx, powerSprite(pieceOf(pw, curse)), [[x, y], p], left - ends - 0.12, 0.4, { k: 1, light: false });
     if (bits && left >= 0) for (const a of [-0.6, 0.68, 2.3, 3.9]) { // los pedazos saltan en arco y estallan al caer
       const k = left / 0.52, d = r * 1.35 * Math.min(1, k), bx = x + Math.cos(a) * d, by = y + Math.sin(a) * d, end = powerSprite(pieceOf(pw, bits, '_golpe'));
       if (k < 1) put(ctx, powerSprite(pieceOf(pw, bits)), bx, by - 95 * 4 * k * (1 - k), left, { rot: left * 9, glow: 0.5 });
@@ -212,8 +231,49 @@ const SCENES = {
 // El golpe de un chispazo suelto: el del aspecto, si lo trae, o el de siempre.
 const zap = (pw, tr) => powerSprite(pieceOf(pw, tr, '_golpe')) || powerSprite('imp_rayo');
 
-// Miniatura de los golpes que son una columna: la parte de abajo, quieta un momento en su mejor cuadro.
-const COLUMN = { size: (e) => [e.fw, 132], draw(ctx, e, w, h, t) { put(ctx, e, w / 2, h - 32, Math.min(Math.floor(e.frames * 0.45) + 0.5, (t % 1.6) * e.fps) / e.fps, { glow: 0.3 }); } };
+// Miniatura de los golpes: quietos un momento en su mejor cuadro. De los que son una columna se ve la parte de abajo.
+const column = (e) => e.ay > 300;
+const HIT = { size: (e) => [e.fw, column(e) ? 132 : e.fh], draw(ctx, e, w, h, t) {
+  const [x, y] = column(e) ? [w / 2, h - 32] : [(w - e.fw) / 2 + e.ax, (h - e.fh) / 2 + e.ay];
+  put(ctx, e, x, y, Math.min(Math.floor(e.frames * 0.45) + 0.5, (t % 1.6) * e.fps) / e.fps, { glow: 0.3 });
+} };
+
+// Aviso en el piso de un golpe que está por llegar: crece con `q`, de 0 a 1 (ver Strike.draw).
+function warn(ctx, e, x, y, r, q, t) { if (e) put(ctx, e, x, y, t, { k: (r / e.r) * (0.7 + 0.3 * q), alpha: Math.min(1, q * 4), glow: 0.3 }); }
+
+// Tiros hacia atrás: los que te corren están a la izquierda. Desde el nivel 3 doblan hacia el más cercano, así que esperan
+// más abiertos; en el 6 tu doble tira para el lado del que te corta el paso. Cada tiro se mueve paso a paso, como en la partida.
+function backwards(ctx, pw, s, t, w, h, hero) {
+  const { acechan: seek, doble: twin } = pw.has, x = w / 2 + 40, y = h / 2 + 20, n = Math.round(s.count), e = lookSprite(pw), hit = powerSprite(`imp_${pw.def.element}`), reach = s.size + ENEMY_TYPES.limo.size;
+  const foes = (seek ? [[-130, -112], [-222, 4], [-136, 112]] : [[-202, -74], [-215, 0], [-202, 74]]).map(([a, b]) => [x + a, y + b]), last = Math.floor(t / s.cooldown), shots = [], marks = [];
+  if (twin) foes.push([x + 168, y - 14]);
+  const shoot = (px, py, a, age, seek) => {
+    const b = { x: px, y: py, vx: Math.cos(a) * s.speed, vy: Math.sin(a) * s.speed, speed: s.speed }, free = new Set(foes), end = (s.range / s.speed) * (seek ? seek.longer : 1);
+    const dist = (p) => Math.hypot(p[0] - b.x, p[1] - b.y);
+    for (let q = 0; q < age; q += 1 / 60) {
+      const dt = Math.min(1 / 60, age - q), near = [...free].sort((p, o) => dist(p) - dist(o))[0];
+      if (q > end) return;
+      if (seek && q > seek.wait && near && dist(near) < seek.range) steer(b, Math.atan2(near[1] - b.y, near[0] - b.x), seek.turn * dt);
+      b.x += b.vx * dt; b.y += b.vy * dt;
+      if (!near || dist(near) > reach) continue;
+      marks.push([b.x, b.y, age - q, Math.atan2(b.vy, b.vx)]); free.delete(near);
+      if (foes.length - free.size > s.pierce) return;
+    }
+    shots.push(b);
+  };
+  for (const p of foes) dummy(ctx, ...p, t);
+  hero(x, y);
+  for (let i = Math.max(0, last - 1); i <= last; i++) {
+    const age = t - i * s.cooldown;
+    for (let j = 0; j < n; j++) shoot(x, y, Math.PI + (n > 1 ? j / (n - 1) - 0.5 : 0) * ((s.spread * Math.PI) / 180), age, seek);
+    if (!twin) continue;
+    const a = Math.atan2(-14, 168), b = a + (i % 2 ? 1.3 : -1.3), tx = x + Math.cos(b) * 44, ty = y + Math.sin(b) * 44;
+    put(ctx, powerSprite(pieceOf(pw, twin)), tx, ty, age, { once: true });
+    for (let j = 0; j < n; j++) shoot(tx, ty, a + (n > 1 ? j / (n - 1) - 0.5 : 0) * 0.7, age - 0.14, null);
+  }
+  for (const b of shots) put(ctx, e, b.x, b.y, t, { k: s.size / pw.def.base.size, angle: Math.atan2(b.vy, b.vx), glow: 0.6 });
+  for (const [a, b, q, r] of marks) put(ctx, hit, a, b, q, { once: true, k: 0.5 + s.size / 18, angle: r });
+}
 
 // Tiros que salen para cualquier lado. El que encierra (nivel 6) lo muestra con tres enemigos que están en el camino.
 function scattered(ctx, pw, s, t, w, h, hero) {
@@ -294,7 +354,8 @@ export class SkinShop {
     const n = Math.floor(this.t * 16); // las láminas cambian a este ritmo o más despacio: no hace falta repetir las miniaturas más seguido
     if (n === this.thumbs) return;
     this.thumbs = n;
-    const pws = SKINS[this.power].map((s) => sample(this.power, s, 1)), suf = face(pws[0]), list = pws.map((pw) => lookSprite(pw, suf)), own = suf === '_golpe' ? COLUMN : SCENES[POWERS[this.power].kind].thumb;
+    const pws = SKINS[this.power].map((s) => sample(this.power, s, 1)), suf = face(pws[0]), list = pws.map((pw) => lookSprite(pw, suf));
+    const own = suf === '_golpe' ? HIT : list.every((e) => !e || e.forma === 'aro') ? null : SCENES[POWERS[this.power].kind].thumb; // si todos son un anillo entero, entran completos
     const sizes = list.filter(Boolean).map((e) => (own ? own.size(e) : [e.fw, e.fh])); // todas a la misma escala: entra la más grande
     THUMB.w = 8 + Math.max(52, ...sizes.map((z) => z[0])); THUMB.h = 8 + Math.max(32, ...sizes.map((z) => z[1]));
     [...this.$('skin-list').children].forEach((b, i) => paint(b.firstChild, THUMB, (ctx, w, h) => {

@@ -13,7 +13,7 @@ import { drawHazards, drawHazardRims, DANGER } from './events.js';
 import { tr } from './i18n.js';
 import { drawPlaces } from './places.js';
 import { drawAltarZones, drawAltars, drawMarks, altarLabel, altarSprite } from './altars.js';
-import { powerSprite, lookSprite, putAimed, ringSprites, wholeRing, tileLine } from './fxsprites.js';
+import { powerSprite, lookSprite, putAimed, ringSprites, auraSprite, tileLine } from './fxsprites.js';
 
 export { drawSilhouette };
 
@@ -560,16 +560,8 @@ function drawFields(ctx, game) {
     const s = pw.stats;
     const spr = lookSprite(pw);
     if (pw.def.kind === 'aura') {
-      const pulse = 1 + Math.sin(game.time * 4) * 0.03;
-      const r = s.radius * pulse;
-      if (spr && spr.forma === 'aro') { wholeRing(ctx, spr, p.x, p.y, s.radius, game.time); continue; }
-      if (spr) {
-        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(pw.angle * 0.6); ctx.globalAlpha = 0.4;
-        ctx.drawImage(auraTexture(pw.color), -r, -r, r * 2, r * 2);
-        ctx.restore();
-        ringSprites(ctx, spr, p.x, p.y, r * 0.93, { t: game.time, rot: pw.angle * 0.5 });
-        continue;
-      }
+      if (spr) { auraSprite(ctx, spr, p.x, p.y, s.radius, pw.angle, game.time, pw.color); continue; }
+      const r = s.radius * (1 + Math.sin(game.time * 4) * 0.03);
       const tex = auraTexture(pw.color);
       ctx.save(); ctx.translate(p.x, p.y);
       ctx.globalAlpha = 0.6; ctx.rotate(pw.angle * 0.6);

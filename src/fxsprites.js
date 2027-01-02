@@ -1,6 +1,7 @@
 // Dibujo de los poderes con sprites de assets/powers. Cada función devuelve false si
 // falta el sprite, y entonces el poder se dibuja por código como siempre.
 import { ASSETS } from './assets.js';
+import { auraTexture } from './fxtex.js';
 
 const TAU = Math.PI * 2;
 
@@ -67,6 +68,16 @@ export function wholeRing(ctx, entry, x, y, r, t, glow = 0.35) {
   ctx.restore();
   const o = entry.encima && powerSprite(entry.encima);
   if (o) ringSprites(ctx, o, x, y, r, { t, rot: t * 0.3, k: r / entry.r, n: entry.cuantos, glow });
+}
+
+// El poder que te rodea, para un radio `r`: un anillo entero, o figuras en ronda sobre un campo de su color. `angle`: cuánto giró.
+export function auraSprite(ctx, e, x, y, r, angle, t, color) {
+  if (e.forma === 'aro') { wholeRing(ctx, e, x, y, r, t); return; }
+  r *= 1 + Math.sin(t * 4) * 0.03;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(angle * 0.6); ctx.globalAlpha = 0.4;
+  ctx.drawImage(auraTexture(color), -r, -r, r * 2, r * 2);
+  ctx.restore();
+  ringSprites(ctx, e, x, y, r * 0.93, { t, rot: angle * 0.5 });
 }
 
 // Onda que se abre: usada por las novas y las habilidades de clase. `k` va de 0 a 1; `id` puede ser el sprite ya elegido.

@@ -457,4 +457,13 @@ Por eso los precios van de 2.000 a 8.000: el más barato sale con una partida qu
 | Mamuts | 6.000 | sí | sí | sí |
 | Nueve colas | 8.000 | sí | sí | sí |
 
-Los tres aspectos de un poder suman 17.500. El Anillo, que tiene dos más, 23.000. Todo Fuego cuesta 58.000, y Agua, Rayo y Hielo, 52.500 cada uno: 215.500 en total. Todas las mejoras permanentes cuestan 45.166.
+**Oscuridad**
+
+| Aspecto | Precio | Dagas de sombra | Abismo | Maldición |
+|---|---|---|---|---|
+| El de siempre | gratis | Puñales | Tentáculos | Calaveras |
+| Naipes | 3.500 | sí | sí | sí |
+| Muñecos | 6.000 | sí | sí | sí |
+| Gato negro | 8.000 | sí | sí | sí |
+
+Los tres aspectos de un poder suman 17.500. El Anillo, que tiene dos más, 23.000. Todo Fuego cuesta 58.000, y Agua, Rayo, Hielo y Oscuridad, 52.500 cada uno: 268.000 en total. Todas las mejoras permanentes cuestan 45.166.

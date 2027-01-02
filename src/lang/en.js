@@ -996,6 +996,23 @@ Un racimo de hielo que cae de punta y estalla en cristales. En el nivel # cae en
 Una lanza de cristal que se clava y levanta una cortina de luces del norte. En el nivel # deja un copo grabado en el piso. | A crystal spear that sticks in the ground and raises a curtain of northern lights. At level # it leaves a snowflake carved in the ground.
 Un mamut que cae de panza, se congela y se rompe. En el nivel # deja su huella en el hielo. | A mammoth that lands on its belly, freezes and shatters. At level # it leaves its footprint in the ice.
 Un zorro que se tira en picada y abre las colas en la nieve: una al empezar, tres en el nivel # y nueve en el #. | A fox that dives down and spreads its tails in the snow: one at first, three at level # and nine at level #.
+Puñales | Daggers
+Un puñal que deja humo negro. En el nivel # tiene la hoja retorcida y en el # son tres hojas que salen de una calavera. | A dagger that leaves black smoke. At level # its blade is twisted and at level # three blades come out of a skull.
+Naipes | Cards
+Una carta que vuela girando. En el nivel # son dos y en el #, cuatro con un bufón. Otro aparece al lado tuyo y tira más. | A card that spins as it flies. There are two at level #, and four with a jester at level #. Another jester shows up next to you and throws more.
+Muñecos | Rag dolls
+Un alfiler que arrastra su hilo. En el nivel # lleva parado un muñeco de trapo, que en el # va montado en una tijera. | A pin that drags its thread. At level # a rag doll stands on it, and at level # the doll rides a pair of scissors.
+Gato negro | Black cat
+Dos ojos y una sonrisa que vuelan en una sombra. En el nivel # asoma la cabeza y en el #, el gato entero salta sobre el enemigo. | Two eyes and a grin flying in a shadow. At level # the head shows up, and at level # the whole cat leaps at the enemy.
+Tentáculos que salen del piso a tu alrededor. En el nivel # tienen ganchos y en el # son gusanos con la boca llena de dientes. | Tentacles that rise from the ground around you. At level # they have hooks and at level # they are worms with a mouth full of teeth.
+Una ronda de cartas que gira en el piso. En el nivel # se suma una ruleta y saltan bufones con resorte; en el #, otros bailan encima. | A ring of cards spinning on the ground. At level # it gains a roulette wheel and jesters spring out of the floor; at level # more of them dance on top.
+Muñecos de trapo que bailan en ronda. En el nivel # salen manos del piso y en el #, el que está por morir termina hecho muñeco. | Rag dolls dancing in a circle. At level # hands come out of the ground, and at level # anyone about to die ends up as a doll.
+Sonrisas que asoman de la sombra. En el nivel # sacan la cabeza y tiran zarpazos; en el # son gatos sentados, y otro se come al que está por morir. | Grins peeking out of the shadow. At level # the heads come out and claw at enemies; at level # they are sitting cats, and another one eats anyone about to die.
+Calaveras | Skulls
+Una calavera que se levanta de un círculo en el piso. En el nivel # la rodean otras tres y en el # es un demonio con cuernos. | A skull that rises from a circle on the ground. Three more surround it at level #, and at level # it is a horned demon.
+Un as de picas que sale del piso dando vueltas. En el nivel # son tres cartas y en el #, un bufón con toda la mano. | An ace of spades that comes spinning out of the ground. There are three cards at level #, and a jester with the full hand at level #.
+Un muñeco de trapo al que se le clavan alfileres. En el nivel # son más y en el # es una marioneta, con una tijera gigante que corta. | A rag doll stabbed with pins. There are more of them at level #, and at level # it is a puppet, with giant scissors that cut.
+Dos ojos y una sonrisa que salen de la sombra. En el nivel # se ve la cabeza y en el #, el gato entero con los pelos de punta. | Two eyes and a grin coming out of the shadow. At level # you see the head, and at level # the whole cat with its fur on end.
 Un anillo de llamas te rodea y quema a todo lo que se acerca. | A ring of flames surrounds you and burns anything that gets close.
 Meteoro | Meteor
 Un meteoro cae sobre un enemigo con gran área de impacto. | A meteor falls on an enemy with a large impact area.

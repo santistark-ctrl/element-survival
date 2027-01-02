@@ -77,6 +77,24 @@ export const SKINS = {
     { id: 'mamuts', name: 'Mamuts', cost: 6000, color: '#a9c4e8', desc: 'Un mamut que cae de panza, se congela y se rompe. En el nivel 6 deja su huella en el hielo.' },
     { id: 'zorro', name: 'Nueve colas', cost: 8000, color: '#8fb4ff', desc: 'Un zorro que se tira en picada y abre las colas en la nieve: una al empezar, tres en el nivel 3 y nueve en el 6.' },
   ],
+  dagas_sombra: [
+    { id: 'punales', name: 'Puñales', cost: 0, desc: 'Un puñal que deja humo negro. En el nivel 3 tiene la hoja retorcida y en el 6 son tres hojas que salen de una calavera.' },
+    { id: 'naipes', name: 'Naipes', cost: 3500, color: '#ff5c78', desc: 'Una carta que vuela girando. En el nivel 3 son dos y en el 6, cuatro con un bufón. Otro aparece al lado tuyo y tira más.' },
+    { id: 'munecos', name: 'Muñecos', cost: 6000, color: '#3cdc88', desc: 'Un alfiler que arrastra su hilo. En el nivel 3 lleva parado un muñeco de trapo, que en el 6 va montado en una tijera.' },
+    { id: 'gato', name: 'Gato negro', cost: 8000, color: '#b45cff', desc: 'Dos ojos y una sonrisa que vuelan en una sombra. En el nivel 3 asoma la cabeza y en el 6, el gato entero salta sobre el enemigo.' },
+  ],
+  abismo: [
+    { id: 'tentaculos', name: 'Tentáculos', cost: 0, desc: 'Tentáculos que salen del piso a tu alrededor. En el nivel 3 tienen ganchos y en el 6 son gusanos con la boca llena de dientes.' },
+    { id: 'naipes', name: 'Naipes', cost: 3500, color: '#ff5c78', desc: 'Una ronda de cartas que gira en el piso. En el nivel 3 se suma una ruleta y saltan bufones con resorte; en el 6, otros bailan encima.' },
+    { id: 'munecos', name: 'Muñecos', cost: 6000, color: '#3cdc88', desc: 'Muñecos de trapo que bailan en ronda. En el nivel 3 salen manos del piso y en el 6, el que está por morir termina hecho muñeco.' },
+    { id: 'gato', name: 'Gato negro', cost: 8000, color: '#b45cff', desc: 'Sonrisas que asoman de la sombra. En el nivel 3 sacan la cabeza y tiran zarpazos; en el 6 son gatos sentados, y otro se come al que está por morir.' },
+  ],
+  maldicion: [
+    { id: 'calaveras', name: 'Calaveras', cost: 0, desc: 'Una calavera que se levanta de un círculo en el piso. En el nivel 3 la rodean otras tres y en el 6 es un demonio con cuernos.' },
+    { id: 'naipes', name: 'Naipes', cost: 3500, color: '#ff5c78', desc: 'Un as de picas que sale del piso dando vueltas. En el nivel 3 son tres cartas y en el 6, un bufón con toda la mano.' },
+    { id: 'munecos', name: 'Muñecos', cost: 6000, color: '#3cdc88', desc: 'Un muñeco de trapo al que se le clavan alfileres. En el nivel 3 son más y en el 6 es una marioneta, con una tijera gigante que corta.' },
+    { id: 'gato', name: 'Gato negro', cost: 8000, color: '#b45cff', desc: 'Dos ojos y una sonrisa que salen de la sombra. En el nivel 3 se ve la cabeza y en el 6, el gato entero con los pelos de punta.' },
+  ],
 };
 
 // Así se guarda lo comprado y así se llaman sus láminas.
