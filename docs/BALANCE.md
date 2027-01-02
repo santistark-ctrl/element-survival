@@ -484,4 +484,13 @@ Por eso los precios van de 2.000 a 8.000: el más barato sale con una partida qu
 | Ninja | 6.000 | sí | sí | sí |
 | Robots | 8.000 | sí | sí | sí |
 
-Los tres aspectos de un poder suman 17.500. El Anillo, que tiene dos más, 23.000. Todo Fuego cuesta 58.000, y Agua, Rayo, Hielo, Oscuridad, Luz y Metal, 52.500 cada uno: 373.000 en total. Todas las mejoras permanentes cuestan 45.166.
+**Espíritu**
+
+| Aspecto | Precio | Proyección espiritual | Lamento | Coro de almas |
+|---|---|---|---|---|
+| El de siempre | gratis | Fantasma | Banshees | Melodía |
+| Cuervos | 3.500 | sí | sí | sí |
+| Día de muertos | 6.000 | sí | sí | sí |
+| Piratas | 8.000 | sí | sí | sí |
+
+Los tres aspectos de un poder suman 17.500. El Anillo, que tiene dos más, 23.000. Todo Fuego cuesta 58.000, y Agua, Rayo, Hielo, Oscuridad, Luz, Metal y Espíritu, 52.500 cada uno: 425.500 en total. Todas las mejoras permanentes cuestan 45.166.

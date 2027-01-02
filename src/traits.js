@@ -7,7 +7,7 @@
 // Bola de fuego, cadena de rayos y tornado tienen las suyas dentro de src/powers.js.
 import { rand, dist2 } from './utils.js';
 import { applyStatus, damageEnemy } from './enemies.js';
-import { oneShot } from './fxsprites.js';
+import { oneShot, lookSprite, HOP } from './fxsprites.js';
 import { hitEnemy, hitFx, lineHit, near, boom, every, later, during, onDeath, lay, Patch, RingZone, Strip, Shard, shard, fan, lob, cling, hold, fetchDrop, link, loop, pieceOf } from './pieces.js';
 import { Projectile, Strike, Nova, Beam, Wanderer, Mine, slash, orbHit, canLift } from './powers.js';
 
@@ -499,10 +499,10 @@ export const TRAITS = {
   },
   'coro_de_almas.eco': {
     end(g, pw, tr, path) {
-      const back = path.slice(1).reverse();
+      const back = path.slice(1).reverse(), hop = lookSprite(pw, '_vuela') ? HOP : 0, wait = Math.max(0, hop * back.length - tr.wait); // el dibujo que va volando sale de vuelta cuando llegó a la punta
       if (back.length > 1) later(g, tr.wait, (gg) => {
-        gg.addLightning(back, pw, false);
-        for (const [x, y] of back) { const e = near(gg, x, y, 34, 1)[0]; if (e) { hitEnemy(gg, e, pw, pw.stats.damage * tr.dmg, 0, 0, 0, true); oneShot(gg, 'imp_espiritu', e.x, e.y, { k: 0.8, angle: rand(0, TAU) }); } }
+        gg.addLightning(back, pw, false, wait);
+        for (const [i, [x, y]] of back.entries()) { const e = near(gg, x, y, 34, 1)[0]; if (e) { hitEnemy(gg, e, pw, pw.stats.damage * tr.dmg, 0, 0, 0, true); oneShot(gg, 'imp_espiritu', e.x, e.y, { k: 0.8, angle: rand(0, TAU), wait: wait + i * hop }); } }
       });
     },
   },

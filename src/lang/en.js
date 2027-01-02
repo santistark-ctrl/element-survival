@@ -1049,6 +1049,24 @@ Una trampa de púas. En el nivel # es un cepo con dos filas y en el #, un erizo 
 Una espada clavada: al pisarla brotan muchas más del piso. En el nivel # son tres y en el # es la espada en la piedra. | A sword stuck in the ground: step on it and many more burst from the floor. At level # there are three, and at level # it is the sword in the stone.
 Una bomba de humo entre abrojos. En el nivel # es un daruma enojado y, cuando estalla, el humo toma la cara de un demonio. | A smoke bomb among caltrops. At level # it is an angry daruma and, when it blows up, the smoke takes the face of a demon.
 Una mina con luz roja. En el nivel # es una araña robot y en el #, un tanque araña que estalla en forma de hongo. | A mine with a red light. At level # it is a robot spider, and at level # a spider tank that blows up in a mushroom cloud.
+Fantasma | Ghost
+Banshees | Banshees
+Melodía | Melody
+Cuervos | Crows
+Día de muertos | Day of the Dead
+Piratas | Pirates
+Un fantasma que atraviesa a los enemigos. En el nivel # es un espectro con capucha y en el #, un dragón de otro mundo. | A ghost that passes through enemies. At level # it is a hooded wraith, and at level # a dragon from another world.
+Un cuervo que atraviesa a los enemigos. En el nivel # lleva una máscara de hueso y en el # es el rey de los cuervos, que se para en un enemigo y lo maneja. | A crow that passes through enemies. At level # it wears a bone mask, and at level # it is the king of the crows, which perches on an enemy and controls it.
+Una calavera de azúcar con cola de flores. En el nivel # usa sombrero y bigote; en el # es un alebrije con alas, y un mariachi monta a los enemigos. | A sugar skull with a tail of flowers. At level # it wears a sombrero and a mustache; at level # it is a winged alebrije, and a mariachi rides the enemies.
+Una calavera con un parche y un sable entre los dientes. En el nivel # es un capitán fantasma y en el #, su barco a toda vela, que deja un cofre que explota. | A skull with an eye patch and a saber between its teeth. At level # it is a ghost captain, and at level # his ship under full sail, which leaves a chest that explodes.
+Fantasmas que gritan a tu alrededor. En el nivel # son banshees que lloran y en el #, espectros gigantes. | Ghosts that scream around you. At level # they are weeping banshees, and at level # giant wraiths.
+Una bandada que vuela en ronda. En el nivel # los cuervos llevan calaveras y en el # son doctores de la peste, que mandan cuervos en picada. | A flock that flies in a circle. At level # the crows carry skulls, and at level # they are plague doctors that send crows diving.
+Calaveras de azúcar con una vela. En el nivel # es la Llorona, con trompetas de mariachi, y en el #, la Catrina, que suelta mariposas. | Sugar skulls with a candle. At level # it is La Llorona, with mariachi trumpets, and at level # La Catrina, who releases butterflies.
+Almas de marineros. En el nivel # son sirenas que cantan, con una ronda de cañonazos, y en el #, el fantasma de Barbanegra. | Souls of sailors. At level # they are singing mermaids, with a ring of cannon fire, and at level # the ghost of Blackbeard.
+Un hilo con almas que cantan. En el nivel # son de dos colores y en el # es un pentagrama con almas en lugar de notas. | A thread of singing souls. At level # they come in two colors, and at level # it is a musical staff with souls instead of notes.
+Un cuervo que va de enemigo en enemigo y deja un hilo de plumas. En el nivel # es doble y en el # es un manto lleno de ojos. | A crow that goes from enemy to enemy and leaves a thread of feathers. At level # it is double, and at level # it is a cloak full of eyes.
+Un perro xolo que cuelga papel picado de enemigo en enemigo. En el nivel # suma flores y lamparitas, y en el #, calaveras de azúcar. | A xolo dog that hangs paper garlands from enemy to enemy. It gains flowers and little lights at level #, and sugar skulls at level #.
+Una cadena de barco con un ancla en la punta. En el nivel # lleva una soga con monedas y en el # son dos, con calaveras y un cofre que muerde. | A ship chain with an anchor at the tip. At level # it carries a rope with coins, and at level # there are two, with skulls and a chest that bites.
 Un anillo de llamas te rodea y quema a todo lo que se acerca. | A ring of flames surrounds you and burns anything that gets close.
 Meteoro | Meteor
 Un meteoro cae sobre un enemigo con gran área de impacto. | A meteor falls on an enemy with a large impact area.

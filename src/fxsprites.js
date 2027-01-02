@@ -36,7 +36,7 @@ export function putAimed(ctx, entry, frame, angle, opts = {}) {
   ASSETS.put(ctx, entry, frame, opts);
 }
 
-// Figuras repartidas en círculo: de pie (forma 'pie') o apuntando hacia afuera ('radial').
+// Figuras repartidas en círculo: de pie (forma 'pie') o apuntando hacia afuera ('radial'). `ronda`: miran para donde va la vuelta.
 export function ringSprites(ctx, entry, x, y, r, { t = 0, rot = 0, k = 1, n = 0, glow = 0.6 } = {}) {
   n = Math.max(5, Math.min(44, n || Math.round((TAU * r) / entry.paso)));
   const alt = entry.alterna && powerSprite(entry.alterna);
@@ -49,7 +49,7 @@ export function ringSprites(ctx, entry, x, y, r, { t = 0, rot = 0, k = 1, n = 0,
     const f = Math.floor(t * e.fps + i * 2.6) % e.frames;
     ctx.save();
     ctx.translate(x + Math.cos(a) * r, y + Math.sin(a) * r);
-    if (entry.mira) aim(ctx, entry, a); else if (entry.forma === 'pie') { if (i % 2) ctx.scale(-1, 1); } else { ctx.rotate(a); if (entry.derecho && Math.cos(a) < 0) ctx.scale(1, -1); }
+    if (entry.mira) aim(ctx, entry, entry.ronda ? a + Math.PI / 2 : a); else if (entry.forma === 'pie') { if (i % 2) ctx.scale(-1, 1); } else { ctx.rotate(a); if (entry.derecho && Math.cos(a) < 0) ctx.scale(1, -1); }
     ASSETS.put(ctx, e, f, { k, glow });
     ctx.restore();
   }
@@ -182,6 +182,7 @@ export function lineSprite(ctx, e, pts, t, dur, { k = 0, fly = null } = {}) {
     const [x, y, len, a] = leg(i), go = fly ? Math.min(1, t / hop - i + 1) : 1, q = Math.max(0, t - i * hop) / dur;
     if (len * go < 1 || q >= 1) continue;
     ctx.save(); ctx.globalAlpha = 1 - q * q; ctx.translate(x, y); ctx.rotate(a);
+    if (e.derecho && Math.cos(a) < 0) ctx.scale(1, -1); // lo que cuelga del tramo queda para abajo
     tileLine(ctx, e, len * go, (f + i) % e.frames, k || (e.solido ? Math.max(0.5, Math.min(1, len / e.fw)) : 1), true);
     ctx.restore();
   }

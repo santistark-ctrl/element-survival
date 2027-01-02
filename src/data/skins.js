@@ -131,6 +131,24 @@ export const SKINS = {
     { id: 'ninja', name: 'Ninja', cost: 6000, color: '#ff4a5c', desc: 'Una bomba de humo entre abrojos. En el nivel 6 es un daruma enojado y, cuando estalla, el humo toma la cara de un demonio.' },
     { id: 'robots', name: 'Robots', cost: 8000, color: '#ff8a3c', desc: 'Una mina con luz roja. En el nivel 3 es una araña robot y en el 6, un tanque araña que estalla en forma de hongo.' },
   ],
+  proyeccion: [
+    { id: 'fantasma', name: 'Fantasma', cost: 0, desc: 'Un fantasma que atraviesa a los enemigos. En el nivel 3 es un espectro con capucha y en el 6, un dragón de otro mundo.' },
+    { id: 'cuervos', name: 'Cuervos', cost: 3500, color: '#5aa9ff', desc: 'Un cuervo que atraviesa a los enemigos. En el nivel 3 lleva una máscara de hueso y en el 6 es el rey de los cuervos, que se para en un enemigo y lo maneja.' },
+    { id: 'muertos', name: 'Día de muertos', cost: 6000, color: '#ff9d2e', desc: 'Una calavera de azúcar con cola de flores. En el nivel 3 usa sombrero y bigote; en el 6 es un alebrije con alas, y un mariachi monta a los enemigos.' },
+    { id: 'piratas', name: 'Piratas', cost: 8000, color: '#3ce89a', desc: 'Una calavera con un parche y un sable entre los dientes. En el nivel 3 es un capitán fantasma y en el 6, su barco a toda vela, que deja un cofre que explota.' },
+  ],
+  lamento: [
+    { id: 'banshees', name: 'Banshees', cost: 0, desc: 'Fantasmas que gritan a tu alrededor. En el nivel 3 son banshees que lloran y en el 6, espectros gigantes.' },
+    { id: 'cuervos', name: 'Cuervos', cost: 3500, color: '#5aa9ff', desc: 'Una bandada que vuela en ronda. En el nivel 3 los cuervos llevan calaveras y en el 6 son doctores de la peste, que mandan cuervos en picada.' },
+    { id: 'muertos', name: 'Día de muertos', cost: 6000, color: '#ff9d2e', desc: 'Calaveras de azúcar con una vela. En el nivel 3 es la Llorona, con trompetas de mariachi, y en el 6, la Catrina, que suelta mariposas.' },
+    { id: 'piratas', name: 'Piratas', cost: 8000, color: '#3ce89a', desc: 'Almas de marineros. En el nivel 3 son sirenas que cantan, con una ronda de cañonazos, y en el 6, el fantasma de Barbanegra.' },
+  ],
+  coro_de_almas: [
+    { id: 'melodia', name: 'Melodía', cost: 0, desc: 'Un hilo con almas que cantan. En el nivel 3 son de dos colores y en el 6 es un pentagrama con almas en lugar de notas.' },
+    { id: 'cuervos', name: 'Cuervos', cost: 3500, color: '#5aa9ff', desc: 'Un cuervo que va de enemigo en enemigo y deja un hilo de plumas. En el nivel 3 es doble y en el 6 es un manto lleno de ojos.' },
+    { id: 'muertos', name: 'Día de muertos', cost: 6000, color: '#ff9d2e', desc: 'Un perro xolo que cuelga papel picado de enemigo en enemigo. En el nivel 3 suma flores y lamparitas, y en el 6, calaveras de azúcar.' },
+    { id: 'piratas', name: 'Piratas', cost: 8000, color: '#3ce89a', desc: 'Una cadena de barco con un ancla en la punta. En el nivel 3 lleva una soga con monedas y en el 6 son dos, con calaveras y un cofre que muerde.' },
+  ],
 };
 
 // Así se guarda lo comprado y así se llaman sus láminas.
