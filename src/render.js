@@ -598,8 +598,10 @@ function drawFields(ctx, game) {
       for (let oi = 0; oi < pw.orbs.length; oi++) {
         const [ox, oy] = pw.orbs[oi];
         if (spr) {
+          const f = ASSETS.frame(spr, game.time, oi * 1.7), k = s.size / pw.def.base.size;
           ctx.save(); ctx.translate(ox, oy);
-          ASSETS.put(ctx, spr, ASSETS.frame(spr, game.time, oi * 1.7), { k: s.size / pw.def.base.size });
+          if (spr.rumbo || spr.mira) putAimed(ctx, spr, f, Math.atan2(oy - p.y, ox - p.x) + Math.PI / 2, { k }); // las que apuntan hacia donde van
+          else ASSETS.put(ctx, spr, f, { k });
           ctx.restore();
           continue;
         }

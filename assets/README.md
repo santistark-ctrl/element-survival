@@ -34,9 +34,9 @@ Campos opcionales:
 - `onda: true`: el golpe que cae del cielo ya trae su onda dibujada, así que el juego no le agrega el anillo y lo alumbra menos.
 - `recto: true`: lo que cae del cielo baja derecho, no en diagonal.
 - `halo`: cuánta luz de su color tira alrededor una esfera que vaga (de 0 a 1).
-- `rumbo: true`: esa esfera gira para mirar hacia donde va.
+- `rumbo: true`: una esfera que vaga, o lo que gira alrededor tuyo, apunta hacia donde va.
 - `derecho`: en una figura `radial`, la mitad izquierda va espejada para que no quede cabeza abajo; en un proyectil o en un `_origen`, no gira con el rumbo.
-- `mira`: figura de perfil que corre (un mamut) o una cara. No gira con el rumbo: mira hacia el lado al que va y se inclina apenas. El número es cuánto se inclina como mucho, en radianes. Vale para proyectiles, para las figuras de una onda y para `_origen`.
+- `mira`: figura de perfil que corre (un mamut) o una cara. No gira con el rumbo: mira hacia el lado al que va y se inclina apenas. El número es cuánto se inclina como mucho, en radianes. Vale para proyectiles, para lo que gira alrededor tuyo, para las figuras de una onda y para `_origen`.
 - `cols` y `cuadros`: lámina compacta. En vez de ir en una grilla, cada cuadro va recortado y pegado donde entra, así ocupa mucha menos memoria. `cuadros` tiene seis números por cuadro (`x`, `y`, ancho y alto del recorte en el PNG, y en qué lugar del frame va), fila por fila de a `cols`; con `glow`, después siguen los de la capa de brillo. Ancho 0 es un cuadro vacío. Lo arma solo `generar.py` para `player`, `enemies`, `bosses`, `powers` y `shots`. Un archivo tuyo puede ir en grilla: no pongas estos dos campos.
 - `lazy`: esa lámina no se carga al empezar. En un poder es el id del que la usa (se carga cuando lo tenés); en un jefe, su propio id (se carga un minuto antes de que llegue). Lo pone solo `generar.py`.
 

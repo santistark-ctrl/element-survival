@@ -113,6 +113,24 @@ export const SKINS = {
     { id: 'faraon', name: 'Faraón', cost: 6000, color: '#ffc43c', desc: 'Rayos de sol que terminan en manos. En el nivel 3 son cobras, que dejan vendados a los enemigos, y en el 6, guardias de Anubis.' },
     { id: 'ovnis', name: 'Ovnis', cost: 8000, color: '#5cffb0', desc: 'Una invasión de marcianos con pistolas láser. En el nivel 3 llegan en platos voladores y en el 6 cada uno se lleva una vaca.' },
   ],
+  cuchillas_metal: [
+    { id: 'sierras', name: 'Sierras', cost: 0, desc: 'Un disco de sierra que gira. En el nivel 3 tiene el filo azul y en el 6 es una estrella de cuatro hojas al rojo.' },
+    { id: 'espadas', name: 'Espadas', cost: 3500, color: '#7fb2ff', desc: 'Una espada que vuela de punta. En el nivel 3 lleva runas y en el 6 es un mandoble con alas de oro.' },
+    { id: 'ninja', name: 'Ninja', cost: 6000, color: '#ff4a5c', desc: 'Una estrella ninja. En el nivel 3 es doble y lleva cintas rojas; en el 6 es gigante, con cuatro hojas curvas, y deja humo.' },
+    { id: 'robots', name: 'Robots', cost: 8000, color: '#ff8a3c', desc: 'Un dron con una sierra. En el nivel 3 lleva dos y en el 6, cuatro, con un ojo rojo en el medio.' },
+  ],
+  escudo_metal: [
+    { id: 'placas', name: 'Placas', cost: 0, desc: 'Una placa de acero que da vueltas. En el nivel 3 le salen púas y en el 6 tiene cara de león.' },
+    { id: 'espadas', name: 'Espadas', cost: 3500, color: '#7fb2ff', desc: 'Un escudo de caballero con su espada. En el nivel 3 tiene alas y dos espadas cruzadas; en el 6 es una armadura que camina sola.' },
+    { id: 'ninja', name: 'Ninja', cost: 6000, color: '#ff4a5c', desc: 'Un ninja que corre a tu alrededor. En el nivel 3 lleva dos katanas y en el 6 es un samurái con máscara de demonio.' },
+    { id: 'robots', name: 'Robots', cost: 8000, color: '#ff8a3c', desc: 'Un puño cohete. En el nivel 3 tiene pinchos y dos motores; en el 6 es un robot gigante que vuela con el puño adelante.' },
+  ],
+  clavos: [
+    { id: 'cepos', name: 'Cepos', cost: 0, desc: 'Una trampa de púas. En el nivel 3 es un cepo con dos filas y en el 6, un erizo de acero con el centro encendido.' },
+    { id: 'espadas', name: 'Espadas', cost: 3500, color: '#7fb2ff', desc: 'Una espada clavada: al pisarla brotan muchas más del piso. En el nivel 3 son tres y en el 6 es la espada en la piedra.' },
+    { id: 'ninja', name: 'Ninja', cost: 6000, color: '#ff4a5c', desc: 'Una bomba de humo entre abrojos. En el nivel 6 es un daruma enojado y, cuando estalla, el humo toma la cara de un demonio.' },
+    { id: 'robots', name: 'Robots', cost: 8000, color: '#ff8a3c', desc: 'Una mina con luz roja. En el nivel 3 es una araña robot y en el 6, un tanque araña que estalla en forma de hongo.' },
+  ],
 };
 
 // Así se guarda lo comprado y así se llaman sus láminas.

@@ -9,6 +9,7 @@ import { ASSETS } from './assets.js';
 import { powerSprite, lookSprite, putAimed, wholeRing, ringSprites, auraSprite, novaSprite, slashSprite, beamSprite, lineSprite, CHAIN, HOP } from './fxsprites.js';
 import { computeStats, traitsAt, fallMark, fallSprite, SLASH } from './powers.js';
 import { pieceOf } from './pieces.js';
+import { DANGER } from './events.js';
 import { steer } from './traits.js';
 import { GameMap } from './map.js';
 import { putHero } from './render.js';
@@ -100,9 +101,10 @@ const SCENES = {
   } } },
 
   // Un tiro atrás de otro hacia la derecha, a tres lugares. Donde pega se ve lo que suma cada nivel.
-  projectile: { view: (pw) => (pw.has.divide ? [540, 430] : pw.def.id === 'orbe_luz' ? [440, 350] : [400, 330]), draw(ctx, pw, s, t, w, h, hero) {
+  projectile: { view: (pw) => (pw.has.divide ? [540, 430] : pw.def.id === 'orbe_luz' ? [440, 350] : pw.def.id === 'cuchillas_metal' ? [500, 340] : [400, 330]), draw(ctx, pw, s, t, w, h, hero) {
     if (pw.def.aim === 'random') { (pw.def.id === 'burbujas' ? scattered : seekers)(ctx, pw, s, t, w, h, hero); return; }
     if (pw.def.aim === 'behind') { backwards(ctx, pw, s, t, w, h, hero); return; }
+    if (pw.def.id === 'cuchillas_metal') { returning(ctx, pw, s, t, w, h, hero); return; }
     const { explota: boom, llamas: fire, esquirlas: bits, escarcha: frost } = pw.has, n = Math.round(s.count), x = w / 2 - 135, y = h / 2 + 35, far = bits ? 200 : 250, last = Math.floor(t / s.cooldown), shots = [];
     const spot = (i) => { const a = [-0.55, -0.1, 0.28][i % 3]; return [a, x + Math.cos(a) * far, y + Math.sin(a) * far]; };
     for (let i = Math.max(0, last - 5) * n; i < (last + 1) * n; i++) {
@@ -252,6 +254,47 @@ const SCENES = {
     const from = at(n * chispazo.every).slice(0, 2), far = (p) => Math.hypot(p[0] - from[0], p[1] - from[1]);
     for (const p of near) if (far(p) > R + ENEMY_TYPES.limo.size && far(p) < chispazo.radius) { bolt(ctx, powerSprite(pieceOf(pw, chispazo)), [from, p], q, 0.24, { k: 1 }); put(ctx, zap(pw, chispazo), ...p, q, { once: true, k: 0.9, light: true }); }
   } },
+
+  // Lo que gira alrededor. Desde el nivel 3 devuelve los disparos y en el 6 la órbita se abre de golpe, más seguido que en la partida.
+  orbit: { view: (pw) => (pw.has.embiste ? [470, 430] : [400, 340]), draw(ctx, pw, s, t, w, h, hero) {
+    const { bloquea: parry, embiste: charge } = pw.has, x = w / 2, y = h / 2 + 8, e = lookSprite(pw), hit = powerSprite(`imp_${pw.def.element}`), n = Math.round(s.count), loop = 2.8, beat = Math.floor(t / loop);
+    const rush = (q) => (charge ? Math.min(1, (q - Math.floor(q / loop) * loop) / charge.time) : 1), turn = (q) => q * s.rotSpeed + (charge ? 5 * charge.time * (Math.floor(q / loop) + rush(q)) : 0);
+    const plate = (q, i) => { const a = turn(q) + (i * Math.PI * 2) / n, R = s.radius * (charge ? 1 + (charge.reach - 1) * Math.sin(Math.PI * rush(q)) : 1); return [x + Math.cos(a) * R, y + Math.sin(a) * R, a]; };
+    const foes = [[72, -30], [-62, -46], [-56, 54], [54, 56], ...(charge ? [[142, -62], [-136, -70], [-140, 46], [124, 88]] : [])].map(([a, b]) => [x + a, y + b]);
+    if (charge) { const wide = powerSprite(pieceOf(pw, charge)); put(ctx, wide, x, y, t - beat * loop, { once: true, k: wide ? (s.radius * charge.reach) / wide.r : 1 }); }
+    for (const p of foes) dummy(ctx, ...p, t);
+    for (let i = 0; i < n; i++) { const [a, b, c] = plate(t, i); put(ctx, e, a, b, t + (i * 1.7) / (e ? e.fps : 1), { k: s.size / pw.def.base.size, angle: e && (e.rumbo || e.mira) ? c + Math.PI / 2 : null, glow: 0.7 }); }
+    hero(x, y);
+    for (let f = Math.ceil((t - 0.35) * 60); f <= t * 60; f++) for (let i = 0; i < n; i++) { // los golpes: cuando una placa llega a tocar a un enemigo
+      const now = plate(f / 60, i), old = plate((f - 1) / 60, i), far = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) - s.size - ENEMY_TYPES.limo.size;
+      for (const p of foes) if (far(p, now) < 0 && far(p, old) >= 0) { const a = Math.atan2(p[1] - now[1], p[0] - now[0]); put(ctx, hit, p[0] - Math.cos(a) * 6, p[1] - Math.sin(a) * 6, t - f / 60, { once: true, k: 0.9, angle: a }); }
+    }
+    if (!parry) return;
+    const times = charge ? [1.35, 2.35] : [0.85, 2.3]; // los disparos vienen de donde va a estar una placa
+    for (let b = beat - 1; b <= beat + 1; b++) for (const [j, wait] of times.entries()) {
+      const at = b * loop + wait, q = t - at, [, , a] = plate(at, (b + j) & 1 ? n - 1 : 0), c = Math.cos(a), d = Math.sin(a), R = s.radius + 20;
+      if (q < 0) bullet(ctx, x + c * (R - 210 * q), y + d * (R - 210 * q), a + Math.PI, t);
+      else { put(ctx, hit, x + c * R, y + d * R, q, { once: true, k: 0.9, angle: a }); spray(ctx, pw, parry, x + c * R, y + d * R, q, 430, 0.9, [a]); }
+    }
+  } },
+
+  // Trampas en el piso: los enemigos las pisan y estallan. En el nivel 6 queda una más chica en el mismo lugar, para el que viene atrás.
+  mine: { view: (pw) => (pw.has.rearma ? [520, 430] : [480, 400]), draw(ctx, pw, s, t, w, h, hero) {
+    const { metralla: bits, rearma: again } = pw.has, x = w / 2, y = h / 2 + 4, base = pw.def.base, boom = lookSprite(pw, '_golpe'), first = 2.5, second = again && first + again.arm + 1.1, loop = again ? 5.4 : 3.9;
+    const spots = [[126, -58, -0.25], [-112, 48, Math.PI - 0.1], [92, 104, 1.25]].map(([a, b, from], i) => [x + a, y + b, from, (t + (i * loop) / 3) % loop]);
+    const trap = (e, px, py, q, arm, k) => put(ctx, e, px, py, t, { k: (s.radius / base.radius) * k * Math.max(0.6, 1 - (1 - Math.min(1, q / arm)) * 0.4), alpha: q < arm ? 0.55 : 1, glow: 0.7 });
+    for (const [a, b, , q] of spots) if (q < first) trap(lookSprite(pw), a, b, q, 0.4, 1); else if (again && q < second) trap(powerSprite(pieceOf(pw, again)), a, b, q - first, again.arm, again.size);
+    for (const [a, b, from, q] of spots) for (const [end, k] of [[first, 1], [second, 0.8], [first + loop, 1]]) { // los que vienen caminando
+      const d = s.radius * k + ENEMY_TYPES.limo.size + (end - q) * 62;
+      if (end > q) dummy(ctx, a + Math.cos(from) * d, b + Math.sin(from) * d, t);
+    }
+    hero(x - 2, y - 12);
+    for (const [a, b, , q] of spots) for (const [end, k] of [[first, 1], [second, again && again.size]]) {
+      if (!k || q < end) continue;
+      put(ctx, boom, a, b, q - end, { once: true, k: (s.blast * k) / base.blast });
+      if (bits && k === 1) spray(ctx, pw, bits, a, b, q - end, 460, 0.42, [...Array(bits.n).keys()].map((i) => 0.3 + (i * Math.PI * 2) / bits.n));
+    }
+  } },
 };
 
 // El golpe de un chispazo suelto: el del aspecto, si lo trae, o el de siempre.
@@ -266,6 +309,43 @@ const HIT = { size: (e) => [e.fw, column(e) ? 132 : e.fh], draw(ctx, e, w, h, t)
 
 // Aviso en el piso de un golpe que está por llegar: crece con `q`, de 0 a 1 (ver Strike.draw).
 function warn(ctx, e, x, y, r, q, t) { if (e) put(ctx, e, x, y, t, { k: (r / e.r) * (0.7 + 0.3 * q), alpha: Math.min(1, q * 4), glow: 0.3 }); }
+
+// Un disparo enemigo que va hacia `a`, con el borde rojo que llevan todos.
+function bullet(ctx, x, y, a, t) {
+  put(ctx, ASSETS.get('shots', 'orbe_violeta'), x, y, t, { angle: a, glow: 0.5 });
+  ctx.beginPath(); ctx.arc(x, y, 7.5 + Math.sin(t * 12) * 0.8, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(20,0,6,0.85)'; ctx.lineWidth = 4.5; ctx.stroke();
+  ctx.strokeStyle = DANGER; ctx.lineWidth = 2.2; ctx.stroke();
+}
+
+// Tiros que atraviesan a los de la derecha. Desde el nivel 3 pegan la vuelta y en el 6 se quedan un rato girando alrededor tuyo,
+// paso a paso como en la partida. El alcance es más corto, así se ve dónde doblan.
+function returning(ctx, pw, s, t, w, h, hero) {
+  const { vuelve: back, guardia: guard } = pw.has, x = w / 2 - 95, y = h / 2 + (guard ? 26 : 12), n = Math.round(s.count), e = lookSprite(pw), hit = powerSprite(`imp_${pw.def.element}`), step = 1 / 60, last = Math.floor(t / s.cooldown), blades = [], marks = [];
+  const foes = [[128, -50], [146, 24], [204, -76], [212, -4], [192, 74], [268, -40], [262, 46], ...(guard ? [[34, -70], [28, 74]] : [])].map(([a, b]) => [x + a, y + b]);
+  const fly = (a, age, slot) => {
+    const b = { x, y, vx: Math.cos(a) * s.speed, vy: Math.sin(a) * s.speed };
+    let leg = 0, life = 250 / s.speed, again = 0, free = new Set(foes); // ida, vuelta (1) y guardia (2)
+    for (let q = 0; q < age; q += step) {
+      const dx = x - b.x, dy = y - b.y, d = Math.hypot(dx, dy) || 1;
+      if (leg === 1 && d < 30) { if (!guard) return; leg = 2; life = guard.time; }
+      if (leg === 2) {
+        const c = slot + (t - age + q) * 7.5, k = step * 14;
+        if ((again -= step) <= 0) { again = guard.every; free = new Set(foes); }
+        b.x += (x + Math.cos(c) * 58 - b.x) * k; b.y += (y + Math.sin(c) * 58 - b.y) * k; b.vx = -Math.sin(c); b.vy = Math.cos(c);
+      } else if (leg) { b.vx += ((dx / d) * s.speed - b.vx) * step * 9; b.vy += ((dy / d) * s.speed - b.vy) * step * 9; }
+      if (leg < 2) { b.x += b.vx * step; b.y += b.vy * step; }
+      if ((life -= step) <= 0) { if (leg || !back) return; leg = 1; life = 2.5; free = new Set(foes); }
+      for (const p of free) if (Math.hypot(p[0] - b.x, p[1] - b.y) < s.size + ENEMY_TYPES.limo.size) { free.delete(p); marks.push([b.x, b.y, age - q, Math.atan2(b.vy, b.vx)]); }
+    }
+    blades.push(b);
+  };
+  for (let i = Math.max(0, last - 1); i <= last; i++) for (let j = 0; j < n; j++) fly([-0.2, 0.16, 0][i % 3] + ((j / (n - 1 || 1) - 0.5) * s.spread * Math.PI) / 180, t - i * s.cooldown, ((j + 1) * Math.PI * 2) / n);
+  for (const p of foes) dummy(ctx, ...p, t);
+  hero(x, y);
+  for (const b of blades) put(ctx, e, b.x, b.y, t, { k: s.size / pw.def.base.size, angle: Math.atan2(b.vy, b.vx), glow: 0.6 });
+  for (const [a, b, q, r] of marks) put(ctx, hit, a, b, q, { once: true, k: 0.5 + s.size / 18, angle: r });
+}
 
 // Tiros hacia atrás: los que te corren están a la izquierda. Desde el nivel 3 doblan hacia el más cercano, así que esperan
 // más abiertos; en el 6 tu doble tira para el lado del que te corta el paso. Cada tiro se mueve paso a paso, como en la partida.

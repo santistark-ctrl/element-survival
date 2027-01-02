@@ -1031,6 +1031,24 @@ Un estallido de estrellas. En el nivel # son estrellas fugaces y en el #, espada
 Pétalos de vidrio que se abren como un rosetón. En el nivel # son más grandes y en el #, ventanales de iglesia. | Glass petals that open like a rose window. They are bigger at level #, and church windows at level #.
 Rayos de sol que terminan en manos. En el nivel # son cobras, que dejan vendados a los enemigos, y en el #, guardias de Anubis. | Sun rays that end in hands. At level # they are cobras, which leave enemies wrapped in bandages, and at level # Anubis guards.
 Una invasión de marcianos con pistolas láser. En el nivel # llegan en platos voladores y en el # cada uno se lleva una vaca. | An invasion of Martians with ray guns. At level # they arrive in flying saucers, and at level # each one takes a cow.
+Sierras | Saws
+Espadas | Swords
+Ninja | Ninja
+Robots | Robots
+Placas | Plates
+Cepos | Bear traps
+Un disco de sierra que gira. En el nivel # tiene el filo azul y en el # es una estrella de cuatro hojas al rojo. | A spinning saw blade. At level # its edge is blue, and at level # it is a red-hot star with four blades.
+Una espada que vuela de punta. En el nivel # lleva runas y en el # es un mandoble con alas de oro. | A sword that flies point first. At level # it carries runes, and at level # it is a greatsword with golden wings.
+Una estrella ninja. En el nivel # es doble y lleva cintas rojas; en el # es gigante, con cuatro hojas curvas, y deja humo. | A throwing star. At level # it is double and trails red ribbons; at level # it is giant, with four curved blades, and leaves smoke.
+Un dron con una sierra. En el nivel # lleva dos y en el #, cuatro, con un ojo rojo en el medio. | A drone with a saw. At level # it carries two, and at level # four, with a red eye in the middle.
+Una placa de acero que da vueltas. En el nivel # le salen púas y en el # tiene cara de león. | A steel plate that circles you. At level # it grows spikes, and at level # it has a lion's face.
+Un escudo de caballero con su espada. En el nivel # tiene alas y dos espadas cruzadas; en el # es una armadura que camina sola. | A knight's shield with its sword. At level # it has wings and two crossed swords; at level # it is a suit of armor that walks by itself.
+Un ninja que corre a tu alrededor. En el nivel # lleva dos katanas y en el # es un samurái con máscara de demonio. | A ninja that runs around you. At level # it carries two katanas, and at level # it is a samurai with a demon mask.
+Un puño cohete. En el nivel # tiene pinchos y dos motores; en el # es un robot gigante que vuela con el puño adelante. | A rocket fist. At level # it has spikes and two engines; at level # it is a giant robot that flies fist first.
+Una trampa de púas. En el nivel # es un cepo con dos filas y en el #, un erizo de acero con el centro encendido. | A spiked trap. At level # it is a bear trap with two rows, and at level # a steel urchin with a glowing core.
+Una espada clavada: al pisarla brotan muchas más del piso. En el nivel # son tres y en el # es la espada en la piedra. | A sword stuck in the ground: step on it and many more burst from the floor. At level # there are three, and at level # it is the sword in the stone.
+Una bomba de humo entre abrojos. En el nivel # es un daruma enojado y, cuando estalla, el humo toma la cara de un demonio. | A smoke bomb among caltrops. At level # it is an angry daruma and, when it blows up, the smoke takes the face of a demon.
+Una mina con luz roja. En el nivel # es una araña robot y en el #, un tanque araña que estalla en forma de hongo. | A mine with a red light. At level # it is a robot spider, and at level # a spider tank that blows up in a mushroom cloud.
 Un anillo de llamas te rodea y quema a todo lo que se acerca. | A ring of flames surrounds you and burns anything that gets close.
 Meteoro | Meteor
 Un meteoro cae sobre un enemigo con gran área de impacto. | A meteor falls on an enemy with a large impact area.

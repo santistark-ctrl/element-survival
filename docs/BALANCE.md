@@ -475,4 +475,13 @@ Por eso los precios van de 2.000 a 8.000: el más barato sale con una partida qu
 | Faraón | 6.000 | sí | sí | sí |
 | Ovnis | 8.000 | sí | sí | sí |
 
-Los tres aspectos de un poder suman 17.500. El Anillo, que tiene dos más, 23.000. Todo Fuego cuesta 58.000, y Agua, Rayo, Hielo, Oscuridad y Luz, 52.500 cada uno: 320.500 en total. Todas las mejoras permanentes cuestan 45.166.
+**Metal**
+
+| Aspecto | Precio | Cuchillas de metal | Escudo de metal | Clavos |
+|---|---|---|---|---|
+| El de siempre | gratis | Sierras | Placas | Cepos |
+| Espadas | 3.500 | sí | sí | sí |
+| Ninja | 6.000 | sí | sí | sí |
+| Robots | 8.000 | sí | sí | sí |
+
+Los tres aspectos de un poder suman 17.500. El Anillo, que tiene dos más, 23.000. Todo Fuego cuesta 58.000, y Agua, Rayo, Hielo, Oscuridad, Luz y Metal, 52.500 cada uno: 373.000 en total. Todas las mejoras permanentes cuestan 45.166.
