@@ -6,7 +6,7 @@ import { CLASSES } from './data/classes.js';
 import { MAPS } from './data/maps.js';
 import { ENEMY_TYPES } from './data/enemies.js';
 import { ASSETS } from './assets.js';
-import { powerSprite, lookSprite, putAimed, wholeRing, ringSprites, auraSprite, novaSprite, slashSprite, lineSprite, CHAIN, HOP } from './fxsprites.js';
+import { powerSprite, lookSprite, putAimed, wholeRing, ringSprites, auraSprite, novaSprite, slashSprite, beamSprite, lineSprite, CHAIN, HOP } from './fxsprites.js';
 import { computeStats, traitsAt, fallMark, fallSprite, SLASH } from './powers.js';
 import { pieceOf } from './pieces.js';
 import { steer } from './traits.js';
@@ -100,8 +100,8 @@ const SCENES = {
   } } },
 
   // Un tiro atrás de otro hacia la derecha, a tres lugares. Donde pega se ve lo que suma cada nivel.
-  projectile: { view: () => [400, 330], draw(ctx, pw, s, t, w, h, hero) {
-    if (pw.def.aim === 'random') { scattered(ctx, pw, s, t, w, h, hero); return; }
+  projectile: { view: (pw) => (pw.has.divide ? [540, 430] : pw.def.id === 'orbe_luz' ? [440, 350] : [400, 330]), draw(ctx, pw, s, t, w, h, hero) {
+    if (pw.def.aim === 'random') { (pw.def.id === 'burbujas' ? scattered : seekers)(ctx, pw, s, t, w, h, hero); return; }
     if (pw.def.aim === 'behind') { backwards(ctx, pw, s, t, w, h, hero); return; }
     const { explota: boom, llamas: fire, esquirlas: bits, escarcha: frost } = pw.has, n = Math.round(s.count), x = w / 2 - 135, y = h / 2 + 35, far = bits ? 200 : 250, last = Math.floor(t / s.cooldown), shots = [];
     const spot = (i) => { const a = [-0.55, -0.1, 0.28][i % 3]; return [a, x + Math.cos(a) * far, y + Math.sin(a) * far]; };
@@ -170,17 +170,26 @@ const SCENES = {
 
   // La onda entera. Entre una y otra espera menos que en la partida.
   nova: { view: (pw, s) => [2 * s.radius + 110, 2 * s.radius + (pw.has.rompiente ? 170 : 110)], draw(ctx, pw, s, t, w, h, hero) {
-    const { resaca: back, rompiente: burst, picos: crown, quiebra: crack } = pw.has, r = s.radius, x = w / 2 + Math.min(70, w / 2 - r - 55), y = h / 2 + (burst ? 30 : 0), { color } = pw, age = t % (crown ? 3.6 : 2.4), left = age - s.duration;
+    const { resaca: back, rompiente: burst, picos: crown, quiebra: crack, marca: brand, lanzas: spears } = pw.has, r = s.radius, x = w / 2 + Math.min(70, w / 2 - r - 55), y = h / 2 + (burst ? 30 : 0), { color } = pw, age = t % (crown ? 3.6 : 2.4), left = age - s.duration;
     if (left < 0) novaSprite(ctx, lookSprite(pw), x, y, r, age / s.duration, t, color);
     else if (back && left < 0.7) novaSprite(ctx, powerSprite(pieceOf(pw, back)), x, y, r, 1 - left / 0.7, t, color);
     else if (crown && left < crown.dur) { // el círculo que queda en el piso: sale creciendo y al final se apaga
       const e = powerSprite(pieceOf(pw, crown));
       if (e) { ctx.globalAlpha = Math.min(1, (crown.dur - left) / 0.35); ringSprites(ctx, e, x, y, r * 0.7, { t: left, rot: 0.3, k: 0.5 + 0.5 * Math.min(1, left / 0.2), glow: 0.25 }); ctx.globalAlpha = 1; }
     }
-    if (crack) for (const [i, [a, b]] of [[-0.4, -0.22], [0.4, -0.16], [-0.28, 0.36], [0.33, 0.38]].entries()) { // los agarra la onda, quedan duros y se rompen
-      const p = [x + a * r, y + b * r], caught = Math.hypot(a, b) * s.duration, end = s.duration + 0.25 + i * 0.5, e = powerSprite(pieceOf(pw, crack));
+    for (const [i, [a, b]] of (crack || brand ? [[-0.4, -0.22], [0.4, -0.16], [-0.28, 0.36], [0.33, 0.38]] : []).entries()) {
+      const p = [x + a * r, y + b * r], caught = Math.hypot(a, b) * s.duration;
+      if (brand) { // la onda los marca y un rato después la marca estalla
+        const q = age - caught, end = brand.wait + i * 0.07, e = powerSprite(pieceOf(pw, brand, '_golpe'));
+        dummy(ctx, ...p, t);
+        if (q >= 0 && q < end) put(ctx, powerSprite(pieceOf(pw, brand)), ...p, q, { glow: 0.4, alpha: Math.min(1, q / 0.1, (end - q) / 0.12 + 0.2) });
+        put(ctx, e, ...p, q - end, { once: true, k: e ? brand.radius / e.r : 1, glow: 0.15 });
+        continue;
+      }
+      const end = s.duration + 0.25 + i * 0.5, e = powerSprite(pieceOf(pw, crack)); // los agarra la onda, quedan duros y se rompen
       if (age < end) dummy(ctx, ...p, Math.min(t, t - age + caught)); else put(ctx, e, ...p, age - end, { once: true, k: e ? crack.radius / e.r : 1 });
     }
+    if (spears) spray(ctx, pw, spears, x, y, age, 640, 0.6, [...Array(spears.n).keys()].map((i) => 0.3 + (i * Math.PI * 2) / spears.n));
     hero(x, y);
     const e = burst && powerSprite(pieceOf(pw, burst)), at = [...Array(e ? burst.n : 0).keys()].map((i) => [((i + 0.5) * Math.PI * 2) / burst.n, (i * 0.11) % 0.25]);
     for (const [a, wait] of at.sort((p, q) => Math.sin(p[0]) - Math.sin(q[0]))) put(ctx, e, x + Math.cos(a) * r, y + Math.sin(a) * r, left - wait, { once: true, k: burst.radius / e.r });
@@ -209,6 +218,23 @@ const SCENES = {
     const fly = lookSprite(pw, '_vuela'), x = w / 2, y = h / 2, end = [x + (fly ? 42 : 56), y + 2];
     bolt(ctx, e, [[x - 82, y + 16], [x - 26, y - 16], end], t, Infinity);
     put(ctx, fly || lookSprite(pw, '_golpe'), ...end, fly ? t : t % 0.9, { angle: fly ? 0.26 : null, once: !fly, light: true });
+  } } },
+
+  // El haz hacia el enemigo más cercano. Desde el nivel 3 se abre en dos al tocarlo y en el 6 caen pilares mientras dura.
+  beam: { view: () => [530, 380], draw(ctx, pw, s, t, w, h, hero) {
+    const { prisma: open, pilares: falls } = pw.has, x = w / 2 - 205, y = h / 2 + 40, e = lookSprite(pw), age = t % (s.duration + 0.9), left = s.duration - age;
+    const [first, ...foes] = [[150, -16], [262, -88], [272, 36], [350, -38], [92, 92], [198, 112]].map(([a, b]) => [x + a, y + b]), angle = Math.atan2(-16, 150), fade = Math.max(0, Math.min(1, left / 0.2, age / 0.12 + 0.2));
+    const drops = falls ? [...Array(Math.floor(s.duration / falls.every)).keys()].map((i) => [foes[[3, 1, 4][i % 3]], age - (i + 1) * falls.every - 0.32]) : [];
+    for (const [p, q] of drops) if (q < 0 && q > -0.32) warn(ctx, powerSprite(pieceOf(pw, falls)), ...p, falls.radius, 1 + q / 0.32, t);
+    if (e && left > 0) {
+      beamSprite(ctx, pw, e, x, y, angle, t, { range: s.range, width: s.width, fade });
+      if (open) for (const side of [-1, 1]) beamSprite(ctx, pw, powerSprite(pieceOf(pw, open)) || e, ...first, angle + side * open.open, t, { range: open.range, width: s.width * open.width, fade, side: true });
+    }
+    for (const p of [foes[0], first, foes[2], foes[1], foes[3], foes[4]]) dummy(ctx, ...p, t);
+    hero(x, y);
+    for (const [p, q] of drops) { const hit = powerSprite(pieceOf(pw, falls, '_golpe')); put(ctx, hit, ...p, q, { once: true, k: hit ? falls.radius / hit.r : 1, glow: 0.15 }); }
+  }, thumb: { size: () => [170, 92], draw(ctx, e, w, h, t, pw) { // entero, de donde sale a la punta
+    beamSprite(ctx, pw, e, w / 2 - 92, h / 2 + 15, -0.16, t, { range: 160, width: pw.def.base.width });
   } } },
 
   // Da una vuelta cerca del héroe. Los chispazos van a los que tiene al alcance sin tocarlos.
@@ -272,6 +298,47 @@ function backwards(ctx, pw, s, t, w, h, hero) {
     for (let j = 0; j < n; j++) shoot(tx, ty, a + (n > 1 ? j / (n - 1) - 0.5 : 0) * 0.7, age - 0.14, null);
   }
   for (const b of shots) put(ctx, e, b.x, b.y, t, { k: s.size / pw.def.base.size, angle: Math.atan2(b.vy, b.vx), glow: 0.6 });
+  for (const [a, b, q, r] of marks) put(ctx, hit, a, b, q, { once: true, k: 0.5 + s.size / 18, angle: r });
+}
+
+// Tiros que salen para cualquier lado y doblan hacia el enemigo más cercano que no tocaron, paso a paso como en la partida.
+// Desde el nivel 3 llevan dos cosas girando alrededor; en el 6, al terminar se parten en tres que también persiguen, y salen
+// menos seguido para que se entienda.
+function seekers(ctx, pw, s, t, w, h, hero) {
+  const { satelites: moons, divide: split } = pw.has, x = w / 2, y = h / 2 + 8, n = Math.round(s.count), every = split ? 2.1 : s.cooldown, last = Math.floor(t / every), k = s.size / pw.def.base.size, step = 1 / 60;
+  const wide = split ? 1.35 : 1, foes = [[90, 24], [15, 80], [-82, 38], [-115, -31], [-12, -62], [100, -49]].map(([a, b]) => [x + a * wide, y + b * wide]), marks = [], orbs = [], bits = [], hit = powerSprite(`imp_${pw.def.element}`);
+  const nearest = (b, free, far) => { let best = null, d = far; for (const p of free) { const q = Math.hypot(p[0] - b.x, p[1] - b.y); if (q < d) { d = q; best = p; } } return [best, d]; };
+  // Vuela hasta `age` o hasta que termina; `turn` lo hace doblar. Devuelve cuándo terminó, o nada si sigue volando.
+  const fly = (b, free, age, life, size, pierce, turn) => {
+    for (let q = 0; q < age; q += step) {
+      if (q >= life) return q;
+      const [p, d] = nearest(b, free, 420);
+      if (p) turn(b, p, d);
+      b.x += b.vx * step; b.y += b.vy * step;
+      if (!p || Math.hypot(p[0] - b.x, p[1] - b.y) > size + ENEMY_TYPES.limo.size) continue;
+      marks.push([b.x, b.y, age - q, Math.atan2(b.vy, b.vx)]); free.delete(p);
+      if (pierce-- <= 0) return q;
+    }
+    return null;
+  };
+  const chase = (b, p, d) => { b.vx += ((p[0] - b.x) / d) * s.speed * 3 * step; b.vy += ((p[1] - b.y) / d) * s.speed * 3 * step; const l = s.speed / (Math.hypot(b.vx, b.vy) || 1); b.vx *= l; b.vy *= l; };
+  const life = s.range / s.speed;
+  for (let i = Math.max(0, last - Math.ceil((life + 1.4) / every)) * n; i < (last + 1) * n; i++) {
+    const age = t - Math.floor(i / n) * every, a = i * 2.4 + 0.9, b = { x, y, vx: Math.cos(a) * s.speed, vy: Math.sin(a) * s.speed }, free = new Set(foes), end = fly(b, free, age, life, s.size, s.pierce, chase);
+    if (end === null) { orbs.push([b, age, i]); continue; }
+    if (split) for (let j = 0; j < split.n; j++) {
+      const c = i * 1.7 + (j * Math.PI * 2) / split.n, o = { x: b.x, y: b.y, speed: 310, vx: Math.cos(c) * 310, vy: Math.sin(c) * 310 };
+      if (fly(o, new Set(free), age - end, 1, 8, 0, (o, p) => steer(o, Math.atan2(p[1] - o.y, p[0] - o.x), 9 * step)) === null) bits.push([o, age - end]);
+    }
+  }
+  for (const p of foes) dummy(ctx, ...p, t);
+  const e = lookSprite(pw), moon = moons && powerSprite(pieceOf(pw, moons)), bit = split && powerSprite(pieceOf(pw, split));
+  for (const [b, age, i] of orbs) {
+    put(ctx, e, b.x, b.y, t, { k, angle: e && e.derecho ? 0 : Math.atan2(b.vy, b.vx), glow: 0.6 });
+    for (let j = 0; moon && j < moons.n; j++) { const a = i + age * 9 + (j * Math.PI * 2) / moons.n; put(ctx, moon, b.x + Math.cos(a) * moons.reach * k, b.y + Math.sin(a) * moons.reach * k, t + j * 0.7, { k, glow: 0.4 }); }
+  }
+  for (const [o, age] of bits) put(ctx, bit, o.x, o.y, t, { angle: Math.atan2(o.vy, o.vx), glow: 0.4, alpha: Math.min(1, (1 - age) / 0.12, age / 0.05 + 0.3) });
+  hero(x, y);
   for (const [a, b, q, r] of marks) put(ctx, hit, a, b, q, { once: true, k: 0.5 + s.size / 18, angle: r });
 }
 

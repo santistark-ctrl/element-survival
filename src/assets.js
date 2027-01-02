@@ -65,19 +65,20 @@ export const ASSETS = {
 
   // Dibuja un frame con su ancla en (0,0), `k` px de mundo por px de sprite, sin suavizado.
   // `at`: [escala x, escala y, x, y] de la transformación en uso, si ya se sabe; pedírsela al lienzo cuesta.
-  put(ctx, entry, frame, { k = 1, row = 0, white = false, glow = 0.7, dw = 0, at = null } = {}) {
+  // `cut`: hasta qué columna de la lámina brilla; lo demás lo recorta quien la dibuja, pero el brillo va después y no se entera.
+  put(ctx, entry, frame, { k = 1, row = 0, white = false, glow = 0.7, dw = 0, at = null, cut = Infinity } = {}) {
     const { ax, ay, cells: c } = entry, kx = dw ? dw / entry.fw : k, i = (row * entry.cols + frame) * CELL, w = c[i + 2], h = c[i + 3];
     const smooth = ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled = false;
     if (w) ctx.drawImage(white ? this.white(entry) : entry.img, c[i], c[i + 1], w, h, -ax * k + c[i + 4] * kx, -ay * k + c[i + 5] * k, w * kx, h * k);
     ctx.imageSmoothingEnabled = smooth;
     if (!entry.glow || !this.glowQueue || white || !(glow > 0)) return;
-    const g = i + entry.rows * entry.cols * CELL, p = entry.pend;
-    if (!c[g + 2]) return;
+    const g = i + entry.rows * entry.cols * CELL, p = entry.pend, gw = Math.min(c[g + 2], cut - c[g + 4]);
+    if (!(gw > 0)) return;
     if (!p.length) this.glowQueue.push(entry);
     const a = ctx.globalAlpha * (ctx.fadeK || 1) * glow;
-    if (at) p.push(g, k, kx, a, at[0], 0, 0, at[1], at[2], at[3]);
-    else { const m = ctx.getTransform(); p.push(g, k, kx, a, m.a, m.b, m.c, m.d, m.e, m.f); }
+    if (at) p.push(g, k, kx, a, at[0], 0, 0, at[1], at[2], at[3], gw);
+    else { const m = ctx.getTransform(); p.push(g, k, kx, a, m.a, m.b, m.c, m.d, m.e, m.f, gw); }
   },
 
   // Repite la capa de brillo de todo lo dibujado con put(). El contexto ya debe estar en modo aditivo.
@@ -87,8 +88,8 @@ export const ASSETS = {
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     for (const { img, ax, ay, cells: c, pend: p } of q) {
-      for (let j = 0; j < p.length; j += 10) {
-        const i = p[j], k = p[j + 1], kx = p[j + 2], w = c[i + 2], h = c[i + 3];
+      for (let j = 0; j < p.length; j += 11) {
+        const i = p[j], k = p[j + 1], kx = p[j + 2], w = p[j + 10], h = c[i + 3];
         ctx.setTransform(p[j + 4], p[j + 5], p[j + 6], p[j + 7], p[j + 8], p[j + 9]); ctx.globalAlpha = p[j + 3];
         ctx.drawImage(img, c[i], c[i + 1], w, h, -ax * k + c[i + 4] * kx, -ay * k + c[i + 5] * k, w * kx, h * k);
       }

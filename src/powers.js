@@ -20,7 +20,7 @@ function ball(ctx, x, y, r, c) {
 }
 import { ASSETS } from './assets.js';
 import { poolTexture } from './fxtex.js';
-import { lookSprite, putAimed, novaSprite, slashSprite, oneShot, tileLine } from './fxsprites.js';
+import { lookSprite, putAimed, novaSprite, slashSprite, beamSprite, oneShot } from './fxsprites.js';
 
 // Estilo visual de los proyectiles por elemento.
 const VISUAL = {
@@ -615,28 +615,17 @@ export class Beam {
   }
   draw(ctx, g) {
     if (this.off) return;
-    const p = this.child ? this : g.player, range = this.range, width = this.width, def = this.power.def;
+    const p = this.child ? this : g.player, range = this.range, width = this.width;
     const fade = Math.max(0, Math.min(1, this.t / 0.2, (this.dur - this.t) / 0.12 + 0.2));
-    const flick = 1 + Math.sin(g.time * 40) * 0.12;
-    ctx.save();
-    ctx.translate(p.x, p.y); ctx.rotate(this.angle);
-    const own = this.spr && ASSETS.get('powers', this.spr), spr = own || lookSprite(this.power), tip = lookSprite(this.power, '_punta');
+    const spr = (this.spr && ASSETS.get('powers', this.spr)) || lookSprite(this.power);
     if (spr) {
-      const k = (own && own.ancho ? width / own.ancho : width / def.base.width) * (0.85 + 0.15 * flick);
-      ctx.globalAlpha = 0.06 * fade; ctx.fillStyle = this.color;
-      ctx.fillRect(0, -width * 0.8 * flick, range, width * 1.6 * flick);
-      ctx.globalAlpha = 0.95 * fade;
-      ctx.scale(1, 0.4 + 0.6 * fade);
-      const gap = this.child ? 0 : 14;
-      ctx.translate(gap, 0);
-      tileLine(ctx, spr, range - gap, ASSETS.frame(spr, g.time), k);
-      const kt = width / def.base.width;
-      if (tip) for (const [d, sc] of [[4, 0.6], [range - gap, 1]]) { ctx.save(); ctx.translate(d, 0); ASSETS.put(ctx, tip, ASSETS.frame(tip, g.time), { k: kt * sc, glow: 0.3 }); ctx.restore(); }
-      ctx.restore();
-      ctx.globalAlpha = 1;
+      beamSprite(ctx, this.power, spr, p.x, p.y, this.angle, g.time, { range, width, fade, side: this.child });
       drawGlow(ctx, p.x + Math.cos(this.angle) * range, p.y + Math.sin(this.angle) * range, width * 1.5, this.color, 0.5 * fade);
       return;
     }
+    const flick = 1 + Math.sin(g.time * 40) * 0.12;
+    ctx.save();
+    ctx.translate(p.x, p.y); ctx.rotate(this.angle);
     ctx.globalAlpha = 0.28 * fade; ctx.fillStyle = this.color;
     ctx.fillRect(0, -width * 0.8 * flick, range, width * 1.6 * flick);
     ctx.globalAlpha = 0.6 * fade;

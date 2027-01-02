@@ -1013,6 +1013,24 @@ Una calavera que se levanta de un círculo en el piso. En el nivel # la rodean o
 Un as de picas que sale del piso dando vueltas. En el nivel # son tres cartas y en el #, un bufón con toda la mano. | An ace of spades that comes spinning out of the ground. There are three cards at level #, and a jester with the full hand at level #.
 Un muñeco de trapo al que se le clavan alfileres. En el nivel # son más y en el # es una marioneta, con una tijera gigante que corta. | A rag doll stabbed with pins. There are more of them at level #, and at level # it is a puppet, with giant scissors that cut.
 Dos ojos y una sonrisa que salen de la sombra. En el nivel # se ve la cabeza y en el #, el gato entero con los pelos de punta. | Two eyes and a grin coming out of the shadow. At level # you see the head, and at level # the whole cat with its fur on end.
+Celestial | Heavenly
+Un haz de luz dorada. En el nivel # lo envuelven dos cintas y en el # va entre plumas y aureolas. | A beam of golden light. At level # two ribbons wrap around it, and at level # it runs between feathers and halos.
+Vitral | Stained glass
+Un haz de vidrio de colores con un rosetón en la punta. En el nivel # suma arcos violetas y en el #, ventanales que también caen del cielo. | A beam of colored glass with a rose window at the tip. It gains violet arches at level #, and church windows at level # that also fall from the sky.
+Faraón | Pharaoh
+Un haz de oro con jeroglíficos que sale de una cruz egipcia. En el nivel # sale del ojo de Horus y lleva escarabajos; en el #, de un halcón, y caen obeliscos. | A golden beam covered in hieroglyphs that comes out of an ankh. At level # it comes from the Eye of Horus and carries scarabs; at level # it comes from a falcon, and obelisks fall.
+Ovnis | UFOs
+Un plato volador con su rayo abductor. En el nivel # se lleva una vaca y en el #, desde la nave nodriza, también el tractor y el árbol. | A flying saucer with its tractor beam. At level # it takes a cow, and at level # the mother ship takes the tractor and the tree too.
+Serafín | Seraph
+Una estrella que persigue a los enemigos. En el nivel # es un sol con su anillo y en el #, un ojo rodeado de alas. | A star that chases enemies. At level # it is a sun with a ring, and at level # an eye surrounded by wings.
+Una mariposa de vidrio de colores. En el nivel # es un colibrí y en el #, un pavo real con la cola abierta. | A butterfly made of colored glass. At level # it is a hummingbird, and at level # a peacock with its tail spread.
+Un escarabajo de oro que vuela. En el nivel # abre las alas y lleva el sol; en el # es una esfinge alada. | A golden scarab that flies. At level # it spreads its wings and carries the sun; at level # it is a winged sphinx.
+Un plato volador. En el nivel # lo maneja un marciano, con vacas girando alrededor, y en el # es la nave nodriza. | A flying saucer. At level # a Martian flies it, with cows spinning around it, and at level # it is the mother ship.
+Estrellas | Stars
+Un estallido de estrellas. En el nivel # son estrellas fugaces y en el #, espadas con alas. | A burst of stars. At level # they are shooting stars, and at level # winged swords.
+Pétalos de vidrio que se abren como un rosetón. En el nivel # son más grandes y en el #, ventanales de iglesia. | Glass petals that open like a rose window. They are bigger at level #, and church windows at level #.
+Rayos de sol que terminan en manos. En el nivel # son cobras, que dejan vendados a los enemigos, y en el #, guardias de Anubis. | Sun rays that end in hands. At level # they are cobras, which leave enemies wrapped in bandages, and at level # Anubis guards.
+Una invasión de marcianos con pistolas láser. En el nivel # llegan en platos voladores y en el # cada uno se lleva una vaca. | An invasion of Martians with ray guns. At level # they arrive in flying saucers, and at level # each one takes a cow.
 Un anillo de llamas te rodea y quema a todo lo que se acerca. | A ring of flames surrounds you and burns anything that gets close.
 Meteoro | Meteor
 Un meteoro cae sobre un enemigo con gran área de impacto. | A meteor falls on an enemy with a large impact area.

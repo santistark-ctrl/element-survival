@@ -95,6 +95,24 @@ export const SKINS = {
     { id: 'munecos', name: 'Muñecos', cost: 6000, color: '#3cdc88', desc: 'Un muñeco de trapo al que se le clavan alfileres. En el nivel 3 son más y en el 6 es una marioneta, con una tijera gigante que corta.' },
     { id: 'gato', name: 'Gato negro', cost: 8000, color: '#b45cff', desc: 'Dos ojos y una sonrisa que salen de la sombra. En el nivel 3 se ve la cabeza y en el 6, el gato entero con los pelos de punta.' },
   ],
+  rayo_sagrado: [
+    { id: 'celestial', name: 'Celestial', cost: 0, desc: 'Un haz de luz dorada. En el nivel 3 lo envuelven dos cintas y en el 6 va entre plumas y aureolas.' },
+    { id: 'vitral', name: 'Vitral', cost: 3500, color: '#8fa4ff', desc: 'Un haz de vidrio de colores con un rosetón en la punta. En el nivel 3 suma arcos violetas y en el 6, ventanales que también caen del cielo.' },
+    { id: 'faraon', name: 'Faraón', cost: 6000, color: '#ffc43c', desc: 'Un haz de oro con jeroglíficos que sale de una cruz egipcia. En el nivel 3 sale del ojo de Horus y lleva escarabajos; en el 6, de un halcón, y caen obeliscos.' },
+    { id: 'ovnis', name: 'Ovnis', cost: 8000, color: '#5cffb0', desc: 'Un plato volador con su rayo abductor. En el nivel 3 se lleva una vaca y en el 6, desde la nave nodriza, también el tractor y el árbol.' },
+  ],
+  orbe_luz: [
+    { id: 'serafin', name: 'Serafín', cost: 0, desc: 'Una estrella que persigue a los enemigos. En el nivel 3 es un sol con su anillo y en el 6, un ojo rodeado de alas.' },
+    { id: 'vitral', name: 'Vitral', cost: 3500, color: '#8fa4ff', desc: 'Una mariposa de vidrio de colores. En el nivel 3 es un colibrí y en el 6, un pavo real con la cola abierta.' },
+    { id: 'faraon', name: 'Faraón', cost: 6000, color: '#ffc43c', desc: 'Un escarabajo de oro que vuela. En el nivel 3 abre las alas y lleva el sol; en el 6 es una esfinge alada.' },
+    { id: 'ovnis', name: 'Ovnis', cost: 8000, color: '#5cffb0', desc: 'Un plato volador. En el nivel 3 lo maneja un marciano, con vacas girando alrededor, y en el 6 es la nave nodriza.' },
+  ],
+  destello: [
+    { id: 'estrellas', name: 'Estrellas', cost: 0, desc: 'Un estallido de estrellas. En el nivel 3 son estrellas fugaces y en el 6, espadas con alas.' },
+    { id: 'vitral', name: 'Vitral', cost: 3500, color: '#8fa4ff', desc: 'Pétalos de vidrio que se abren como un rosetón. En el nivel 3 son más grandes y en el 6, ventanales de iglesia.' },
+    { id: 'faraon', name: 'Faraón', cost: 6000, color: '#ffc43c', desc: 'Rayos de sol que terminan en manos. En el nivel 3 son cobras, que dejan vendados a los enemigos, y en el 6, guardias de Anubis.' },
+    { id: 'ovnis', name: 'Ovnis', cost: 8000, color: '#5cffb0', desc: 'Una invasión de marcianos con pistolas láser. En el nivel 3 llegan en platos voladores y en el 6 cada uno se lleva una vaca.' },
+  ],
 };
 
 // Así se guarda lo comprado y así se llaman sus láminas.

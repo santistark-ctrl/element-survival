@@ -143,8 +143,31 @@ export function tileLine(ctx, entry, len, frame, k, fit = false) {
   if (!fit) { ctx.beginPath(); ctx.rect(0, -entry.fh * k, len, entry.fh * k * 2); ctx.clip(); }
   // cada tramo pisa medio píxel al siguiente para que no se vean costuras al rotar
   ctx.translate(entry.ax * k, 0);
-  for (let i = 0; i < n; i++) { ASSETS.put(ctx, entry, frame, { k, dw: w + 0.6, glow: 0.2 }); ctx.translate(w, 0); }
+  for (let i = 0; i < n; i++) { ASSETS.put(ctx, entry, frame, { k, dw: w + 0.6, glow: 0.2, cut: fit ? Infinity : ((len - i * w) * entry.fw) / (w + 0.6) }); ctx.translate(w, 0); }
   ctx.restore();
+}
+
+// Haz desde (x, y) hacia `angle`: el tramo que se repite, con un adorno al empezar y otro en la punta. Si el aspecto trae de dónde
+// sale (`_origen`: la nave, el ojo), esa figura va a `lejos` del centro y el haz arranca en ella. `side`: el que se abre de otro haz.
+export function beamSprite(ctx, pw, e, x, y, angle, t, { range, width, fade = 1, side = false }) {
+  const base = pw.def.base.width, flick = 1 + Math.sin(t * 40) * 0.12, tip = lookSprite(pw, '_punta'), org = side ? null : lookSprite(pw, '_origen');
+  const gap = side ? 0 : org ? org.lejos : 14, ends = [[range - gap, 1]];
+  if (!org) ends.unshift([4, 0.6]);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
+  ctx.globalAlpha = 0.06 * fade; ctx.fillStyle = pw.color;
+  ctx.fillRect(0, -width * 0.8 * flick, range, width * 1.6 * flick);
+  ctx.globalAlpha = 0.95 * fade;
+  ctx.scale(1, 0.4 + 0.6 * fade);
+  ctx.translate(gap, 0);
+  tileLine(ctx, e, range - gap, ASSETS.frame(e, t), (width / (e.ancho || base)) * (0.85 + 0.15 * flick));
+  if (tip) for (const [d, k] of ends) { ctx.save(); ctx.translate(d, 0); ASSETS.put(ctx, tip, ASSETS.frame(tip, t), { k: (width / base) * k, glow: 0.3 }); ctx.restore(); }
+  ctx.restore();
+  if (org) {
+    ctx.save(); ctx.globalAlpha = fade; ctx.translate(x + Math.cos(angle) * gap, y + Math.sin(angle) * gap);
+    putAimed(ctx, org, ASSETS.frame(org, t), org.derecho ? 0 : angle, { glow: 0.4 });
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
 }
 
 export const CHAIN = 0.24, HOP = 0.075; // lo que tarda en apagarse una cadena, y en ir de un punto al otro la figura que vuela
