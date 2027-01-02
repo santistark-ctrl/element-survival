@@ -2,7 +2,7 @@
 from niveles import *
 from niveles_agua import corrida, gota
 
-MUS = R5('1e3018 4a6a2a 86a83c c4dc68 f0ffb8'); PIED = R5('1c1418 40302c 6e564a a48a70 dcc8a4'); AMB = R5('5a2408 c06414 f8a02c ffd068 fff2bc')
+MUS = R5('1e3018 4a6a2a 86a83c c4dc68 f0ffb8'); PIED = R5('1c1418 40302c 6e564a a48a70 dcc8a4'); AMB = R5('5a2408 c06414 f8a02c ffd068 fff2bc'); AMB_ = R5('6a2c08 d07818 ffb83c ffe68c fffbe0')  # AMB_: el ámbar más claro de las rocas y del terremoto
 ACER = R5('101c3c 24509a 4a90e0 a4d0ff f0f8ff'); AZU = R5('16305e 24509a 3f7cd8 86b8ff e0f0ff'); CHISP = R5('8a3a10 f08a20 ffd050 fff4b0 ffffff')
 CALIENTE = R5('5a0c10 c02c1c ff7a2c ffc860 fff8d0')  # metal al rojo
 DUNA = R5('6a4418 a8783c d09c58 ecc48c f8e4bc'); HIER = R5('1c2434 465670 74879f a9b8c9 dfe7f0'); SIM = R5('4a2010 9a5426 d8924a ffd08a fff4d0'); HOYO = R5('1a0e08 3a2210 6a4420 9a6a34 c89850')
@@ -33,14 +33,14 @@ def rocas_orbitales_2(c, t):  # con ámbar y musgo
 @poder(92, 92, n=8, fps=10)
 def rocas_orbitales_3(c, t):  # peñasco con runas, y esquirlas que lo siguen
     a = TAU * t
-    for i in range(3): b = -a + TAU * i / 3; pedron(c, 5.4, a * 2 + i, PIED, i + 9, 7, *pol(27, b)); c.p(AMB, T([pol(27, b + .3 + j * .1) for j in range(6)], 1.8, .4), tono=2, linea=False, brilla=True)
+    for i in range(3): b = -a + TAU * i / 3; pedron(c, 5.4, a * 2 + i, PIED, i + 9, 7, *pol(27, b)); c.p(AMB_, T([pol(27, b + .3 + j * .1) for j in range(6)], 1.8, .4), tono=2, linea=False, brilla=True)
     for i in range(7): b = a + TAU * i / 7; c.p(PIED, P(pol(14, b - .32), pol(24 + 3 * az(i, 5), b), pol(14, b + .32)), R=4, tex=.2)
     pedron(c, 19, a, PIED, 6, 11); g = 3 if onda(t * 2) > 0 else 4
-    for i in range(3): b = a + TAU * i / 3; c.l(AMB, [pol(15.5, b - .3), pol(9, b), pol(15.5, b + .3)], 2.2, g, brilla=True, dentro=PIED); c.l(AMB, [pol(9, b), pol(3, b + .3)], 2, g, brilla=True, dentro=PIED)
-    c.p(AMB, E(0, 0, 4.4 + .8 * onda(t * 2)), R=4, luz=.3, brilla=True)
+    for i in range(3): b = a + TAU * i / 3; c.l(AMB_, [pol(15.5, b - .3), pol(9, b), pol(15.5, b + .3)], 2.2, g, brilla=True, dentro=PIED); c.l(AMB_, [pol(9, b), pol(3, b + .3)], 2, g, brilla=True, dentro=PIED)
+    c.p(AMB_, E(0, 0, 4.4 + .8 * onda(t * 2)), R=4, luz=.3, brilla=True)
 @poder(52, 52, n=8, fps=10)
 def rocas_orbitales_exterior(c, t):  # piedra filosa
-    a = -TAU * t; c.p(PIED, P(*[pol(17 if i % 2 else 10.4, a + TAU * i / 12 + .16 * az(i)) for i in range(12)]), R=6, tex=.22, luz=.05); c.p(AMB, E(0, 0, 4), R=3, luz=.2, brilla=True); c.l(AMB, [pol(4, a), pol(10, a + .3)], 1.4, 3, brilla=True, dentro=PIED); c.l(AMB, [pol(4, a + 2.6), pol(10, a + 2.4)], 1.4, 3, brilla=True, dentro=PIED)
+    a = -TAU * t; c.p(PIED, P(*[pol(17 if i % 2 else 10.4, a + TAU * i / 12 + .16 * az(i)) for i in range(12)]), R=6, tex=.22, luz=.05); c.p(AMB_, E(0, 0, 4), R=3, luz=.2, brilla=True); c.l(AMB_, [pol(4, a), pol(10, a + .3)], 1.4, 3, brilla=True, dentro=PIED); c.l(AMB_, [pol(4, a + 2.6), pol(10, a + 2.4)], 1.4, 3, brilla=True, dentro=PIED)
 
 
 # ═══ Estalagmita ═══
@@ -76,14 +76,14 @@ def losa(c, x, y, w, h, a, R=TIE, grieta_=True):
     if grieta_: c.l(R, [q(0, .8), q(.2, .5), q(-.1, .2)], 1.4, 0, dentro=R)
 @poder(84, 92, n=6, fps=11, forma='pie', paso=46)
 def terremoto_2(c, t):  # losas más altas, con luz abajo
-    k = sin(pi * t); y = -k * 9; c.p(INK, E(0, 20, 28, 8)); c.p(AMB, E(0, 20, 20 + 3 * k, 4.4), tono=2 + (k > .6), linea=False, brilla=True)
+    k = sin(pi * t); y = -k * 9; c.p(INK, E(0, 20, 28, 8)); c.p(AMB_, E(0, 20, 20 + 3 * k, 4.4), tono=2 + (k > .6), linea=False, brilla=True)
     for x, w, h, a in ((-19, 9, 26, -.42), (19, 9, 24, .44), (-8, 12, 40, -.12), (9, 12, 46, .1)): losa(c, x, 21 + y * .6, w, h, a)
     for i in range(6): u = (t + i / 6) % 1; roca(c, (i - 2.5) * 10, -4 - 36 * sin(pi * u), 3.4, 3, TIE, i, n=6)
 @poder(108, 124, n=6, fps=12, forma='pie', paso=56)
 def terremoto_3(c, t):  # la tierra se parte en dos
-    c.oy = MARGEN + 84; k = sin(pi * t); y = -k * 11; c.p(INK, E(0, 22, 38, 10)); c.p(AMB, E(0, 22, 29 + 3 * k, 6), tono=3, linea=False, brilla=True)
+    c.oy = MARGEN + 84; k = sin(pi * t); y = -k * 11; c.p(INK, E(0, 22, 38, 10)); c.p(AMB_, E(0, 22, 29 + 3 * k, 6), tono=3, linea=False, brilla=True)
     for i in range(3): u = (t + i / 3) % 1; c.p(POLVO, E((i - 1) * 26, 12 - 34 * u, 11 * (1 - u) + 2, 9 * (1 - u) + 2), R=7, tex=.25)
-    for x, w, h, a, R in ((-29, 11, 36, -.5, PIED), (29, 11, 34, .52, PIED), (-14, 14, 58, -.2, PIED), (15, 14, 54, .22, PIED), (0, 14, 72, 0, PIED)): losa(c, x, 24 + y * .6, w, h, a, R, False); c.l(AMB, [V(x, 24 + y * .6) + rot((u, -v * h), a) for u, v in ((0, .05), (3, .3), (-2, .52), (1, .76))], 2.2, 3, brilla=True, dentro=R)
+    for x, w, h, a, R in ((-29, 11, 36, -.5, PIED), (29, 11, 34, .52, PIED), (-14, 14, 58, -.2, PIED), (15, 14, 54, .22, PIED), (0, 14, 72, 0, PIED)): losa(c, x, 24 + y * .6, w, h, a, R, False); c.l(AMB_, [V(x, 24 + y * .6) + rot((u, -v * h), a) for u, v in ((0, .05), (3, .3), (-2, .52), (1, .76))], 2.2, 3, brilla=True, dentro=R)
     for i in range(7): u = (t + i / 7) % 1; roca(c, (i - 3) * 12, -10 - 50 * sin(pi * u), 4.6, 4, PIED, i, n=6)
 @poder(68, 60, n=6, fps=11, forma='pie', paso=38)
 def terremoto_replica(c, t):  # el segundo temblor: polvo y piedras que saltan
@@ -93,9 +93,9 @@ def terremoto_replica(c, t):  # el segundo temblor: polvo y piedras que saltan
 def terremoto_grietas(c, t):  # grieta con luz adentro
     f = lambda k, a, g: [(-38 + i * 7.6, a * (g + 6.5 * az(i % 9 if i not in (0, 1, 9, 10) else 0, k))) for i in range(11)]
     for g, R, tn in ((10, PIED, 2), (7.4, PIED, 1), (4.6, INK, 0)): c.p(R, P(*f(11, -1, g), *f(12, 1, g)[::-1]), linea=False, tono=tn)
-    s = 1 + .25 * onda(t); c.p(AMB, P(*[(x, y * .34 * s) for x, y in f(11, -1, 3)], *[(x, y * .34 * s) for x, y in f(12, 1, 3)][::-1]), linea=False, tono=2, brilla=True); c.p(AMB, P(*[(x, y * .15 * s) for x, y in f(11, -1, 3)], *[(x, y * .15 * s) for x, y in f(12, 1, 3)][::-1]), linea=False, tono=4, brilla=True)
+    s = 1 + .25 * onda(t); c.p(AMB_, P(*[(x, y * .34 * s) for x, y in f(11, -1, 3)], *[(x, y * .34 * s) for x, y in f(12, 1, 3)][::-1]), linea=False, tono=2, brilla=True); c.p(AMB_, P(*[(x, y * .15 * s) for x, y in f(11, -1, 3)], *[(x, y * .15 * s) for x, y in f(12, 1, 3)][::-1]), linea=False, tono=4, brilla=True)
     for i in range(3): x = -20 + 19 * i; roca(c, x, (17 if i % 2 else -17) + 2 * az(i), 4.4, 3.6, TIE, i, n=6)
-    for i in range(3): u = (t + i / 3) % 1; abs(-18 + i * 17) < 28 and c.d(-18 + i * 17, -14 * u, AMB[4 if u < .5 else 2], 2, 2, True)
+    for i in range(3): u = (t + i / 3) % 1; abs(-18 + i * 17) < 28 and c.d(-18 + i * 17, -14 * u, AMB_[4 if u < .5 else 2], 2, 2, True)
 @poder(64, 60, n=6, fps=22, una=True)
 def imp_tierra(c, k):
     c.p(POLVO, [E(-6 + (8 + 13 * k) * cos(a) * .8, (6 + 13 * k) * sin(a), 8.4 * (1.05 - k), 7 * (1.05 - k)) for a in (-1.1, -.3, .5, 1.2)], R=5, tex=.25, linea=False, alfa=int(min(255, 260 * (1.1 - k))))
